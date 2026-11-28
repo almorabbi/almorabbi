@@ -78,6 +78,16 @@
 | `backend/app/routers/device_proof.py` | 95 | إثبات الجهاز عبر تحدّي FCM (get/start/complete) |
 | `backend/app/routers/family.py` | 32 | «قناديل الأسبوع»: GET /api/family/week |
 | `backend/app/routers/family_programs.py` | 541 | برامج الأسرة: رمضان، رحلة الصلاة، المراحل، + صلاة الطفل في وضعه |
+| `backend/app/routers/kg_home.py` | 144 | «روضة البيت»: مسارات الوالد تحت `/api/children/{id}/kg-home` وصفحة `/print/kg/{week_id}`؛ كلها خلف `KG_HOME_ENABLED` |
+| `backend/app/services/kg_home.py` | 385 | خدمة «روضة البيت»: تحميل `curriculum/kg_home/`، المستوى والأيام والتقييم (جداول v40)، وتجميع «جاهزية الصف الأول»؛ لا تكتب نصًّا |
+| `backend/app/services/kg_sheets.py` | 531 | أوراق عمل «روضة البيت»: 28 نوعًا HTML/SVG حتميًّا ببذرة، ومفتاح إجابة محسوب من المرسوم |
+| `backend/tests/test_kg_home.py` | 187 | المفتاح، المسارات، ملكية الطفل، التقييم، الجاهزية، الحذف، صفحة الأوراق |
+| `backend/tests/test_kg_home_content.py` | 102 | المحتوى يجتاز حارسه، الحارس يمسك التخريب المزروع، ومفاتيح الأوراق تطابق المرسوم |
+| `backend/tests/test_kg_home_api_doc.py` | 32 | كل مسار في MOBILE_API §13 |
+| `ops/tools/kg_home/*.py` (12 ملفًا) | — | خط محتوى «روضة البيت»: `scope` (التتابع) · `arabic` (سمات الكلمة المشكولة) · `habits` (حقائق العادات بمصادرها) · `gen_banks`/`banks_l2_approved` (بنوك الكلمات) · `gen_weeks` (المسودات ومدقّقها) · `review_tool` (المراجعة المعنونة) · `assemble`/`program` (التركيب) · `check_kg_home` (الحارس) · `paths` · `glmcall` — انظر `README.md` بجوارها |
+| `ops/data/kg_home/` | — | مدخلات التركيب: `banks/` (كلمات معتمدة)، `reviewed/` (60 مسودة مراجَعة)، `review/` (تعليمات المراجعة وتصحيحاتها) |
+| `knowledge_base/curriculum/kg_home/` | — | ناتج التركيب: `program.json` + ملف لكل أسبوع متاح (لا يُعدَّل يدويًا) |
+| `docs/KG_HOME.md` | — | نظرة عامة على «روضة البيت»: التموضع، مصدر كل نص، التشغيل، ما ينتظر تسجيلًا بشريًا |
 | `backend/app/routers/feedback.py` | 700 | ملاحظات المستخدم (نص/صوت) + تحليل + ردود عبر تلجرام webhook + تقييم المحادثة |
 | `backend/app/routers/habit_templates.py` | 133 | قوالب العادات المخصّصة لكل طفل |
 | `backend/app/routers/health.py` | 128 | /health و/api/health و/api/app-config (بوابة التحديث الإجباري، `latest_build_number` لبطاقة التحديث الاختيارية، store_url، STORY_MOTION_MODE، `hub_hidden_items`) |

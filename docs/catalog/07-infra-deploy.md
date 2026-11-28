@@ -89,6 +89,7 @@
 | `IDENTITY_CROSS_DEVICE` | `""` |  | `identity.py` (+`sync.py` عبر `cross_device_enabled()`؛ يُفعَّل مع `SESSION_MINT_ENFORCE`) |
 | `MILESTONES_MIN_BUILD` | `""` |  | `milestone_push.py` |
 | `LATEST_BUILD_NUMBER` | `"0"` |  | `health.py` (بطاقة «نسخة جديدة متاحة» الاختيارية؛ 0 = لا شيء) |
+| `KG_HOME_ENABLED` | `"0"` |  | `services/kg_home.py` (مفتاح «روضة البيت»: مطفأ = المسارات 404 و`kg_home_enabled: false` في app-config) |
 | `MINIMUM_BUILD_NUMBER` | `"0"` |  | `health.py`, `device_proof.py` |
 | `OPS_METRICS_TOKEN` |  | نعم | `stats.py` |
 | `PLAY_PACKAGE_NAME` | `""` |  | `donations.py` |

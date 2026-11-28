@@ -71,6 +71,9 @@ WAL + `busy_timeout` على الكل. لا تفتح الحيّة بأدوات ك
 | `prayer_journeys` | track, stage, status, started_on, stage_started_on, ended_on |
 | `milestone_alerts` | alert_key, milestone_key, status, claimed_at, sent_at |
 
+
+**«روضة البيت» (v40، `services/kg_home.py`):** `kg_home_enrolments` (مستوى الطفل، صف لكل طفل) · `kg_home_days` (يوم منجز: `week_id`+`day`) · `kg_home_assessments` (علامة بند: `mastered`/`trying`/`not_yet`). الثلاثة بـ`device_id` و`child_id` فتطالها مسارات الحذف بالاكتشاف؛ بلا CHECK (التحقق في الخدمة). المحتوى ملفات لا جداول: `knowledge_base/curriculum/kg_home/` (`program.json` + ملف لكل أسبوع).
+
 ### النمو والدعم
 | الجدول | الأعمدة | الغرض |
 |---|---|---|

@@ -1,0 +1,317 @@
+#!/usr/bin/env python3
+"""مدقّق محتوى «روضة البيت» النهائي — يُشغَّل على pre-commit وفي CI.
+
+يفحص ملفات الأسابيع المركَّبة قياسًا بمصادر الحقيقة: مصحف التطبيق، قصصه، التتابع الحتمي،
+وقواعد النص. لا شبكة ولا نموذج.
+
+usage: check_kg_home.py [--content DIR] [--app DIR] [--selftest]
+exit: 0 سليم · 1 مخالفات · 2 اختباره الذاتي فشل (المدقّق نفسه معطوب)
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import hashlib
+import json
+import os
+import re
+import sys
+
+import arabic
+import gen_weeks
+import paths
+import scope
+
+kg_sheets = paths.load_sheets()
+GLM_STRANDS = {"arabic", "math", "science", "english", "art", "habit"}
+ALL_STRANDS = GLM_STRANDS | {"quran", "faith", "assessment", "free_play"}
+DAY_ORDER = {1: ["quran", "faith"], 2: ["quran", "habit"], 3: ["quran", "faith"], 4: ["quran", "habit"]}
+QURAN_MARKS = re.compile(r"[﴿﴾ۖ-ۭٱ]")
+
+
+def sha(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def load(path: str):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+class Checker:
+    def __init__(self, content: str, app: str):
+        self.errors: list[str] = []
+        self.content = content
+        self.program = load(os.path.join(content, "program.json"))
+        self.weeks = {}
+        for name in sorted(os.listdir(content)):
+            if name.startswith("kg") and name.endswith(".json"):
+                self.weeks[name[:-5]] = load(os.path.join(content, name))
+        quran = load(os.path.join(app, "mobile/assets/data/quran.json"))
+        self.ayat = {int(k): len(v) for k, v in quran.items()}
+        raw = load(os.path.join(app, "mobile/assets/data/stories.json"))
+        self.stories = {s["id"]: s for s in (raw if isinstance(raw, list) else raw["stories"])}
+        self.skeleton = scope.build(app)
+        self.outcomes = {o["id"] for o in self.program["outcomes"]}
+
+    def approved_words(self) -> set[str]:
+        """كل الكلمات المشكولة المراجَعة في البنوك (تظهر في ألعاب المراجعة خارج أسبوعها)."""
+        if not hasattr(self, "_approved"):
+            out: set[str] = set()
+            for w in self.weeks.values():
+                a = w["focus"].get("arabic") or {}
+                out |= set(a.get("words", []))
+                if a.get("sound"):
+                    out.add(a["sound"])
+                lines = list(a.get("sentences", []))
+                if a.get("text"):
+                    lines += [a["text"]["title"], *a["text"]["sentences"]]
+                for line in lines:  # جمل القراءة المراجَعة: كل كلمة فيها معتمدة
+                    out |= set(gen_weeks.TOKEN.findall(line))
+            self._approved = out
+        return self._approved
+
+    def err(self, where: str, msg: str) -> None:
+        self.errors.append(f"{where}: {msg}")
+
+    # ------------------------------------------------------------ البرنامج
+    def check_program(self) -> None:
+        p = self.program
+        for o in p["outcomes"]:
+            if not o["sources"] or any(s not in p["sources"] for s in o["sources"]):
+                self.err(f"outcome {o['id']}", "مخرج بلا مصدر معرَّف")
+        for hid, h in p["habits"].items():
+            if h["source"] and h["source"] not in p["sources"]:
+                self.err(f"habit {hid}", "مصدر غير معرَّف")
+            if h["tag"] != "practice" and not h["source"]:
+                self.err(f"habit {hid}", "حقيقة رقمية بلا مصدر")
+        if p["letters_order"] != scope.L1_LETTERS:
+            self.err("program", "ترتيب الحروف لا يطابق التتابع")
+        index = {w["id"]: w for w in p["weeks"]}
+        if set(index) != set(self.skeleton):
+            self.err("program", "فهرس الأسابيع لا يطابق الـ٧٢")
+        for wid, w in index.items():
+            if w["available"] != (wid in self.weeks):
+                self.err(wid, "الفهرس يقول متاح/غير متاح بخلاف الملفات")
+        for wid, w in self.weeks.items():
+            if w["kind"] == "review":
+                for c in w["focus"]["covers_weeks"]:
+                    cid = f"kg{w['level']}-w{c:02d}"
+                    if cid not in self.weeks:
+                        self.err(wid, f"أسبوع مراجعة متاح وأسبوعه {cid} غير متاح")
+        if "اعتماد" not in p["disclaimer"] or "غير رسمي" not in p["disclaimer"]:
+            self.err("program", "تنويه «غير رسمي/بلا اعتماد» مفقود")
+
+    # ------------------------------------------------------------- الأسبوع
+    def check_week(self, wid: str, w: dict) -> None:
+        sk = self.skeleton.get(wid)
+        if sk is None:
+            return self.err(wid, "أسبوع خارج التتابع")
+        for k in ("level", "week", "unit", "kind"):
+            if w.get(k) != sk[k]:
+                self.err(wid, f"{k} لا يطابق الهيكل")
+        if w.get("schema") != "kg_home.week/1":
+            self.err(wid, "schema")
+        if not w["provenance"].get("validated"):
+            self.err(wid, "غير مدقَّق")
+        if [d["day"] for d in w["days"]] != [1, 2, 3, 4, 5]:
+            return self.err(wid, "الأيام ليست ١–٥")
+        if not isinstance(w.get("parent_note"), str) or len(w["parent_note"]) < 30:
+            self.err(wid, "parent_note")
+        sheet_ids = set()
+        for sh in w["worksheets"]:
+            if sh["id"] in sheet_ids:
+                self.err(wid, f"ورقة مكررة {sh['id']}")
+            sheet_ids.add(sh["id"])
+            try:
+                b = kg_sheets.build(sh)
+                if not b["tasks"] or not b["answers"]:
+                    self.err(sh["id"], "ورقة بلا مهام أو بلا مفتاح")
+            except Exception as ex:  # noqa: BLE001
+                self.err(sh["id"], f"الورقة لا تُبنى: {ex!r}"[:160])
+        item_ids = [it["id"] for it in w["assessment"]]
+        if len(item_ids) != len(set(item_ids)) or not item_ids:
+            self.err(wid, "بنود التقييم مكررة أو مفقودة")
+        for it in w["assessment"]:
+            if it["outcome"] not in self.outcomes:
+                self.err(it["id"], f"مخرج غير معرَّف {it['outcome']}")
+        en_ok = gen_weeks.english_allowed(sk) if sk["kind"] == "teach" else set()
+        voweled = self.approved_words()
+        if sk["kind"] == "teach":
+            self.check_focus(wid, w, sk)
+        for d in w["days"]:
+            segs = d["segments"]
+            where = f"{wid}/d{d['day']}"
+            if d["minutes"] != sum(s["minutes"] for s in segs) or not 10 <= d["minutes"] <= 45:
+                self.err(where, f"دقائق اليوم {d['minutes']} خارج ١٠–٤٥ أو لا تساوي مجموع فقراته")
+            strands = [s["strand"] for s in segs]
+            if any(s not in ALL_STRANDS for s in strands) or strands[0] != "quran":
+                self.err(where, f"خيوط غير صحيحة {strands}")
+            if sk["kind"] == "teach" and d["day"] <= 4:
+                rot = sk["rotation"][d["day"] - 1]
+                if strands != DAY_ORDER[d["day"]] + ["arabic", "math", rot]:
+                    self.err(where, f"ترتيب الفقرات {strands}")
+            for s in segs:
+                self.check_segment(f"{where}/{s['strand']}", s, sk, w, sheet_ids, set(item_ids), en_ok, voweled)
+
+    def check_focus(self, wid: str, w: dict, sk: dict) -> None:
+        a = sk["arabic"]
+        words = w["focus"]["arabic"].get("words", [])
+        if a["stage"] == "letter":
+            if len(words) != 4:
+                self.err(wid, "كلمات الحرف ليست أربعًا")
+            for wd in words:
+                if arabic.strip_marks(wd)[:1] != a["letter"]:
+                    self.err(wid, f"كلمة لا تبدأ بحرف الأسبوع: {wd}")
+        if a["stage"] == "reading":
+            allowed = set(a["features_allowed"])
+            if len(words) < 8:
+                self.err(wid, "كلمات القراءة أقل من ثمانٍ")
+            lines = list(w["focus"]["arabic"].get("sentences", []))
+            text = w["focus"]["arabic"].get("text")
+            if text:
+                lines += [text["title"], *text["sentences"]]
+            for wd in words + [t for line in lines for t in gen_weeks.TOKEN.findall(line)]:
+                p = arabic.check_word(wd, allowed)
+                if p:
+                    self.err(wid, f"كلمة قراءة خارج المدروس: {wd} ({'; '.join(p)})")
+        if w["focus"]["story"]["id"] != sk["story"]["id"] or w["focus"]["habit"]["id"] != sk["habit"]["id"]:
+            self.err(wid, "القصة أو العادة لا تطابق التتابع")
+        if w["focus"]["quran"] != sk["quran"]["new"]:
+            self.err(wid, "مقطع القرآن لا يطابق التتابع")
+
+    def check_segment(self, where, s, sk, w, sheet_ids, item_ids, en_ok, voweled) -> None:
+        strand = s["strand"]
+        text = " ".join([s.get("title", ""), *s.get("steps", []), s.get("say", ""), s.get("tip", ""), *s.get("materials", [])])
+        if not s.get("title") or not s.get("steps"):
+            self.err(where, "فقرة بلا عنوان أو بلا خطوات")
+        if strand == "quran":
+            ref = s.get("ref")
+            if ref:
+                n = self.ayat.get(ref["surah"])
+                if not n or not 1 <= ref["from"] <= ref["to"] <= n or scope.SURAH_NAMES.get(ref["surah"]) != ref["name"]:
+                    self.err(where, f"مرجع قرآني خاطئ {ref}")
+            known = set(sk["quran"]["known"])
+            for r in s.get("review", []):
+                if r["surah"] not in known or scope.SURAH_NAMES.get(r["surah"]) != r["name"]:
+                    self.err(where, f"مراجعة سورة لم تُحفظ بعد {r}")
+            if QURAN_MARKS.search(text):
+                self.err(where, "نص قرآني داخل فقرة القرآن (المسموح مرجع فقط)")
+            return
+        if strand == "faith":
+            st = self.stories.get(s.get("story_id"))
+            if not st:
+                return self.err(where, "قصة غير موجودة في التطبيق")
+            if s["kind"] == "story":
+                sc = s["scripture"]
+                if sc["text"] != st["islamicValue"] or sc["sha256"] != sha(st["islamicValue"]):
+                    self.err(where, "النص الشرعي لا يطابق قصة التطبيق حرفيًا")
+                if s["questions"] != st["discussionQuestions"]:
+                    self.err(where, "أسئلة النقاش لا تطابق قصة التطبيق")
+            elif s["kind"] == "challenge":
+                ch = s["challenge"]
+                if ch["text"] != st["actionChallenge"] or ch["sha256"] != sha(st["actionChallenge"]):
+                    self.err(where, "تحدّي القصة لا يطابق التطبيق حرفيًا")
+            if QURAN_MARKS.search(" ".join(s["steps"])):
+                self.err(where, "نص شرعي في الخطوات")
+            return
+        if strand == "assessment":
+            if not set(s.get("items", [])) <= item_ids:
+                self.err(where, "بند تقييم غير معرَّف")
+            return
+        if strand == "free_play":
+            return
+        # فقرات كتبها النموذج (أو قالب نثري في أسابيع المراجعة)
+        probs: list[str] = []
+        allow_screen = sk["kind"] == "teach" and sk["habit"]["id"] == "screen_rule" and strand == "habit"
+        gen_weeks.check_text_rules(text, where, probs, allow_screen, en_ok if strand == "english" else None,
+                                   voweled)  # الكلمات المراجَعة مسموحة في أي فقرة
+        if strand == "math":
+            plain = text.translate(gen_weeks.EN_NUM)
+            for x, op, y, z in gen_weeks.EQ.findall(plain):
+                if (int(x) + int(y) if op == "+" else int(x) - int(y)) != int(z):
+                    probs.append(f"{where}: عملية خاطئة {x}{op}{y}={z}")
+        self.errors += [p for p in probs if "كلمات إنجليزية" not in p or sk["kind"] == "teach"]
+        ws = s.get("worksheet")
+        if ws and ws not in sheet_ids:
+            self.err(where, f"ورقة عمل غير معرَّفة {ws}")
+        if not 2 <= len(s["steps"]) <= 4:
+            self.err(where, "عدد الخطوات خارج ٢–٤")
+
+    def run(self) -> list[str]:
+        self.check_program()
+        for wid, w in self.weeks.items():
+            self.check_week(wid, w)
+        return self.errors
+
+
+def selftest(content: str, app: str) -> bool:
+    """يفسد نسخة في الذاكرة بسبع طرق: المدقّق الذي لا يمسكها كلها معطوب."""
+    base = Checker(content, app)
+    if base.run():
+        print("selftest: المحتوى الأساس غير سليم، صحّحه أولًا")
+        return False
+    teach = next(w for w in base.weeks.values() if w["kind"] == "teach")
+    wid = teach["id"]
+
+    def mutated(fn) -> bool:
+        c = Checker(content, app)
+        c.weeks = copy.deepcopy(base.weeks)
+        c.program = copy.deepcopy(base.program)
+        fn(c.weeks[wid], c)
+        return bool(c.run())
+
+    def seg(w, strand, day=0):
+        return next(s for s in w["days"][day]["segments"] if s["strand"] == strand)
+
+    cases = {
+        "حديث محرَّف": lambda w, c: seg(w, "faith")["scripture"].__setitem__("text", seg(w, "faith")["scripture"]["text"] + " "),
+        "آية بيد النموذج": lambda w, c: seg(w, "math")["steps"].__setitem__(0, "قال تعالى ﴿ٱلۡحَمۡدُ لِلَّهِ﴾ ثم عدّوا."),
+        "مرجع قرآني خارج السورة": lambda w, c: seg(w, "quran")["ref"].__setitem__("to", 999),
+        "عملية خاطئة": lambda w, c: seg(w, "math")["steps"].__setitem__(0, "اكتبوا أمامه ٢ + ٢ = ٥ واطلبوا منه العدّ."),
+        "عامية": lambda w, c: seg(w, "arabic")["steps"].__setitem__(0, "قولوا له عشان يركّز في الحرف ده كويس."),
+        "شاشة": lambda w, c: seg(w, "arabic")["steps"].__setitem__(0, "شغّلوا له فيديو عن الحرف على الهاتف ثم اسألوه."),
+        "ورقة مفقودة": lambda w, c: w.__setitem__("worksheets", []),
+        "مخرج مجهول": lambda w, c: w["assessment"][0].__setitem__("outcome", "ZZ"),
+        "فهرس كاذب": lambda w, c: c.program["weeks"][0].__setitem__("available", not c.program["weeks"][0]["available"]),
+    }
+    ok = True
+    for name, fn in cases.items():
+        caught = mutated(fn)
+        ok &= caught
+        print(("  ✓ " if caught else "  ✗ لم يُمسَك: ") + name)
+    return ok
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--content", default=str(paths.CONTENT))
+    ap.add_argument("--app", default=str(paths.APP))
+    ap.add_argument("--selftest", action="store_true")
+    a = ap.parse_args()
+    if a.selftest:
+        sys.exit(0 if selftest(a.content, a.app) else 2)
+    c = Checker(a.content, a.app)
+    errors = c.run()
+    for e in errors[:60]:
+        print("✗", e)
+    n1 = sum(1 for w in c.weeks.values() if w["level"] == 1)
+    print(f"check_kg_home: weeks={len(c.weeks)} (L1 {n1}, L2 {len(c.weeks) - n1}) errors={len(errors)}")
+    if errors:
+        sys.exit(1)
+    # على محتوى سليم يُختبر المدقّق نفسه: فحص لا يمسك التخريب فحص لاغٍ (exit 2).
+    import contextlib
+    import io
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        ok = selftest(a.content, a.app)
+    if not ok:
+        print(buf.getvalue())
+        print("check_kg_home: SELF-TEST FAILED — the checker no longer catches a planted fault")
+        sys.exit(2)
+    print("KG_HOME OK")
+    sys.exit(0)
+
+
+if __name__ == "__main__":
+    main()
