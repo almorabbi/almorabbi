@@ -242,8 +242,12 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
                 ),
               ),
             ),
+          // Not started: the choice comes first, right under the disclaimer —
+          // on a phone the «how to» text pushed the start button below the fold
+          // (device run, 2026-11-29). Started: «how to» stays above today's card.
+          if (!o.enrolled) _levelPicker(context),
           if (p.howTo.isNotEmpty || p.description != null) _howTo(context),
-          if (o.enrolled) _today(context) else _levelPicker(context),
+          if (o.enrolled) _today(context),
           ..._weeks(context),
           ProgramSection(
             child: ProgramLinkRow(
@@ -305,6 +309,24 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
 
   // ── Not started: choose a level ──────────────────────────────────────────
 
+  final GlobalKey _startKey = GlobalKey();
+
+  /// Selecting a level only selects it; the start button must then be in
+  /// view, or the tap looks like it did nothing.
+  void _pick(int level) {
+    setState(() => _picked = level);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _startKey.currentContext;
+      if (target != null && mounted) {
+        Scrollable.ensureVisible(
+          target,
+          alignment: 0.9,
+          duration: const Duration(milliseconds: 250),
+        );
+      }
+    });
+  }
+
   Widget _levelPicker(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final c = context.colors;
@@ -322,15 +344,18 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
               level: level,
               selected: picked == level.level,
               suggested: o.suggestedLevel == level.level,
-              onTap: _busy ? null : () => setState(() => _picked = level.level),
+              onTap: _busy ? null : () => _pick(level.level),
             ),
           const SizedBox(height: Dt.s4),
-          FilledButton(
-            key: const ValueKey('kg_start'),
-            onPressed: _busy || picked == null
-                ? null
-                : () => _setLevel(picked, 'level_$picked'),
-            child: Text(l10n.kgHomeStart),
+          KeyedSubtree(
+            key: _startKey,
+            child: FilledButton(
+              key: const ValueKey('kg_start'),
+              onPressed: _busy || picked == null
+                  ? null
+                  : () => _setLevel(picked, 'level_$picked'),
+              child: Text(l10n.kgHomeStart),
+            ),
           ),
           const SizedBox(height: Dt.s8),
           Text(
