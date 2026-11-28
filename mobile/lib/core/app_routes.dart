@@ -52,6 +52,11 @@ import '../features/games/tree_of_deeds/game_screen.dart';
 import '../features/identity/identity_screen.dart';
 import '../features/journey/screens/child_journey_screen.dart';
 import '../features/journey/screens/quran_memorization_screen.dart';
+import '../features/kg_home/screens/kg_assessment_screen.dart';
+import '../features/kg_home/screens/kg_day_screen.dart';
+import '../features/kg_home/screens/kg_home_screen.dart';
+import '../features/kg_home/screens/kg_readiness_screen.dart';
+import '../features/kg_home/screens/kg_week_screen.dart';
 import '../features/child_memory/data/memory_models.dart';
 import '../features/child_memory/screens/account_deletion_screen.dart';
 import '../features/child_memory/screens/child_memory_screen.dart';
@@ -196,6 +201,13 @@ abstract final class Screens {
   static const prayerJourney = 'prayer_journey';
   static const milestones = 'milestones';
   static const milestoneDetail = 'milestone_detail';
+
+  // «روضة البيت» (MOBILE_API §13)
+  static const kgHome = 'kg_home';
+  static const kgWeek = 'kg_week';
+  static const kgDay = 'kg_day';
+  static const kgAssessment = 'kg_assessment';
+  static const kgReadiness = 'kg_readiness';
 
   // «عالم الأسرة»
   static const familyRoad = 'family_road';
@@ -619,6 +631,35 @@ abstract final class AppRoutes {
         Screens.milestoneDetail,
         (_) => MilestoneDetailScreen(childId: childId, milestoneKey: milestoneKey),
       );
+
+  // ── «روضة البيت» (MOBILE_API §13) ───────────────────────────────────────
+  /// The home kindergarten for the active child. Reached from «المزيد», whose
+  /// tiles take no arguments; the tile is shown only when `/api/app-config`
+  /// says `kg_home_enabled` and a child is active.
+  static Route<void> kgHome() =>
+      _r(Screens.kgHome, (_) => const KgHomeEntryScreen());
+
+  /// One week: the note for the parent, what to prepare, the five days.
+  static Route<void> kgWeek(int childId, String weekId) => _r(
+        Screens.kgWeek,
+        (_) => KgWeekScreen(childId: childId, weekId: weekId),
+      );
+
+  /// A day's card — what the parent reads to lead the session.
+  static Route<void> kgDay(int childId, String weekId, int day) => _r(
+        Screens.kgDay,
+        (_) => KgDayScreen(childId: childId, weekId: weekId, day: day),
+      );
+
+  /// The week's check-list (أتقن / يحاول / لم يبدأ).
+  static Route<void> kgAssessment(int childId, String weekId) => _r(
+        Screens.kgAssessment,
+        (_) => KgAssessmentScreen(childId: childId, weekId: weekId),
+      );
+
+  /// «جاهزية الصف الأول».
+  static Route<void> kgReadiness(int childId) =>
+      _r(Screens.kgReadiness, (_) => KgReadinessScreen(childId: childId));
 
   /// «درب {الاسم}» — the family road (عالم الأسرة). [from] is GA4's
   /// `family_road_opened.from`: today_strip · learn_tab · noor.

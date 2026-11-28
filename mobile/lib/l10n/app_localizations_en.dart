@@ -7445,4 +7445,331 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lessonQuickListenPodcast => 'Listen to podcast';
+
+  @override
+  String get kgHomeTitle => 'Home Kindergarten';
+
+  @override
+  String get kgHomeUnavailable =>
+      'Home Kindergarten isn\'t available right now.';
+
+  @override
+  String get kgHomeNoChild => 'Add your child first to open Home Kindergarten.';
+
+  @override
+  String get kgHomeAgeNote =>
+      'This program is designed for children aged 4 to 6.';
+
+  @override
+  String get kgHomeHowTo => 'How to use the program';
+
+  @override
+  String get kgHomeChooseLevel => 'Choose a level';
+
+  @override
+  String get kgHomeChooseLevelHint => 'You can change the level at any time.';
+
+  @override
+  String get kgHomeSuggested => 'Suggested for your child\'s age';
+
+  @override
+  String kgHomeLevelN(int level) {
+    return 'Level $level';
+  }
+
+  @override
+  String kgHomeLevelMeta(int weeks, int minutes) {
+    return '$weeks weeks · about $minutes minutes a day';
+  }
+
+  @override
+  String get kgHomeStart => 'Start the program';
+
+  @override
+  String get kgHomeChangeLevel => 'Change level';
+
+  @override
+  String kgHomeCurrentLevel(String level) {
+    return 'Your level now: $level';
+  }
+
+  @override
+  String get kgHomeTodayCard => 'Today\'s card';
+
+  @override
+  String kgHomeWeekDay(int week, int day) {
+    return 'Week $week · Day $day';
+  }
+
+  @override
+  String get kgHomeOpenToday => 'Open today\'s card';
+
+  @override
+  String get kgHomeAllDone =>
+      'You have finished every available week in this level.';
+
+  @override
+  String get kgHomeWeeksTitle => 'Program weeks';
+
+  @override
+  String kgHomeUnitN(int unit) {
+    return 'Unit $unit';
+  }
+
+  @override
+  String kgHomeWeekN(int week) {
+    return 'Week $week';
+  }
+
+  @override
+  String kgHomeDayN(int day) {
+    return 'Day $day';
+  }
+
+  @override
+  String kgHomeDaysProgress(int done, int total) {
+    return '$done of $total days';
+  }
+
+  @override
+  String get kgHomeWeekComplete => 'Week complete';
+
+  @override
+  String get kgHomeSoon => 'Coming soon';
+
+  @override
+  String get kgHomeReviewWeek => 'Review week';
+
+  @override
+  String get kgHomeReadinessTitle => 'Ready for Grade 1';
+
+  @override
+  String get kgHomeReadinessSubtitle =>
+      'Where your child stands on end-of-kindergarten skills';
+
+  @override
+  String get kgHomeLeave => 'Leave the program';
+
+  @override
+  String kgHomeLeaveConfirm(String name) {
+    return 'Leaving Home Kindergarten deletes the days and check-list marks recorded for $name. Do you want to leave?';
+  }
+
+  @override
+  String get kgHomeParentNote => 'A note for parents';
+
+  @override
+  String get kgHomePrep => 'Get ready for this week';
+
+  @override
+  String get kgHomeDaysTitle => 'The week\'s days';
+
+  @override
+  String kgHomeMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get kgHomeDayDoneLabel => 'Done';
+
+  @override
+  String get kgHomeWorksheets => 'Printable worksheets';
+
+  @override
+  String get kgHomeWorksheet => 'Worksheet';
+
+  @override
+  String get kgHomeWorksheetsFailed =>
+      'Couldn\'t open the worksheets. Please try again.';
+
+  @override
+  String get kgHomeChecklist => 'The week\'s check-list';
+
+  @override
+  String kgHomeChecklistProgress(int marked, int total) {
+    return '$marked of $total items marked';
+  }
+
+  @override
+  String get kgHomeMaterials => 'Materials';
+
+  @override
+  String get kgHomeSay => 'Say to your child';
+
+  @override
+  String get kgHomeTip => 'Tip';
+
+  @override
+  String get kgHomeTasmee => 'Recitation check with a parent';
+
+  @override
+  String get kgHomeReview => 'To review';
+
+  @override
+  String kgHomeOpenSurah(String surah) {
+    return 'Open Surah $surah in the Quran';
+  }
+
+  @override
+  String get kgHomeOpenStory => 'Open the story';
+
+  @override
+  String kgHomeOpenStoryNamed(String title) {
+    return 'Open the story “$title”';
+  }
+
+  @override
+  String get kgHomeQuestions => 'Questions to talk about';
+
+  @override
+  String get kgHomeScripture => 'The text quoted in the story';
+
+  @override
+  String get kgHomeArabicAsIs => 'Shown in Arabic, exactly as written.';
+
+  @override
+  String get kgHomeChallenge => 'The story\'s challenge';
+
+  @override
+  String get kgHomeOpenChecklist => 'Open the check-list';
+
+  @override
+  String get kgHomeMarkDone => 'We finished today\'s session';
+
+  @override
+  String get kgHomeDoneLine => 'Today\'s session is done.';
+
+  @override
+  String get kgHomeUndo => 'Undo';
+
+  @override
+  String get kgHomeErrorNotEnrolled =>
+      'Choose a level first to record what you\'ve done.';
+
+  @override
+  String get kgHomeWeekNotFound => 'This week isn\'t available yet.';
+
+  @override
+  String get kgHomeDayNotFound => 'This day isn\'t part of this week.';
+
+  @override
+  String get kgHomeAssessIntro =>
+      'For each item, choose what describes your child now. There are no scores here; anything not mastered yet comes back in the review week.';
+
+  @override
+  String get kgHomeMarkMastered => 'Mastered';
+
+  @override
+  String get kgHomeMarkTrying => 'Trying';
+
+  @override
+  String get kgHomeMarkNotYet => 'Not started';
+
+  @override
+  String get kgHomeMarkClear => 'Clear';
+
+  @override
+  String get kgHomeAssessSave => 'Save the check-list';
+
+  @override
+  String get kgHomeAssessSaved => 'Check-list saved.';
+
+  @override
+  String get kgHomeAssessEmpty => 'This week\'s check-list has no items.';
+
+  @override
+  String get kgHomeUnsavedTitle => 'Changes not saved';
+
+  @override
+  String get kgHomeUnsavedBody =>
+      'Do you want to save your choices before leaving?';
+
+  @override
+  String get kgHomeDiscard => 'Leave without saving';
+
+  @override
+  String get kgHomeStateUnrated => 'Not rated yet';
+
+  @override
+  String get kgHomeStateInProgress => 'In progress';
+
+  @override
+  String get kgHomeStateMostly => 'Mostly mastered';
+
+  @override
+  String get kgHomeStateMastered => 'Mastered';
+
+  @override
+  String get kgHomeReadinessIntro =>
+      'This page describes only what you marked in the weekly check-lists.';
+
+  @override
+  String kgHomeCountLabel(String label, int count) {
+    return '$label: $count';
+  }
+
+  @override
+  String kgHomeItemCounts(int mastered, int trying, int notYet, int unrated) {
+    return 'Items — mastered: $mastered · trying: $trying · not started: $notYet · not rated yet: $unrated';
+  }
+
+  @override
+  String get kgHomeBenchmark => 'Benchmark';
+
+  @override
+  String get kgHomeSources => 'Sources';
+
+  @override
+  String get kgHomeReadinessEmpty => 'No skills to show right now.';
+
+  @override
+  String get kgHomeStrandQuran => 'Quran';
+
+  @override
+  String get kgHomeStrandFaith => 'Faith and manners';
+
+  @override
+  String get kgHomeStrandHabit => 'Habits';
+
+  @override
+  String get kgHomeStrandArabic => 'Arabic';
+
+  @override
+  String get kgHomeStrandMath => 'Math';
+
+  @override
+  String get kgHomeStrandScience => 'Science and the world around us';
+
+  @override
+  String get kgHomeStrandEnglish => 'English';
+
+  @override
+  String get kgHomeStrandArt => 'Art and movement';
+
+  @override
+  String get kgHomeStrandAssessment => 'Week check';
+
+  @override
+  String get kgHomeStrandFreePlay => 'Free play';
+
+  @override
+  String get kgHomeStrandOther => 'Activity';
+
+  @override
+  String get kgHomeWeekWords => 'Words of the week';
+
+  @override
+  String get kgHomeWeekSentences => 'Sentences to read';
+
+  @override
+  String get kgHomeWeekText => 'Reading text';
+
+  @override
+  String get kgHomeWeekTextQuestions => 'Comprehension questions';
 }

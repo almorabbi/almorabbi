@@ -30,6 +30,10 @@ import '../../identity/identity_entry.dart';
 enum HubRequirement {
   /// `GET /api/programs` (backend schema v34).
   programs,
+
+  /// «روضة البيت» (MOBILE_API §13): `/api/app-config` says
+  /// `kg_home_enabled`, and a child is active to open it for.
+  kgHome,
 }
 
 /// One destination tile.
@@ -88,6 +92,16 @@ final List<HubGroup> kHubGroups = [
         label: (l10n, _) => l10n.programsTitle,
         route: AppRoutes.programs,
         requires: HubRequirement.programs,
+      ),
+      // «روضة البيت»: the parent-led home kindergarten, for the active child
+      // (the route follows it — tiles take no arguments). Hidden unless the
+      // server has switched the programme on and a child is active.
+      HubItem(
+        id: 'kg_home',
+        icon: Icons.cottage_outlined,
+        label: (l10n, _) => l10n.kgHomeTitle,
+        route: AppRoutes.kgHome,
+        requires: HubRequirement.kgHome,
       ),
       HubItem(
         id: 'daily_routine',

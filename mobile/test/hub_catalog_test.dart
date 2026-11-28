@@ -118,7 +118,9 @@ void main() {
     expect(groupIds, ['child', 'games', 'achievements', 'library', 'help']);
     final totalTiles =
         kHubGroups.fold<int>(0, (sum, g) => sum + g.items.length);
-    expect(totalTiles, lessThanOrEqualTo(17));
+    // 18 with «روضة البيت» (`kg_home`), which stays hidden unless the server
+    // switches the programme on (kg_home_hub_test.dart).
+    expect(totalTiles, lessThanOrEqualTo(18));
   });
 
   testWidgets('HubGroupCard hides server-configured hiddenIds', (tester) async {

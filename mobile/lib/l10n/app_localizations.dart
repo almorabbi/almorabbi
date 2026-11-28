@@ -12475,6 +12475,570 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'استمع للبودكاست'**
   String get lessonQuickListenPodcast;
+
+  /// «روضة البيت» (MOBILE_API §13): a parent-led home kindergarten for ages 4–6. Hub tile and screen title.
+  ///
+  /// In ar, this message translates to:
+  /// **'روضة البيت'**
+  String get kgHomeTitle;
+
+  /// No description provided for @kgHomeUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'روضة البيت غير متاحة الآن.'**
+  String get kgHomeUnavailable;
+
+  /// No description provided for @kgHomeNoChild.
+  ///
+  /// In ar, this message translates to:
+  /// **'أضف طفلك أولًا لتفتح روضة البيت.'**
+  String get kgHomeNoChild;
+
+  /// No description provided for @kgHomeAgeNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا البرنامج مُعدّ للأطفال من ٤ إلى ٦ سنوات.'**
+  String get kgHomeAgeNote;
+
+  /// No description provided for @kgHomeHowTo.
+  ///
+  /// In ar, this message translates to:
+  /// **'كيف نستخدم البرنامج؟'**
+  String get kgHomeHowTo;
+
+  /// No description provided for @kgHomeChooseLevel.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختاروا المستوى'**
+  String get kgHomeChooseLevel;
+
+  /// No description provided for @kgHomeChooseLevelHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'يمكنكم تغيير المستوى في أي وقت.'**
+  String get kgHomeChooseLevelHint;
+
+  /// No description provided for @kgHomeSuggested.
+  ///
+  /// In ar, this message translates to:
+  /// **'مقترح لعمر طفلكم'**
+  String get kgHomeSuggested;
+
+  /// No description provided for @kgHomeLevelN.
+  ///
+  /// In ar, this message translates to:
+  /// **'المستوى {level}'**
+  String kgHomeLevelN(int level);
+
+  /// No description provided for @kgHomeLevelMeta.
+  ///
+  /// In ar, this message translates to:
+  /// **'{weeks} أسبوعًا · نحو {minutes} دقيقة في اليوم'**
+  String kgHomeLevelMeta(int weeks, int minutes);
+
+  /// No description provided for @kgHomeStart.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابدؤوا البرنامج'**
+  String get kgHomeStart;
+
+  /// No description provided for @kgHomeChangeLevel.
+  ///
+  /// In ar, this message translates to:
+  /// **'تغيير المستوى'**
+  String get kgHomeChangeLevel;
+
+  /// No description provided for @kgHomeCurrentLevel.
+  ///
+  /// In ar, this message translates to:
+  /// **'مستواكم الآن: {level}'**
+  String kgHomeCurrentLevel(String level);
+
+  /// No description provided for @kgHomeTodayCard.
+  ///
+  /// In ar, this message translates to:
+  /// **'بطاقة اليوم'**
+  String get kgHomeTodayCard;
+
+  /// No description provided for @kgHomeWeekDay.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأسبوع {week} · اليوم {day}'**
+  String kgHomeWeekDay(int week, int day);
+
+  /// No description provided for @kgHomeOpenToday.
+  ///
+  /// In ar, this message translates to:
+  /// **'افتحوا بطاقة اليوم'**
+  String get kgHomeOpenToday;
+
+  /// No description provided for @kgHomeAllDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'أتممتم كل الأسابيع المتاحة في هذا المستوى.'**
+  String get kgHomeAllDone;
+
+  /// No description provided for @kgHomeWeeksTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'أسابيع البرنامج'**
+  String get kgHomeWeeksTitle;
+
+  /// No description provided for @kgHomeUnitN.
+  ///
+  /// In ar, this message translates to:
+  /// **'الوحدة {unit}'**
+  String kgHomeUnitN(int unit);
+
+  /// No description provided for @kgHomeWeekN.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأسبوع {week}'**
+  String kgHomeWeekN(int week);
+
+  /// No description provided for @kgHomeDayN.
+  ///
+  /// In ar, this message translates to:
+  /// **'اليوم {day}'**
+  String kgHomeDayN(int day);
+
+  /// Days of a week the parent marked done. A count only — never a shortfall.
+  ///
+  /// In ar, this message translates to:
+  /// **'{done} من {total} أيام'**
+  String kgHomeDaysProgress(int done, int total);
+
+  /// No description provided for @kgHomeWeekComplete.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتمل الأسبوع'**
+  String get kgHomeWeekComplete;
+
+  /// A week that is not built yet; it cannot be opened.
+  ///
+  /// In ar, this message translates to:
+  /// **'قريبًا'**
+  String get kgHomeSoon;
+
+  /// No description provided for @kgHomeReviewWeek.
+  ///
+  /// In ar, this message translates to:
+  /// **'أسبوع مراجعة'**
+  String get kgHomeReviewWeek;
+
+  /// No description provided for @kgHomeReadinessTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'جاهزية الصف الأول'**
+  String get kgHomeReadinessTitle;
+
+  /// No description provided for @kgHomeReadinessSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'أين يقف طفلكم من مهارات نهاية الروضة'**
+  String get kgHomeReadinessSubtitle;
+
+  /// No description provided for @kgHomeLeave.
+  ///
+  /// In ar, this message translates to:
+  /// **'مغادرة البرنامج'**
+  String get kgHomeLeave;
+
+  /// No description provided for @kgHomeLeaveConfirm.
+  ///
+  /// In ar, this message translates to:
+  /// **'مغادرة روضة البيت تحذف ما سجّلتموه لـ{name} من أيام وعلامات. هل تريدون المغادرة؟'**
+  String kgHomeLeaveConfirm(String name);
+
+  /// No description provided for @kgHomeParentNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'كلمة للوالدين'**
+  String get kgHomeParentNote;
+
+  /// No description provided for @kgHomePrep.
+  ///
+  /// In ar, this message translates to:
+  /// **'جهّزوا لهذا الأسبوع'**
+  String get kgHomePrep;
+
+  /// No description provided for @kgHomeDaysTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'أيام الأسبوع'**
+  String get kgHomeDaysTitle;
+
+  /// No description provided for @kgHomeMinutes.
+  ///
+  /// In ar, this message translates to:
+  /// **'{minutes, plural, =1{دقيقة واحدة} =2{دقيقتان} few{{minutes} دقائق} other{{minutes} دقيقة}}'**
+  String kgHomeMinutes(int minutes);
+
+  /// Beside a day the parent marked done.
+  ///
+  /// In ar, this message translates to:
+  /// **'تمّت'**
+  String get kgHomeDayDoneLabel;
+
+  /// No description provided for @kgHomeWorksheets.
+  ///
+  /// In ar, this message translates to:
+  /// **'أوراق العمل للطباعة'**
+  String get kgHomeWorksheets;
+
+  /// No description provided for @kgHomeWorksheet.
+  ///
+  /// In ar, this message translates to:
+  /// **'ورقة العمل'**
+  String get kgHomeWorksheet;
+
+  /// No description provided for @kgHomeWorksheetsFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر فتح أوراق العمل. حاولوا مرة أخرى.'**
+  String get kgHomeWorksheetsFailed;
+
+  /// No description provided for @kgHomeChecklist.
+  ///
+  /// In ar, this message translates to:
+  /// **'قائمة متابعة الأسبوع'**
+  String get kgHomeChecklist;
+
+  /// No description provided for @kgHomeChecklistProgress.
+  ///
+  /// In ar, this message translates to:
+  /// **'{marked} من {total} بنود عليها علامة'**
+  String kgHomeChecklistProgress(int marked, int total);
+
+  /// No description provided for @kgHomeMaterials.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأدوات'**
+  String get kgHomeMaterials;
+
+  /// No description provided for @kgHomeSay.
+  ///
+  /// In ar, this message translates to:
+  /// **'قولوا لطفلكم'**
+  String get kgHomeSay;
+
+  /// No description provided for @kgHomeTip.
+  ///
+  /// In ar, this message translates to:
+  /// **'تلميح'**
+  String get kgHomeTip;
+
+  /// No description provided for @kgHomeTasmee.
+  ///
+  /// In ar, this message translates to:
+  /// **'تسميع مع الوالد'**
+  String get kgHomeTasmee;
+
+  /// No description provided for @kgHomeReview.
+  ///
+  /// In ar, this message translates to:
+  /// **'للمراجعة'**
+  String get kgHomeReview;
+
+  /// No description provided for @kgHomeOpenSurah.
+  ///
+  /// In ar, this message translates to:
+  /// **'افتح سورة {surah} في المصحف'**
+  String kgHomeOpenSurah(String surah);
+
+  /// No description provided for @kgHomeOpenStory.
+  ///
+  /// In ar, this message translates to:
+  /// **'افتحوا القصة'**
+  String get kgHomeOpenStory;
+
+  /// No description provided for @kgHomeOpenStoryNamed.
+  ///
+  /// In ar, this message translates to:
+  /// **'افتح قصة «{title}»'**
+  String kgHomeOpenStoryNamed(String title);
+
+  /// No description provided for @kgHomeQuestions.
+  ///
+  /// In ar, this message translates to:
+  /// **'أسئلة للحوار'**
+  String get kgHomeQuestions;
+
+  /// Label over a story's scripture, which is always shown in Arabic exactly as stored.
+  ///
+  /// In ar, this message translates to:
+  /// **'النص الوارد في القصة'**
+  String get kgHomeScripture;
+
+  /// No description provided for @kgHomeArabicAsIs.
+  ///
+  /// In ar, this message translates to:
+  /// **'يُعرض النص بالعربية كما ورد.'**
+  String get kgHomeArabicAsIs;
+
+  /// No description provided for @kgHomeChallenge.
+  ///
+  /// In ar, this message translates to:
+  /// **'نصّ التحدّي'**
+  String get kgHomeChallenge;
+
+  /// No description provided for @kgHomeOpenChecklist.
+  ///
+  /// In ar, this message translates to:
+  /// **'افتحوا قائمة المتابعة'**
+  String get kgHomeOpenChecklist;
+
+  /// No description provided for @kgHomeMarkDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'أتممنا جلسة اليوم'**
+  String get kgHomeMarkDone;
+
+  /// No description provided for @kgHomeDoneLine.
+  ///
+  /// In ar, this message translates to:
+  /// **'تمّت جلسة هذا اليوم.'**
+  String get kgHomeDoneLine;
+
+  /// No description provided for @kgHomeUndo.
+  ///
+  /// In ar, this message translates to:
+  /// **'تراجع عن الإتمام'**
+  String get kgHomeUndo;
+
+  /// No description provided for @kgHomeErrorNotEnrolled.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختاروا المستوى أولًا لتسجيل ما أتممتم.'**
+  String get kgHomeErrorNotEnrolled;
+
+  /// No description provided for @kgHomeWeekNotFound.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا الأسبوع غير متاح بعد.'**
+  String get kgHomeWeekNotFound;
+
+  /// No description provided for @kgHomeDayNotFound.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا اليوم غير موجود في هذا الأسبوع.'**
+  String get kgHomeDayNotFound;
+
+  /// No description provided for @kgHomeAssessIntro.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختاروا لكل بند ما يصف طفلكم الآن. لا درجات هنا، وما لم يتقنه بعد يعود في أسبوع المراجعة.'**
+  String get kgHomeAssessIntro;
+
+  /// No description provided for @kgHomeMarkMastered.
+  ///
+  /// In ar, this message translates to:
+  /// **'أتقن'**
+  String get kgHomeMarkMastered;
+
+  /// No description provided for @kgHomeMarkTrying.
+  ///
+  /// In ar, this message translates to:
+  /// **'يحاول'**
+  String get kgHomeMarkTrying;
+
+  /// No description provided for @kgHomeMarkNotYet.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يبدأ'**
+  String get kgHomeMarkNotYet;
+
+  /// No description provided for @kgHomeMarkClear.
+  ///
+  /// In ar, this message translates to:
+  /// **'مسح'**
+  String get kgHomeMarkClear;
+
+  /// No description provided for @kgHomeAssessSave.
+  ///
+  /// In ar, this message translates to:
+  /// **'حفظ القائمة'**
+  String get kgHomeAssessSave;
+
+  /// No description provided for @kgHomeAssessSaved.
+  ///
+  /// In ar, this message translates to:
+  /// **'حُفظت القائمة.'**
+  String get kgHomeAssessSaved;
+
+  /// No description provided for @kgHomeAssessEmpty.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا بنود في قائمة هذا الأسبوع.'**
+  String get kgHomeAssessEmpty;
+
+  /// No description provided for @kgHomeUnsavedTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم تُحفظ التغييرات'**
+  String get kgHomeUnsavedTitle;
+
+  /// No description provided for @kgHomeUnsavedBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'هل تريدون حفظ ما اخترتم قبل الخروج؟'**
+  String get kgHomeUnsavedBody;
+
+  /// No description provided for @kgHomeDiscard.
+  ///
+  /// In ar, this message translates to:
+  /// **'خروج بلا حفظ'**
+  String get kgHomeDiscard;
+
+  /// No description provided for @kgHomeStateUnrated.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يُقيَّم بعد'**
+  String get kgHomeStateUnrated;
+
+  /// No description provided for @kgHomeStateInProgress.
+  ///
+  /// In ar, this message translates to:
+  /// **'قيد التقدّم'**
+  String get kgHomeStateInProgress;
+
+  /// No description provided for @kgHomeStateMostly.
+  ///
+  /// In ar, this message translates to:
+  /// **'أتقن أغلبه'**
+  String get kgHomeStateMostly;
+
+  /// No description provided for @kgHomeStateMastered.
+  ///
+  /// In ar, this message translates to:
+  /// **'أتقن'**
+  String get kgHomeStateMastered;
+
+  /// No description provided for @kgHomeReadinessIntro.
+  ///
+  /// In ar, this message translates to:
+  /// **'تصف هذه الصفحة ما سجّلتموه أنتم في قوائم المتابعة، لا أكثر.'**
+  String get kgHomeReadinessIntro;
+
+  /// No description provided for @kgHomeCountLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'{label}: {count}'**
+  String kgHomeCountLabel(String label, int count);
+
+  /// Counts of check-list items by the parent's mark. Never a percentage.
+  ///
+  /// In ar, this message translates to:
+  /// **'البنود — أتقن: {mastered} · يحاول: {trying} · لم يبدأ: {notYet} · لم يُقيَّم بعد: {unrated}'**
+  String kgHomeItemCounts(int mastered, int trying, int notYet, int unrated);
+
+  /// No description provided for @kgHomeBenchmark.
+  ///
+  /// In ar, this message translates to:
+  /// **'المرجع'**
+  String get kgHomeBenchmark;
+
+  /// No description provided for @kgHomeSources.
+  ///
+  /// In ar, this message translates to:
+  /// **'المصادر'**
+  String get kgHomeSources;
+
+  /// No description provided for @kgHomeReadinessEmpty.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا مهارات لعرضها الآن.'**
+  String get kgHomeReadinessEmpty;
+
+  /// No description provided for @kgHomeStrandQuran.
+  ///
+  /// In ar, this message translates to:
+  /// **'القرآن'**
+  String get kgHomeStrandQuran;
+
+  /// No description provided for @kgHomeStrandFaith.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإيمان والآداب'**
+  String get kgHomeStrandFaith;
+
+  /// No description provided for @kgHomeStrandHabit.
+  ///
+  /// In ar, this message translates to:
+  /// **'العادات'**
+  String get kgHomeStrandHabit;
+
+  /// No description provided for @kgHomeStrandArabic.
+  ///
+  /// In ar, this message translates to:
+  /// **'العربية'**
+  String get kgHomeStrandArabic;
+
+  /// No description provided for @kgHomeStrandMath.
+  ///
+  /// In ar, this message translates to:
+  /// **'الحساب'**
+  String get kgHomeStrandMath;
+
+  /// No description provided for @kgHomeStrandScience.
+  ///
+  /// In ar, this message translates to:
+  /// **'العلوم والعالم من حولنا'**
+  String get kgHomeStrandScience;
+
+  /// No description provided for @kgHomeStrandEnglish.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإنجليزية'**
+  String get kgHomeStrandEnglish;
+
+  /// No description provided for @kgHomeStrandArt.
+  ///
+  /// In ar, this message translates to:
+  /// **'الفن والحركة'**
+  String get kgHomeStrandArt;
+
+  /// No description provided for @kgHomeStrandAssessment.
+  ///
+  /// In ar, this message translates to:
+  /// **'متابعة الأسبوع'**
+  String get kgHomeStrandAssessment;
+
+  /// No description provided for @kgHomeStrandFreePlay.
+  ///
+  /// In ar, this message translates to:
+  /// **'لعب حر'**
+  String get kgHomeStrandFreePlay;
+
+  /// A strand this build does not know yet.
+  ///
+  /// In ar, this message translates to:
+  /// **'نشاط'**
+  String get kgHomeStrandOther;
+
+  /// No description provided for @kgHomeWeekWords.
+  ///
+  /// In ar, this message translates to:
+  /// **'كلمات الأسبوع'**
+  String get kgHomeWeekWords;
+
+  /// No description provided for @kgHomeWeekSentences.
+  ///
+  /// In ar, this message translates to:
+  /// **'جمل للقراءة'**
+  String get kgHomeWeekSentences;
+
+  /// No description provided for @kgHomeWeekText.
+  ///
+  /// In ar, this message translates to:
+  /// **'نصّ القراءة'**
+  String get kgHomeWeekText;
+
+  /// No description provided for @kgHomeWeekTextQuestions.
+  ///
+  /// In ar, this message translates to:
+  /// **'أسئلة الفهم'**
+  String get kgHomeWeekTextQuestions;
 }
 
 class _AppLocalizationsDelegate

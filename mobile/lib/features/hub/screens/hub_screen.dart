@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/app_routes.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../main.dart' show appConfigProvider;
+import '../../kg_home/providers/kg_home_providers.dart';
 import '../../program/providers/program_providers.dart';
 import '../../programs/providers/programs_providers.dart';
 import '../data/hub_catalog.dart';
@@ -39,6 +40,7 @@ class _HubScreenState extends ConsumerState<HubScreen> {
     final ageGroup = ref.watch(selectedAgeGroupProvider);
     final available = {
       if (ref.watch(programsAvailableProvider)) HubRequirement.programs,
+      if (ref.watch(kgHomeEntryVisibleProvider)) HubRequirement.kgHome,
     };
     final cfg = ref.watch(appConfigProvider).valueOrNull;
     final rawHidden = cfg?['hub_hidden_items'];
