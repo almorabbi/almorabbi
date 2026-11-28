@@ -441,7 +441,8 @@ def _letter_trace(p, rnd):
 def _read_write(p, rnd):
     words, sents = p["words"], p.get("sentences", [])
     wl = " ".join(f'<span class="word">{e(w)}</span>' for w in words)
-    tr = "".join(trace(w, 44, max(120, 34 * len(_strip(w)) + 30)) for w in words[:4])
+    # التتبّع لرسم الحروف: بلا حركات (منقّطها يتراكب ويشوّش)، والكلمة المشكولة فوقها للقراءة.
+    tr = "".join(trace(_strip(w), 44, max(120, 34 * len(_strip(w)) + 30)) for w in words[:4])
     tasks = [task("اقرأ الكلمات بصوتك وأشر بإصبعك من اليمين", f'<div class="row words">{wl}</div>'),
              task("تتبَّع ثم انسخ", f'<div class="row wrap">{tr}</div>' + lines(2))]
     if sents:
@@ -474,12 +475,14 @@ GENERATORS = {
     "strokes": _strokes, "letter_trace": _letter_trace, "read_write": _read_write, "en_letter": _en_letter,
 }
 
+# A4 on paper; on a phone screen the sheet narrows to the viewport (it was cut off at
+# 186mm in the first device run) — the parent previews there, then prints.
 CSS = """
 @font-face{font-family:Cairo;font-weight:400;src:url(/ui/assets/fonts/cairo-regular.woff2) format("woff2")}
 @font-face{font-family:Cairo;font-weight:800;src:url(/ui/assets/fonts/cairo-extrabold.woff2) format("woff2")}
 @page{size:A4;margin:12mm}
 *{box-sizing:border-box}body{margin:0;font-family:Cairo,sans-serif;color:#094A40;background:#fff}
-.sheet{width:186mm;min-height:270mm;margin:0 auto;padding:4mm 2mm;page-break-after:always;display:flex;flex-direction:column}
+.sheet{width:186mm;max-width:100%;min-height:270mm;margin:0 auto;padding:4mm 2mm;page-break-after:always;display:flex;flex-direction:column}
 .sh-head{display:flex;justify-content:space-between;font-size:11px;color:#0F6B5C;border-bottom:2px solid #F7C548;padding-bottom:4px}
 h2{font-size:22px;margin:8px 0 2px}.who{font-size:12px;display:flex;gap:18px;margin-bottom:6px}
 .who span{flex:1;border-bottom:1px dotted #9DB8B2;padding-bottom:2px}
@@ -503,7 +506,9 @@ h2{font-size:22px;margin:8px 0 2px}.who{font-size:12px;display:flex;gap:18px;mar
 .clock{display:inline-flex;flex-direction:column;align-items:center;gap:3px;margin:0 8px}.bars{margin:6px 0;display:flex;flex-direction:column;gap:3px}
 .key{margin-top:auto;border-top:1px dashed #9DB8B2;padding-top:4px;font-size:10px;color:#5b7f78}
 .foot{font-size:10px;color:#5b7f78;display:flex;justify-content:space-between;margin-top:3px}
-@media screen{body{background:#eef3f1}.sheet{background:#fff;margin:10px auto;box-shadow:0 1px 6px #0002}}
+@media screen{body{background:#eef3f1}.sheet{background:#fff;margin:10px auto;box-shadow:0 1px 6px #0002;min-height:0;padding:4mm 3mm}
+.row{flex-wrap:wrap}.task svg{max-width:100%;height:auto}.grp{max-width:100%}.pair{font-size:19px}.word{font-size:26px;margin:0 8px}}
+@media print{.sheet{max-width:none}}
 """
 
 
