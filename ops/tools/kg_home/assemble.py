@@ -17,6 +17,7 @@ import program
 import scope
 from gen_weeks import arnum
 
+kg_sheets = paths.load_sheets()
 ALLOW_UNREVIEWED = os.environ.get("KG_ALLOW_UNREVIEWED") == "1"  # للمعاينة فقط
 REVIEWED = str(paths.REVIEWED)  # مسودات مرّت بمراجعة النموذج الثاني (تتقدّم على drafts)
 
@@ -53,6 +54,11 @@ def ayat_phrase(a: int, b: int) -> str:
     return f"الآيات من {arnum(a)} إلى {arnum(b)}"
 
 
+def unit_pos(week: dict) -> int:
+    """موضع الأسبوع داخل وحدته: ١–٥ تعليم، ٦ مراجعة."""
+    return (week["week"] - 1) % 6 + 1
+
+
 def names(surahs: list[int]) -> str:
     return " و".join(scope.SURAH_NAMES[s] for s in surahs)
 
@@ -81,6 +87,8 @@ def quran_segment(week: dict, day: dict) -> dict:
                 "يقرأ طفلكم المقطع كله متصلًا من حفظه، وأنتم تتابعون في المصحف.",
                 "حيث يتوقف أعيدوا تشغيل الآية نفسها، ثم يعيد من الآية التي قبلها.",
             ]
+            if level == 2 and unit_pos(week) == 4:  # تمرين المخرج Q3 في أسبوع بنده
+                seg["steps"].append("افتحوا السورة في مصحف التطبيق، واطلبوا من طفلكم أن يشير إلى كلمة يستطيع قراءتها.")
         else:  # tasmee
             seg["ref"] = {"surah": new["surah"], "name": new["name"], "from": 1, "to": new["to"]}
             seg["steps"] = [
@@ -159,9 +167,30 @@ def worksheets(week: dict) -> list[dict]:
                 "params": dict(m["worksheet"]["params"], seed=week["level"] * 100 + week["week"])})
     e = week["english"]
     if e["mode"] == "letter":
-        out.append({"id": f"{wid}-en", "type": "en_letter", "title": f"Letter {e['letter']}",
+        out.append({"id": f"{wid}-en", "type": "en_letter", "title": f"الحرف {e['letter']} {e['letter'].lower()}",
                     "params": {"letter": e["letter"], "words": e["words"]}})
+    h = week["habit"]
+    out.append({"id": f"{wid}-hb", "type": "habit_chart", "title": f"جدول العادة: {h['title']}",
+                "params": {"habit": h["title"]}})
     return out
+
+
+def sheet_links(week: dict) -> dict[tuple[int, str], str]:
+    """أين تُربط كل ورقة: (اليوم، الخيط) ← معرّف الورقة. كل ورقة تُربط بفقرة واحدة."""
+    wid, rot = week["id"], week["rotation"]
+    links = {(2, "habit"): f"{wid}-hb", (3, "math"): f"{wid}-ma"}
+    if week["arabic"]["stage"] != "pre_sounds":
+        links[(3, "arabic")] = f"{wid}-ar"
+    if week["english"]["mode"] == "letter":
+        last = max(i for i, r in enumerate(rot) if r == "english")
+        links[(last + 1, "english")] = f"{wid}-en"
+    return links
+
+
+def link_sheet(seg: dict, sheet: dict) -> None:
+    """يربط الفقرة بورقتها ويضيف تعليمتها المشتقة من مهام الورقة نفسها (لا من النموذج)."""
+    seg["worksheet"] = sheet["id"]
+    seg["steps"] = seg["steps"] + [kg_sheets.step(sheet)]
 
 
 def assessment(week: dict) -> list[dict]:
@@ -170,12 +199,23 @@ def assessment(week: dict) -> list[dict]:
     def add(strand: str, outcome: str, text: str) -> None:
         items.append({"id": f"{wid}-a{len(items) + 1}", "strand": strand, "outcome": outcome, "text": text})
 
-    new = week["quran"]["new"]
+    q, pos = week["quran"], unit_pos(week)
+    new = q["new"]
     if new:
         add("quran", "Q1", f"يقرأ من حفظه سورة {new['name']} من أولها إلى الآية {arnum(new['to'])}.")
+    if pos == 3:
+        old = next((s for d in q["days"] for s in d["review"] if not new or s != new["surah"]), None)
+        add("quran", "Q2", "يردّد الآية بعد القارئ كما سمعها"
+            + (f"، ويقرأ من حفظه سورة {scope.SURAH_NAMES[old]} التي حفظها من قبل." if old else " دون أن يسبقه."))
+    if week["level"] == 2 and pos == 4 and new:
+        add("quran", "Q3", f"يشير في مصحف التطبيق إلى كلمة يستطيع قراءتها من سورة {new['name']}.")
     st, h, a = week["story"], week["habit"], week["arabic"]
     add("faith", "F2", f"يحكي قصة «{st['title']}» بكلماته.")
+    if pos == 2:
+        add("faith", "F1", "يذكر نعمة من نعم الله عليه ويقول «الحمد لله»، ويعرف أن الله خلقه ويراه.")
     add("habit", "F3", f"{h['title']}: " + ("يفعلها بتذكير." if h["phase"] == "intro" else "يفعلها بلا تذكير."))
+    if pos == 1:
+        add("arabic", "A7", f"يصغي إلى قصة «{st['title']}» حتى آخرها، ويجيب عن سؤال من أسئلتها بجملة.")
     if a["stage"] == "pre_sounds":
         add("arabic", "A2", "يذكر أول صوت في كلمة يسمعها.")
     elif a["stage"] == "pre_strokes":
@@ -196,12 +236,17 @@ def assessment(week: dict) -> list[dict]:
             add("math", "M2", f"يتعرّف الرقم {arnum(n)} ويعدّ {arnum(n)} من الأشياء." if n else "يعرف أن الصفر يعني «لا شيء» ويتعرّف رقمه.")
     else:
         add("math", program.MATH_OUTCOME[m["id"]], f"الحساب: {m['title']}.")
+    if m["id"] in program.SUBITIZE:
+        add("math", "M11", f"يقول عدد الأصابع التي ترفعونها (حتى {arnum(program.SUBITIZE[m['id']])}) بنظرة واحدة دون أن يعدّها.")
     e = week["english"]
     if e["mode"] == "letter":
         add("english", "E1", f"يسمّي الحرف {e['letter']} {e['letter'].lower()} ويذكر كلمة تبدأ به.")
     else:
         add("english", "E2", "يقول ثلاثًا من كلمات الأسبوع الإنجليزية ويعرف معناها.")
     add("science", "S1", f"يذكر شيئًا واحدًا تعلّمه عن: {week['science']['title']}.")
+    art = week["art"]["title"]
+    if art in program.ART_OUTCOME:
+        add("art", program.ART_OUTCOME[art], f"الفن والحركة: {art}.")
     return items
 
 
@@ -234,6 +279,8 @@ def build_teach(week: dict, stories: dict) -> dict | None:
         return None  # لا يدخل المنتج أسبوع لم يمرّ بمراجعة النموذج الثاني
     level, story = week["level"], stories[week["story"]["id"]]
     rot = week["rotation"]
+    sheets = {sh["id"]: sh for sh in worksheets(week)}
+    links = sheet_links(week)
     days = []
     for i, d in enumerate(draft["days"]):
         qday = week["quran"]["days"][i]
@@ -247,9 +294,10 @@ def build_teach(week: dict, stories: dict) -> dict | None:
         segs.append(glm_segment(d["arabic"], "arabic", level))
         segs.append(glm_segment(d["math"], "math", level))
         segs.append(glm_segment(d["rotating"], rot[i], level))
-        if d["day"] == 3:
-            segs[2]["worksheet"] = f"{week['id']}-ar" if week["arabic"]["stage"] != "pre_sounds" else None
-            segs[3]["worksheet"] = f"{week['id']}-ma"
+        for s in segs:
+            sid = links.get((d["day"], s["strand"]))
+            if sid:
+                link_sheet(s, sheets[sid])
         days.append({"day": d["day"], "minutes": sum(s["minutes"] for s in segs), "segments": segs})
     items = assessment(week)
     rg = draft["review_games"]
@@ -271,7 +319,7 @@ def build_teach(week: dict, stories: dict) -> dict | None:
         "focus": {"quran": week["quran"]["new"], "story": week["story"], "habit": week["habit"],
                   "arabic": arabic_focus(week), "math": {"id": week["math"]["id"], "title": week["math"]["title"]},
                   "science": week["science"], "english": week["english"], "art": week["art"]},
-        "days": days, "worksheets": [w for w in worksheets(week)], "assessment": items,
+        "days": days, "worksheets": list(sheets.values()), "assessment": items,
         "provenance": {"skeleton_sha": sha(json.dumps(week, ensure_ascii=False, sort_keys=True)),
                        "draft_model": "glm-5.3", "validated": True, "reviewed": reviewed},
     }

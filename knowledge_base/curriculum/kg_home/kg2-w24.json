@@ -484,6 +484,7 @@
       "kg2-w19-a6",
       "kg2-w19-a7",
       "kg2-w19-a8",
+      "kg2-w19-a9",
       "kg2-w20-a1",
       "kg2-w20-a2",
       "kg2-w20-a3",
@@ -492,6 +493,7 @@
       "kg2-w20-a6",
       "kg2-w20-a7",
       "kg2-w20-a8",
+      "kg2-w20-a9",
       "kg2-w21-a1",
       "kg2-w21-a2",
       "kg2-w21-a3",
@@ -500,6 +502,7 @@
       "kg2-w21-a6",
       "kg2-w21-a7",
       "kg2-w21-a8",
+      "kg2-w21-a9",
       "kg2-w22-a1",
       "kg2-w22-a2",
       "kg2-w22-a3",
@@ -509,6 +512,7 @@
       "kg2-w22-a7",
       "kg2-w22-a8",
       "kg2-w22-a9",
+      "kg2-w22-a10",
       "kg2-w23-a1",
       "kg2-w23-a2",
       "kg2-w23-a3",
@@ -557,33 +561,40 @@
   {
    "id": "kg2-w19-a4",
    "strand": "arabic",
+   "outcome": "A7",
+   "text": "يصغي إلى قصة «تميم وبركان الغضب» حتى آخرها، ويجيب عن سؤال من أسئلتها بجملة.",
+   "from_week": "kg2-w19"
+  },
+  {
+   "id": "kg2-w19-a5",
+   "strand": "arabic",
    "outcome": "A3",
    "text": "يقرأ ست كلمات من كلمات الأسبوع (السكون في وسط الكلمة).",
    "from_week": "kg2-w19"
   },
   {
-   "id": "kg2-w19-a5",
+   "id": "kg2-w19-a6",
    "strand": "arabic",
    "outcome": "A5",
    "text": "يكتب أو ينسخ كلمتين من كلمات الأسبوع.",
    "from_week": "kg2-w19"
   },
   {
-   "id": "kg2-w19-a6",
+   "id": "kg2-w19-a7",
    "strand": "math",
    "outcome": "M5",
    "text": "الحساب: مسائل من الحياة: جمع وطرح ضمن ١٠.",
    "from_week": "kg2-w19"
   },
   {
-   "id": "kg2-w19-a7",
+   "id": "kg2-w19-a8",
    "strand": "english",
    "outcome": "E1",
    "text": "يسمّي الحرف P p ويذكر كلمة تبدأ به.",
    "from_week": "kg2-w19"
   },
   {
-   "id": "kg2-w19-a8",
+   "id": "kg2-w19-a9",
    "strand": "science",
    "outcome": "S1",
    "text": "يذكر شيئًا واحدًا تعلّمه عن: الضوء والظل.",
@@ -605,41 +616,48 @@
   },
   {
    "id": "kg2-w20-a3",
+   "strand": "faith",
+   "outcome": "F1",
+   "text": "يذكر نعمة من نعم الله عليه ويقول «الحمد لله»، ويعرف أن الله خلقه ويراه.",
+   "from_week": "kg2-w20"
+  },
+  {
+   "id": "kg2-w20-a4",
    "strand": "habit",
    "outcome": "F3",
    "text": "حفظ الماء والكهرباء: يفعلها بتذكير.",
    "from_week": "kg2-w20"
   },
   {
-   "id": "kg2-w20-a4",
+   "id": "kg2-w20-a5",
    "strand": "arabic",
    "outcome": "A3",
    "text": "يقرأ ست كلمات من كلمات الأسبوع (كلمات أطول فيها مقطع ساكن).",
    "from_week": "kg2-w20"
   },
   {
-   "id": "kg2-w20-a5",
+   "id": "kg2-w20-a6",
    "strand": "arabic",
    "outcome": "A5",
    "text": "يكتب أو ينسخ كلمتين من كلمات الأسبوع.",
    "from_week": "kg2-w20"
   },
   {
-   "id": "kg2-w20-a6",
+   "id": "kg2-w20-a7",
    "strand": "math",
    "outcome": "M5",
    "text": "الحساب: الضِّعف: ١+١ حتى ٥+٥.",
    "from_week": "kg2-w20"
   },
   {
-   "id": "kg2-w20-a7",
+   "id": "kg2-w20-a8",
    "strand": "english",
    "outcome": "E1",
    "text": "يسمّي الحرف Q q ويذكر كلمة تبدأ به.",
    "from_week": "kg2-w20"
   },
   {
-   "id": "kg2-w20-a8",
+   "id": "kg2-w20-a9",
    "strand": "science",
    "outcome": "S1",
    "text": "يذكر شيئًا واحدًا تعلّمه عن: الصوت والاهتزاز.",
@@ -654,48 +672,55 @@
   },
   {
    "id": "kg2-w21-a2",
+   "strand": "quran",
+   "outcome": "Q2",
+   "text": "يردّد الآية بعد القارئ كما سمعها، ويقرأ من حفظه سورة القارعة التي حفظها من قبل.",
+   "from_week": "kg2-w21"
+  },
+  {
+   "id": "kg2-w21-a3",
    "strand": "faith",
    "outcome": "F2",
    "text": "يحكي قصة «عائشة وأدب الاستئذان» بكلماته.",
    "from_week": "kg2-w21"
   },
   {
-   "id": "kg2-w21-a3",
+   "id": "kg2-w21-a4",
    "strand": "habit",
    "outcome": "F3",
    "text": "حفظ الماء والكهرباء: يفعلها بلا تذكير.",
    "from_week": "kg2-w21"
   },
   {
-   "id": "kg2-w21-a4",
+   "id": "kg2-w21-a5",
    "strand": "arabic",
    "outcome": "A3",
    "text": "يقرأ ست كلمات من كلمات الأسبوع (التاء المربوطة والهاء في آخر الكلمة).",
    "from_week": "kg2-w21"
   },
   {
-   "id": "kg2-w21-a5",
+   "id": "kg2-w21-a6",
    "strand": "arabic",
    "outcome": "A5",
    "text": "يكتب أو ينسخ كلمتين من كلمات الأسبوع.",
    "from_week": "kg2-w21"
   },
   {
-   "id": "kg2-w21-a6",
+   "id": "kg2-w21-a7",
    "strand": "math",
    "outcome": "M1",
    "text": "الحساب: العدّ حتى ٥٠ والعشرات.",
    "from_week": "kg2-w21"
   },
   {
-   "id": "kg2-w21-a7",
+   "id": "kg2-w21-a8",
    "strand": "english",
    "outcome": "E1",
    "text": "يسمّي الحرف R r ويذكر كلمة تبدأ به.",
    "from_week": "kg2-w21"
   },
   {
-   "id": "kg2-w21-a8",
+   "id": "kg2-w21-a9",
    "strand": "science",
    "outcome": "S1",
    "text": "يذكر شيئًا واحدًا تعلّمه عن: المغناطيس وما يجذبه.",
@@ -710,55 +735,62 @@
   },
   {
    "id": "kg2-w22-a2",
+   "strand": "quran",
+   "outcome": "Q3",
+   "text": "يشير في مصحف التطبيق إلى كلمة يستطيع قراءتها من سورة القدر.",
+   "from_week": "kg2-w22"
+  },
+  {
+   "id": "kg2-w22-a3",
    "strand": "faith",
    "outcome": "F2",
    "text": "يحكي قصة «الجذع الذي حنّ» بكلماته.",
    "from_week": "kg2-w22"
   },
   {
-   "id": "kg2-w22-a3",
+   "id": "kg2-w22-a4",
    "strand": "habit",
    "outcome": "F3",
    "text": "سلامة الطريق والبيت: يفعلها بتذكير.",
    "from_week": "kg2-w22"
   },
   {
-   "id": "kg2-w22-a4",
+   "id": "kg2-w22-a5",
    "strand": "arabic",
    "outcome": "A3",
    "text": "يقرأ ست كلمات من كلمات الأسبوع (الكلمات البصرية الشائعة (هذا، هذه، أنا، هو، هي، في، من، إلى، على، مع)).",
    "from_week": "kg2-w22"
   },
   {
-   "id": "kg2-w22-a5",
+   "id": "kg2-w22-a6",
    "strand": "arabic",
    "outcome": "A5",
    "text": "يكتب أو ينسخ كلمتين من كلمات الأسبوع.",
    "from_week": "kg2-w22"
   },
   {
-   "id": "kg2-w22-a6",
+   "id": "kg2-w22-a7",
    "strand": "arabic",
    "outcome": "A4",
    "text": "يقرأ جملة من جمل الأسبوع ويفهم معناها.",
    "from_week": "kg2-w22"
   },
   {
-   "id": "kg2-w22-a7",
+   "id": "kg2-w22-a8",
    "strand": "math",
    "outcome": "M1",
    "text": "الحساب: العدّ حتى ١٠٠ آحادًا وعشرات.",
    "from_week": "kg2-w22"
   },
   {
-   "id": "kg2-w22-a8",
+   "id": "kg2-w22-a9",
    "strand": "english",
    "outcome": "E1",
    "text": "يسمّي الحرف S s ويذكر كلمة تبدأ به.",
    "from_week": "kg2-w22"
   },
   {
-   "id": "kg2-w22-a9",
+   "id": "kg2-w22-a10",
    "strand": "science",
    "outcome": "S1",
    "text": "يذكر شيئًا واحدًا تعلّمه عن: الدفع والسحب والمنحدر.",

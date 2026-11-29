@@ -32,7 +32,7 @@ def test_shipped_content_passes_the_guard_and_the_guard_self_tests():
 def test_the_guard_catches_every_planted_fault():
     r = subprocess.run([sys.executable, str(TOOL), "--selftest"], capture_output=True, text=True, cwd=ROOT)
     assert r.returncode == 0, r.stdout
-    assert r.stdout.count("✓") >= 9 and "✗" not in r.stdout
+    assert r.stdout.count("✓") >= 17 and "✗" not in r.stdout
 
 
 @needs_repo
@@ -91,6 +91,7 @@ def test_every_sheet_type_is_deterministic_and_has_a_key():
         "strokes": {}, "letter_trace": {"letter": "ب", "words": ["بَابْ", "بَيْتْ", "بَطَّة", "بَقَرَة"]},
         "read_write": {"words": ["قَالَ", "نَامَ", "بَابْ", "دَارْ"], "sentences": []},
         "en_letter": {"letter": "C", "words": ["cat", "cup"]},
+        "habit_chart": {"habit": "تنظيف الأسنان صباحًا ومساءً"},
     }
     assert set(samples) | {"count_match", "add", "sub", "addsub"} == set(kg_sheets.GENERATORS)
     for kind, params in samples.items():
@@ -100,3 +101,79 @@ def test_every_sheet_type_is_deterministic_and_has_a_key():
         assert one["tasks"] and one["answers"], kind
         page = kg_sheets.page([sheet])
         assert "<script" not in page.lower() and "للوالد" in page
+        # the parent's instruction is the sheet's own printed task titles, nothing else
+        step, titles = kg_sheets.step(sheet), kg_sheets.task_titles(sheet)
+        assert titles and all(t in step for t in titles) and "«ورقة»" in step, kind
+        assert all(f"<h3>{kg_sheets.e(t)}</h3>" in page for t in titles), kind
+
+
+# ── what an outside review found (2026-11-29), pinned on the shipped files ──
+
+WEEKS_DIR = ROOT / "knowledge_base" / "curriculum" / "kg_home"
+
+
+def _weeks() -> dict:
+    import json
+    return {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted(WEEKS_DIR.glob("kg[12]-w*.json"))}
+
+
+def test_level1_letter_words_start_with_the_sound_the_week_teaches():
+    """24 of 112 words began with a damma or a kasra while the week taught the
+    letter with a fatha («لَ» with «لِسَانْ»)."""
+    seen = 0
+    for wid, w in _weeks().items():
+        a = (w.get("focus") or {}).get("arabic") or {}
+        if a.get("stage") != "letter":
+            continue
+        assert len(a["words"]) == 4, wid
+        for word in a["words"]:
+            seen += 1
+            assert word.startswith(a["sound"]), (wid, word, a["sound"])
+    assert seen == 112
+
+
+def test_every_sheet_is_linked_from_one_segment_whose_last_step_is_the_sheets_own_tasks():
+    """26 English letter sheets were linked from nowhere; day-3 text asked for
+    things its sheet did not have («وصل الكلمة إلى صورتها» on a copy sheet);
+    51 habit segments pointed at a chart no sheet provided."""
+    sheets = links = 0
+    for wid, w in _weeks().items():
+        by_id = {s["id"]: s for s in w["worksheets"]}
+        sheets += len(by_id)
+        linked = []
+        for day in w["days"]:
+            for seg in day["segments"]:
+                steps = list(seg.get("steps", []))
+                sid = seg.get("worksheet")
+                if sid:
+                    linked.append(sid)
+                    assert steps[-1] == kg_sheets.step(by_id[sid]), (wid, day["day"], seg["strand"])
+                    steps = steps[:-1]
+                text = " ".join(steps + [seg.get("say", ""), seg.get("tip", "")] + seg.get("materials", []))
+                assert not re.search(r"ورقة\s+(ال)?عمل", kg_sheets._strip(text)), (wid, day["day"], seg["strand"])
+        assert sorted(linked) == sorted(by_id), wid
+        links += len(linked)
+        if w["kind"] == "teach":
+            assert any(s["type"] == "habit_chart" for s in by_id.values()), wid
+    assert sheets == links == 205
+
+
+def test_every_outcome_has_a_checklist_item_in_the_shipped_weeks():
+    import json
+    outcomes = {o["id"] for o in json.loads((WEEKS_DIR / "program.json").read_text(encoding="utf-8"))["outcomes"]}
+    have = {it["outcome"] for w in _weeks().values() if w["kind"] == "teach" for it in w["assessment"]}
+    assert len(outcomes) == 30 and outcomes - have == set()
+
+
+def test_no_dictation_in_the_first_reading_unit():
+    """Level 2 opened with free dictation in its very first week."""
+    dictation = re.compile(r"(?<![ء-ي])[وف]?(?:(?:ال)?إملاء|أمل(?:وا|ي|يه|وه)|يملي|تملون)(?![ء-ي])")
+    for wid, w in _weeks().items():
+        if w["level"] != 2 or w["unit"] != 1:
+            continue
+        for day in w["days"]:
+            for seg in day["segments"]:
+                if seg["strand"] == "arabic":
+                    text = kg_sheets._strip(" ".join([seg["title"], *seg["steps"], seg.get("say", ""), seg.get("tip", "")]))
+                    assert not dictation.search(text), (wid, day["day"])
+

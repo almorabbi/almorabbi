@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import html
 import random
+import re
 
 AR = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
 INK, SOFT, GOLD, CORAL, CREAM = "#0F6B5C", "#9DB8B2", "#F7C548", "#F4A492", "#FBF1DE"
@@ -373,7 +374,7 @@ def _ordinal(p, rnd):
     asks = [("الأول", 0), ("الثالث", 2), ("الأخير", 4), ("الثاني", 1)]
     rows = "".join(f'<div class="row"><span class="lbl">لوِّن {w}</span><span class="grp">→ ' + "".join(shape(k, 30) for _ in range(5)) + "</span></div>"
                    for (w, _), k in zip(asks, ["circle", "square", "triangle", "star"]))
-    return [task("الترتيب يبدأ من اليمين", rows)], ["يُصحَّح بالنظر: الأول من اليمين، ثم الثاني، ثم الثالث، والأخير أقصى اليسار"]
+    return [task("لوِّن الشكل المطلوب في كل صف (الترتيب يبدأ من اليمين)", rows)], ["يُصحَّح بالنظر: الأول من اليمين، ثم الثاني، ثم الثالث، والأخير أقصى اليسار"]
 
 
 def _time(p, rnd):
@@ -414,10 +415,10 @@ def _strokes(p, rnd):
         return (f'<svg width="640" height="70" viewBox="0 0 640 70">'
                 + "".join(f'<g transform="translate({20 + i * 76},5)">{d}</g>' for i in range(8)) + "</svg>")
     dash = f'fill="none" stroke="{SOFT}" stroke-width="3" stroke-dasharray="4 5" stroke-linecap="round"'
-    return [task("من أعلى إلى أسفل", row(f'<line x1="25" y1="2" x2="25" y2="58" {dash}/>')),
-            task("من اليمين إلى اليسار", row(f'<line x1="50" y1="30" x2="2" y2="30" {dash}/>')),
-            task("دائرة كاملة", row(f'<circle cx="26" cy="30" r="24" {dash}/>')),
-            task("خط مائل", row(f'<line x1="48" y1="4" x2="4" y2="56" {dash}/>'))], ["تتبّع حر: يُصحَّح بالنظر"]
+    return [task("تتبَّع الخطوط من أعلى إلى أسفل", row(f'<line x1="25" y1="2" x2="25" y2="58" {dash}/>')),
+            task("تتبَّع الخطوط من اليمين إلى اليسار", row(f'<line x1="50" y1="30" x2="2" y2="30" {dash}/>')),
+            task("تتبَّع الدائرة كاملة", row(f'<circle cx="26" cy="30" r="24" {dash}/>')),
+            task("تتبَّع الخط المائل", row(f'<line x1="48" y1="4" x2="4" y2="56" {dash}/>'))], ["تتبّع حر: يُصحَّح بالنظر"]
 
 
 def _strip(word: str) -> str:
@@ -459,11 +460,20 @@ def _en_letter(p, rnd):
     cells = "".join(f'<span class="cellnum big en">{c}</span>' for c in grid)
     hits = sum(1 for c in grid if c.lower() == L.lower())
     wl = " ".join(f'<span class="word en">{e(w)}</span>' for w in words)
-    return [task(f"Trace {L} {L.lower()}", '<div dir="ltr">' + trace(L, 84, 96, solid=True) + "".join(trace(L, 84, 96) for _ in range(3))
+    return [task(f"تتبَّع الحرف {L} {L.lower()} ثم اكتبه", '<div dir="ltr">' + trace(L, 84, 96, solid=True) + "".join(trace(L, 84, 96) for _ in range(3))
                  + trace(L.lower(), 84, 96, solid=True) + "".join(trace(L.lower(), 84, 96) for _ in range(3)) + "</div>" + lines(1)),
             task(f"ضع دائرة حول الحرف {L} {L.lower()}", f'<div class="grid8" dir="ltr">{cells}</div>'),
             task("اقرأ مع والدك وضع خطًّا تحت الحرف", f'<div class="row words" dir="ltr">{wl}</div>')], \
            [f"الحرف في الشبكة: {n(hits)} مرات"]
+
+
+def _habit_chart(p, rnd):
+    """جدول متابعة عادة الأسبوع: سبعة أيام، نجمتان لكل يوم (تكفيان عادةً تُفعل مرتين)."""
+    cells = "".join(f'<span class="hday"><b>{d}</b>{shape("star", 34)}{shape("star", 34)}</span>' for d in DAYS)
+    return [task("لوِّن نجمة كل مرة تفعل فيها العادة",
+                 f'<div class="hweek">{cells}</div>'),
+            task("في آخر الأسبوع: عُدَّ نجومك الملوَّنة واكتب عددها", f'<div class="row">{box(60)}</div>')], \
+           ["جدول متابعة يملؤه الطفل: لا مفتاح له"]
 
 
 GENERATORS = {
@@ -473,6 +483,7 @@ GENERATORS = {
     "skip": _skip, "halves": _halves, "pattern": _pattern, "shapes": _shapes, "sort": _sort,
     "positions": _positions, "measure": _measure, "ordinal": _ordinal, "time": _time, "data": _data,
     "strokes": _strokes, "letter_trace": _letter_trace, "read_write": _read_write, "en_letter": _en_letter,
+    "habit_chart": _habit_chart,
 }
 
 # A4 on paper; on a phone screen the sheet narrows to the viewport (it was cut off at
@@ -504,6 +515,8 @@ h2{font-size:22px;margin:8px 0 2px}.who{font-size:12px;display:flex;gap:18px;mar
 .lbl{font-weight:800;min-width:74px}.word{font-size:30px;font-weight:800;margin:0 12px}.sent{font-size:26px;font-weight:800;margin:4px 0}
 .en{font-family:Cairo,Arial,sans-serif}.cellbox{display:inline-flex;flex-direction:column;align-items:center;font-size:13px;margin:0 6px}
 .clock{display:inline-flex;flex-direction:column;align-items:center;gap:3px;margin:0 8px}.bars{margin:6px 0;display:flex;flex-direction:column;gap:3px}
+.hweek{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.hday{border:1.5px solid #9DB8B2;border-radius:8px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px;font-size:13px}
 .key{margin-top:auto;border-top:1px dashed #9DB8B2;padding-top:4px;font-size:10px;color:#5b7f78}
 .foot{font-size:10px;color:#5b7f78;display:flex;justify-content:space-between;margin-top:3px}
 @media screen{body{background:#eef3f1}.sheet{background:#fff;margin:10px auto;box-shadow:0 1px 6px #0002;min-height:0;padding:4mm 3mm}
@@ -518,6 +531,29 @@ def build(sheet: dict) -> dict:
     rnd = random.Random(f'{sheet["id"]}|{params.pop("seed", 0)}')
     tasks, answers = gen(params, rnd)
     return {"id": sheet["id"], "title": sheet["title"], "tasks": tasks, "answers": answers}
+
+
+_H3 = re.compile(r"<h3>(.*?)</h3>")
+STEP_LEAD = "أعطوا طفلكم ورقة العمل «{title}» واقرؤوا له مهامها واحدةً واحدة: "
+STEP_LEADS = {"habit_chart": "علّقوا «{title}» من أوراق الأسبوع حيث يراه طفلكم، واشرحوا له مهمتيه: "}
+
+
+def task_titles(sheet: dict) -> list[str]:
+    """عناوين مهام الورقة كما تُطبع حرفيًا، بلا تكرار."""
+    out: list[str] = []
+    for t in _H3.findall("".join(build(sheet)["tasks"])):
+        t = html.unescape(t)
+        if t not in out:
+            out.append(t)
+    return out
+
+
+def step(sheet: dict) -> str:
+    """تعليمة الوالد لورقة العمل. تُشتق من عناوين مهام الورقة نفسها، فلا تطلب ما ليس فيها."""
+    titles = task_titles(sheet)
+    if not titles:
+        raise ValueError(f"sheet {sheet.get('id')} has no task titles")
+    return STEP_LEADS.get(sheet["type"], STEP_LEAD).format(title=sheet["title"]) + "؛ ".join(titles) + "."
 
 
 def section(sheet: dict, label: str = "") -> str:

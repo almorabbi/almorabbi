@@ -204,7 +204,7 @@
 | POST | `/api/children/{child_id}/kg-home/weeks/{week_id}/days/{day}` | جهاز + طفل | تعليم يوم منجز |
 | DELETE | `/api/children/{child_id}/kg-home/weeks/{week_id}/days/{day}` | جهاز + طفل | إلغاء التعليم |
 | PUT | `/api/children/{child_id}/kg-home/weeks/{week_id}/assessment` | جهاز + طفل | حفظ علامات تقييم الأسبوع (ما يعرّفه ملف الأسبوع فقط) |
-| GET | `/api/children/{child_id}/kg-home/readiness` | جهاز + طفل | «جاهزية الصف الأول»: المخرجات بمصادرها وحالتها |
+| GET | `/api/children/{child_id}/kg-home/readiness` | جهاز + طفل | «جاهزية الصف الأول»: المخرجات بمصادرها وحالتها، بعدّ بنود المستويات التي عمل فيها الوالد فقط (`levels`، وحالة `other_level`) |
 | GET | `/print/kg/{week_id}` | عام (خارج `/api` وخارج المخطط) | أوراق عمل الأسبوع A4 (`services/kg_sheets.py`)، بلا سكربت ولا بيانات أسرة |
 
 العقد الكامل: `MOBILE_API.md` §13 (يحرسه `test_kg_home_api_doc.py`).

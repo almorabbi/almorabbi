@@ -80,7 +80,7 @@
 | `backend/app/routers/family_programs.py` | 541 | برامج الأسرة: رمضان، رحلة الصلاة، المراحل، + صلاة الطفل في وضعه |
 | `backend/app/routers/kg_home.py` | 144 | «روضة البيت»: مسارات الوالد تحت `/api/children/{id}/kg-home` وصفحة `/print/kg/{week_id}`؛ كلها خلف `KG_HOME_ENABLED` |
 | `backend/app/services/kg_home.py` | 385 | خدمة «روضة البيت»: تحميل `curriculum/kg_home/`، المستوى والأيام والتقييم (جداول v40)، وتجميع «جاهزية الصف الأول»؛ لا تكتب نصًّا |
-| `backend/app/services/kg_sheets.py` | 531 | أوراق عمل «روضة البيت»: 28 نوعًا HTML/SVG حتميًّا ببذرة، ومفتاح إجابة محسوب من المرسوم |
+| `backend/app/services/kg_sheets.py` | 572 | أوراق عمل «روضة البيت»: 29 نوعًا HTML/SVG حتميًّا ببذرة، ومفتاح إجابة محسوب من المرسوم، و`step()` تعليمة الوالد المشتقة من مهام الورقة |
 | `backend/tests/test_kg_home.py` | 187 | المفتاح، المسارات، ملكية الطفل، التقييم، الجاهزية، الحذف، صفحة الأوراق |
 | `backend/tests/test_kg_home_content.py` | 102 | المحتوى يجتاز حارسه، الحارس يمسك التخريب المزروع، ومفاتيح الأوراق تطابق المرسوم |
 | `backend/tests/test_kg_home_api_doc.py` | 32 | كل مسار في MOBILE_API §13 |

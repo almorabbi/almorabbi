@@ -460,6 +460,8 @@
       "kg2-w01-a6",
       "kg2-w01-a7",
       "kg2-w01-a8",
+      "kg2-w01-a9",
+      "kg2-w01-a10",
       "kg2-w02-a1",
       "kg2-w02-a2",
       "kg2-w02-a3",
@@ -468,6 +470,8 @@
       "kg2-w02-a6",
       "kg2-w02-a7",
       "kg2-w02-a8",
+      "kg2-w02-a9",
+      "kg2-w02-a10",
       "kg2-w03-a1",
       "kg2-w03-a2",
       "kg2-w03-a3",
@@ -476,6 +480,8 @@
       "kg2-w03-a6",
       "kg2-w03-a7",
       "kg2-w03-a8",
+      "kg2-w03-a9",
+      "kg2-w03-a10",
       "kg2-w04-a1",
       "kg2-w04-a2",
       "kg2-w04-a3",
@@ -484,6 +490,7 @@
       "kg2-w04-a6",
       "kg2-w04-a7",
       "kg2-w04-a8",
+      "kg2-w04-a9",
       "kg2-w05-a1",
       "kg2-w05-a2",
       "kg2-w05-a3",
@@ -491,7 +498,8 @@
       "kg2-w05-a5",
       "kg2-w05-a6",
       "kg2-w05-a7",
-      "kg2-w05-a8"
+      "kg2-w05-a8",
+      "kg2-w05-a9"
      ]
     },
     {
@@ -531,36 +539,50 @@
   {
    "id": "kg2-w01-a4",
    "strand": "arabic",
+   "outcome": "A7",
+   "text": "يصغي إلى قصة «عمر ونور الصلاة» حتى آخرها، ويجيب عن سؤال من أسئلتها بجملة.",
+   "from_week": "kg2-w01"
+  },
+  {
+   "id": "kg2-w01-a5",
+   "strand": "arabic",
    "outcome": "A3",
    "text": "يقرأ ست كلمات من كلمات الأسبوع (الحروف بالفتحة: مجموعة (أ ب ت ث ن ي) وأشكالها في أول الكلمة ووسطها وآخرها).",
    "from_week": "kg2-w01"
   },
   {
-   "id": "kg2-w01-a5",
+   "id": "kg2-w01-a6",
    "strand": "arabic",
    "outcome": "A5",
    "text": "يكتب أو ينسخ كلمتين من كلمات الأسبوع.",
    "from_week": "kg2-w01"
   },
   {
-   "id": "kg2-w01-a6",
+   "id": "kg2-w01-a7",
    "strand": "math",
    "outcome": "M2",
    "text": "الحساب: مراجعة الأعداد ٠–١٠ كتابةً وكميةً.",
    "from_week": "kg2-w01"
   },
   {
-   "id": "kg2-w01-a7",
+   "id": "kg2-w01-a8",
    "strand": "english",
    "outcome": "E1",
    "text": "يسمّي الحرف A a ويذكر كلمة تبدأ به.",
    "from_week": "kg2-w01"
   },
   {
-   "id": "kg2-w01-a8",
+   "id": "kg2-w01-a9",
    "strand": "science",
    "outcome": "S1",
    "text": "يذكر شيئًا واحدًا تعلّمه عن: أعضاء جسمي من الداخل: القلب والرئتان.",
+   "from_week": "kg2-w01"
+  },
+  {
+   "id": "kg2-w01-a10",
+   "strand": "art",
+   "outcome": "P1",
+   "text": "الفن والحركة: مسكة القلم الثلاثية وخطوط دقيقة.",
    "from_week": "kg2-w01"
   },
   {
@@ -579,41 +601,55 @@
   },
   {
    "id": "kg2-w02-a3",
+   "strand": "faith",
+   "outcome": "F1",
+   "text": "يذكر نعمة من نعم الله عليه ويقول «الحمد لله»، ويعرف أن الله خلقه ويراه.",
+   "from_week": "kg2-w02"
+  },
+  {
+   "id": "kg2-w02-a4",
    "strand": "habit",
    "outcome": "F3",
    "text": "الوضوء مع الوالد خطوةً خطوة: يفعلها بلا تذكير.",
    "from_week": "kg2-w02"
   },
   {
-   "id": "kg2-w02-a4",
+   "id": "kg2-w02-a5",
    "strand": "arabic",
    "outcome": "A3",
    "text": "يقرأ ست كلمات من كلمات الأسبوع (الحروف بالفتحة: مجموعة (ج ح خ ع غ ه) وأشكالها).",
    "from_week": "kg2-w02"
   },
   {
-   "id": "kg2-w02-a5",
+   "id": "kg2-w02-a6",
    "strand": "arabic",
    "outcome": "A5",
    "text": "يكتب أو ينسخ كلمتين من كلمات الأسبوع.",
    "from_week": "kg2-w02"
   },
   {
-   "id": "kg2-w02-a6",
+   "id": "kg2-w02-a7",
    "strand": "math",
    "outcome": "M6",
    "text": "الحساب: روابط العدد ٥.",
    "from_week": "kg2-w02"
   },
   {
-   "id": "kg2-w02-a7",
+   "id": "kg2-w02-a8",
+   "strand": "math",
+   "outcome": "M11",
+   "text": "يقول عدد الأصابع التي ترفعونها (حتى ٥) بنظرة واحدة دون أن يعدّها.",
+   "from_week": "kg2-w02"
+  },
+  {
+   "id": "kg2-w02-a9",
    "strand": "english",
    "outcome": "E1",
    "text": "يسمّي الحرف B b ويذكر كلمة تبدأ به.",
    "from_week": "kg2-w02"
   },
   {
-   "id": "kg2-w02-a8",
+   "id": "kg2-w02-a10",
    "strand": "science",
    "outcome": "S1",
    "text": "يذكر شيئًا واحدًا تعلّمه عن: العظام والعضلات.",
@@ -628,51 +664,65 @@
   },
   {
    "id": "kg2-w03-a2",
+   "strand": "quran",
+   "outcome": "Q2",
+   "text": "يردّد الآية بعد القارئ كما سمعها، ويقرأ من حفظه سورة الفيل التي حفظها من قبل.",
+   "from_week": "kg2-w03"
+  },
+  {
+   "id": "kg2-w03-a3",
    "strand": "faith",
    "outcome": "F2",
    "text": "يحكي قصة «حمزة وأمانة الكلمة» بكلماته.",
    "from_week": "kg2-w03"
   },
   {
-   "id": "kg2-w03-a3",
+   "id": "kg2-w03-a4",
    "strand": "habit",
    "outcome": "F3",
    "text": "الوقوف للصلاة بجانب الوالدين: يفعلها بتذكير.",
    "from_week": "kg2-w03"
   },
   {
-   "id": "kg2-w03-a4",
+   "id": "kg2-w03-a5",
    "strand": "arabic",
    "outcome": "A3",
    "text": "يقرأ ست كلمات من كلمات الأسبوع (الحروف بالفتحة: مجموعة (د ذ ر ز و) والحروف التي لا تتصل بما بعدها).",
    "from_week": "kg2-w03"
   },
   {
-   "id": "kg2-w03-a5",
+   "id": "kg2-w03-a6",
    "strand": "arabic",
    "outcome": "A5",
    "text": "يكتب أو ينسخ كلمتين من كلمات الأسبوع.",
    "from_week": "kg2-w03"
   },
   {
-   "id": "kg2-w03-a6",
+   "id": "kg2-w03-a7",
    "strand": "math",
    "outcome": "M7",
    "text": "الحساب: الجمع ضمن ٥ بالأشياء.",
    "from_week": "kg2-w03"
   },
   {
-   "id": "kg2-w03-a7",
+   "id": "kg2-w03-a8",
    "strand": "english",
    "outcome": "E1",
    "text": "يسمّي الحرف C c ويذكر كلمة تبدأ به.",
    "from_week": "kg2-w03"
   },
   {
-   "id": "kg2-w03-a8",
+   "id": "kg2-w03-a9",
    "strand": "science",
    "outcome": "S1",
    "text": "يذكر شيئًا واحدًا تعلّمه عن: الأسنان والجراثيم.",
+   "from_week": "kg2-w03"
+  },
+  {
+   "id": "kg2-w03-a10",
+   "strand": "art",
+   "outcome": "P1",
+   "text": "الفن والحركة: قصّ أشكال مركّبة ولصقها.",
    "from_week": "kg2-w03"
   },
   {
@@ -684,48 +734,55 @@
   },
   {
    "id": "kg2-w04-a2",
+   "strand": "quran",
+   "outcome": "Q3",
+   "text": "يشير في مصحف التطبيق إلى كلمة يستطيع قراءتها من سورة التكاثر.",
+   "from_week": "kg2-w04"
+  },
+  {
+   "id": "kg2-w04-a3",
    "strand": "faith",
    "outcome": "F2",
    "text": "يحكي قصة «عبد الله وباسم الله» بكلماته.",
    "from_week": "kg2-w04"
   },
   {
-   "id": "kg2-w04-a3",
+   "id": "kg2-w04-a4",
    "strand": "habit",
    "outcome": "F3",
    "text": "الوقوف للصلاة بجانب الوالدين: يفعلها بلا تذكير.",
    "from_week": "kg2-w04"
   },
   {
-   "id": "kg2-w04-a4",
+   "id": "kg2-w04-a5",
    "strand": "arabic",
    "outcome": "A3",
    "text": "يقرأ ست كلمات من كلمات الأسبوع (الحروف بالفتحة: مجموعة (س ش ص ض ط ظ) وأشكالها).",
    "from_week": "kg2-w04"
   },
   {
-   "id": "kg2-w04-a5",
+   "id": "kg2-w04-a6",
    "strand": "arabic",
    "outcome": "A5",
    "text": "يكتب أو ينسخ كلمتين من كلمات الأسبوع.",
    "from_week": "kg2-w04"
   },
   {
-   "id": "kg2-w04-a6",
+   "id": "kg2-w04-a7",
    "strand": "math",
    "outcome": "M7",
    "text": "الحساب: الطرح ضمن ٥ بالأشياء.",
    "from_week": "kg2-w04"
   },
   {
-   "id": "kg2-w04-a7",
+   "id": "kg2-w04-a8",
    "strand": "english",
    "outcome": "E1",
    "text": "يسمّي الحرف D d ويذكر كلمة تبدأ به.",
    "from_week": "kg2-w04"
   },
   {
-   "id": "kg2-w04-a8",
+   "id": "kg2-w04-a9",
    "strand": "science",
    "outcome": "S1",
    "text": "يذكر شيئًا واحدًا تعلّمه عن: الحواس الخمس تعمل معًا.",
@@ -775,13 +832,20 @@
   },
   {
    "id": "kg2-w05-a7",
+   "strand": "math",
+   "outcome": "M11",
+   "text": "يقول عدد الأصابع التي ترفعونها (حتى ٥) بنظرة واحدة دون أن يعدّها.",
+   "from_week": "kg2-w05"
+  },
+  {
+   "id": "kg2-w05-a8",
    "strand": "english",
    "outcome": "E1",
    "text": "يسمّي الحرف E e ويذكر كلمة تبدأ به.",
    "from_week": "kg2-w05"
   },
   {
-   "id": "kg2-w05-a8",
+   "id": "kg2-w05-a9",
    "strand": "science",
    "outcome": "S1",
    "text": "يذكر شيئًا واحدًا تعلّمه عن: الغذاء المتوازن.",

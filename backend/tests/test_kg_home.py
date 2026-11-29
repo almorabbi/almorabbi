@@ -134,7 +134,7 @@ def test_readiness_counts_rated_items_and_guesses_nothing(c):
     c.put(f"/api/children/{cid}/kg-home/level", json={"level": 1})
     before = c.get(f"/api/children/{cid}/kg-home/readiness").json()
     assert len(before["outcomes"]) == 30
-    assert all(o["state"] == "unrated" for o in before["outcomes"])
+    assert {o["state"] for o in before["outcomes"]} == {"unrated", "other_level"}
     assert all(o["sources"] and all("label" in s for s in o["sources"]) for o in before["outcomes"])
     week = c.get(f"/api/children/{cid}/kg-home/weeks/{WEEK}").json()["week"]
     item = next(it for it in week["assessment"] if it["outcome"] == "A1")
@@ -143,6 +143,44 @@ def test_readiness_counts_rated_items_and_guesses_nothing(c):
     a1 = next(o for o in after["outcomes"] if o["id"] == "A1")
     assert a1["items"]["mastered"] == 1 and a1["state"] == "in_progress"  # one letter is not the alphabet
     assert sum(after["summary"].values()) == 30
+
+
+def test_readiness_counts_only_the_levels_the_family_worked_in(c):
+    """A level-1 parent was shown «لم يُقيَّم بعد: 59» for Q1 — 29 of them level-2
+    items they had never been asked to rate."""
+    cid = add_child(c, age_group="4-6")
+    c.put(f"/api/children/{cid}/kg-home/level", json={"level": 1})
+    r1 = c.get(f"/api/children/{cid}/kg-home/readiness").json()
+    by = {o["id"]: o for o in r1["outcomes"]}
+    assert r1["levels"] == [1]
+    assert sum(by["Q1"]["items"].values()) == 30  # one per level-1 teaching week
+    for level2_only in ("A3", "A4", "A6", "E1", "Q3"):
+        assert by[level2_only]["state"] == "other_level", level2_only
+        assert sum(by[level2_only]["items"].values()) == 0
+    assert r1["summary"]["other_level"] == sum(1 for o in r1["outcomes"] if o["state"] == "other_level") > 0
+    # a mark made in level 1 keeps that level in view after moving up
+    week = c.get(f"/api/children/{cid}/kg-home/weeks/{WEEK}").json()["week"]
+    c.put(f"/api/children/{cid}/kg-home/weeks/{WEEK}/assessment",
+          json={"items": {week["assessment"][0]["id"]: "mastered"}})
+    c.put(f"/api/children/{cid}/kg-home/level", json={"level": 2})
+    r2 = c.get(f"/api/children/{cid}/kg-home/readiness").json()
+    assert r2["levels"] == [1, 2]
+    assert sum(next(o for o in r2["outcomes"] if o["id"] == "Q1")["items"].values()) == 60
+    assert all(o["state"] != "other_level" for o in r2["outcomes"])
+
+
+def test_every_outcome_has_a_checklist_item_somewhere(c):
+    """Six outcomes had no item in any of the 72 weeks, so they could never
+    leave «لم يُقيَّم بعد» however well the child did."""
+    cid = add_child(c, age_group="4-6")
+    c.put(f"/api/children/{cid}/kg-home/level", json={"level": 1})
+    week = c.get(f"/api/children/{cid}/kg-home/weeks/{WEEK}").json()["week"]
+    c.put(f"/api/children/{cid}/kg-home/weeks/{WEEK}/assessment",
+          json={"items": {week["assessment"][0]["id"]: "trying"}})
+    c.put(f"/api/children/{cid}/kg-home/level", json={"level": 2})
+    both = c.get(f"/api/children/{cid}/kg-home/readiness").json()
+    empty = [o["id"] for o in both["outcomes"] if sum(o["items"].values()) == 0]
+    assert empty == []
 
 
 def test_another_device_cannot_read_or_write_this_child(c):
@@ -180,7 +218,8 @@ def test_worksheets_page_is_plain_printable_html(c):
     r = c.get(f"/print/kg/{WEEK}")
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/html")
     html = r.text
-    assert html.count('<section class="sheet"') == 2  # the letter sheet and the number sheet
+    assert html.count('<section class="sheet"') == 3  # the letter sheet, the number sheet, the habit chart
+    assert 'id="kg1-w04-hb"' in html
     assert "<script" not in html.lower() and "http://" not in html and "https://" not in html
     assert "للوالد" in html, "every sheet prints its computed answer key"
     assert c.get("/print/kg/kg1-w99").status_code == 404

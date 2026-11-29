@@ -503,6 +503,7 @@
       "kg2-w31-a7",
       "kg2-w31-a8",
       "kg2-w31-a9",
+      "kg2-w31-a10",
       "kg2-w32-a1",
       "kg2-w32-a2",
       "kg2-w32-a3",
@@ -512,6 +513,7 @@
       "kg2-w32-a7",
       "kg2-w32-a8",
       "kg2-w32-a9",
+      "kg2-w32-a10",
       "kg2-w33-a1",
       "kg2-w33-a2",
       "kg2-w33-a3",
@@ -521,6 +523,8 @@
       "kg2-w33-a7",
       "kg2-w33-a8",
       "kg2-w33-a9",
+      "kg2-w33-a10",
+      "kg2-w33-a11",
       "kg2-w34-a1",
       "kg2-w34-a2",
       "kg2-w34-a3",
@@ -530,6 +534,7 @@
       "kg2-w34-a7",
       "kg2-w34-a8",
       "kg2-w34-a9",
+      "kg2-w34-a10",
       "kg2-w35-a1",
       "kg2-w35-a2",
       "kg2-w35-a3",
@@ -578,40 +583,47 @@
   {
    "id": "kg2-w31-a4",
    "strand": "arabic",
+   "outcome": "A7",
+   "text": "يصغي إلى قصة «يوسف وغرسة الأمل» حتى آخرها، ويجيب عن سؤال من أسئلتها بجملة.",
+   "from_week": "kg2-w31"
+  },
+  {
+   "id": "kg2-w31-a5",
+   "strand": "arabic",
    "outcome": "A3",
    "text": "يقرأ ست كلمات من كلمات الأسبوع (الهمزة في أول الكلمة وآخرها، والألف المقصورة، ولام ألف).",
    "from_week": "kg2-w31"
   },
   {
-   "id": "kg2-w31-a5",
+   "id": "kg2-w31-a6",
    "strand": "arabic",
    "outcome": "A6",
    "text": "يكتب أو ينسخ كلمتين من كلمات الأسبوع.",
    "from_week": "kg2-w31"
   },
   {
-   "id": "kg2-w31-a6",
+   "id": "kg2-w31-a7",
    "strand": "arabic",
    "outcome": "A4",
    "text": "يقرأ جملة من جمل الأسبوع ويفهم معناها.",
    "from_week": "kg2-w31"
   },
   {
-   "id": "kg2-w31-a7",
+   "id": "kg2-w31-a8",
    "strand": "math",
    "outcome": "M12",
    "text": "الحساب: النصف والقسمة بالتساوي.",
    "from_week": "kg2-w31"
   },
   {
-   "id": "kg2-w31-a8",
+   "id": "kg2-w31-a9",
    "strand": "english",
    "outcome": "E1",
    "text": "يسمّي الحرف Z z ويذكر كلمة تبدأ به.",
    "from_week": "kg2-w31"
   },
   {
-   "id": "kg2-w31-a9",
+   "id": "kg2-w31-a10",
    "strand": "science",
    "outcome": "S1",
    "text": "يذكر شيئًا واحدًا تعلّمه عن: بلدي ومكة والمدينة على الخريطة.",
@@ -633,48 +645,55 @@
   },
   {
    "id": "kg2-w32-a3",
+   "strand": "faith",
+   "outcome": "F1",
+   "text": "يذكر نعمة من نعم الله عليه ويقول «الحمد لله»، ويعرف أن الله خلقه ويراه.",
+   "from_week": "kg2-w32"
+  },
+  {
+   "id": "kg2-w32-a4",
    "strand": "habit",
    "outcome": "F3",
    "text": "روتين الصباح بلا تذكير: يفعلها بتذكير.",
    "from_week": "kg2-w32"
   },
   {
-   "id": "kg2-w32-a4",
+   "id": "kg2-w32-a5",
    "strand": "arabic",
    "outcome": "A3",
    "text": "يقرأ ست كلمات من كلمات الأسبوع (نص قصير مشكول من ثلاث جمل وأسئلة فهم (من؟ ماذا؟ أين؟)).",
    "from_week": "kg2-w32"
   },
   {
-   "id": "kg2-w32-a5",
+   "id": "kg2-w32-a6",
    "strand": "arabic",
    "outcome": "A6",
    "text": "يكتب أو ينسخ كلمتين من كلمات الأسبوع.",
    "from_week": "kg2-w32"
   },
   {
-   "id": "kg2-w32-a6",
+   "id": "kg2-w32-a7",
    "strand": "arabic",
    "outcome": "A4",
    "text": "يقرأ جملة من جمل الأسبوع ويفهم معناها.",
    "from_week": "kg2-w32"
   },
   {
-   "id": "kg2-w32-a7",
+   "id": "kg2-w32-a8",
    "strand": "math",
    "outcome": "M10",
    "text": "الحساب: الجدول والتمثيل بالصور.",
    "from_week": "kg2-w32"
   },
   {
-   "id": "kg2-w32-a8",
+   "id": "kg2-w32-a9",
    "strand": "english",
    "outcome": "E2",
    "text": "يقول ثلاثًا من كلمات الأسبوع الإنجليزية ويعرف معناها.",
    "from_week": "kg2-w32"
   },
   {
-   "id": "kg2-w32-a9",
+   "id": "kg2-w32-a10",
    "strand": "science",
    "outcome": "S1",
    "text": "يذكر شيئًا واحدًا تعلّمه عن: المسجد والسوق والمستشفى.",
@@ -689,58 +708,72 @@
   },
   {
    "id": "kg2-w33-a2",
+   "strand": "quran",
+   "outcome": "Q2",
+   "text": "يردّد الآية بعد القارئ كما سمعها، ويقرأ من حفظه سورة التين التي حفظها من قبل.",
+   "from_week": "kg2-w33"
+  },
+  {
+   "id": "kg2-w33-a3",
    "strand": "faith",
    "outcome": "F2",
    "text": "يحكي قصة «أبو عمير وطائره الصغير» بكلماته.",
    "from_week": "kg2-w33"
   },
   {
-   "id": "kg2-w33-a3",
+   "id": "kg2-w33-a4",
    "strand": "habit",
    "outcome": "F3",
    "text": "روتين الصباح بلا تذكير: يفعلها بلا تذكير.",
    "from_week": "kg2-w33"
   },
   {
-   "id": "kg2-w33-a4",
+   "id": "kg2-w33-a5",
    "strand": "arabic",
    "outcome": "A3",
    "text": "يقرأ ست كلمات من كلمات الأسبوع (النسخ والإملاء: كتابة الاسم، ونسخ جملة، وإملاء كلمات ثلاثية).",
    "from_week": "kg2-w33"
   },
   {
-   "id": "kg2-w33-a5",
+   "id": "kg2-w33-a6",
    "strand": "arabic",
    "outcome": "A6",
    "text": "يكتب أو ينسخ كلمتين من كلمات الأسبوع.",
    "from_week": "kg2-w33"
   },
   {
-   "id": "kg2-w33-a6",
+   "id": "kg2-w33-a7",
    "strand": "arabic",
    "outcome": "A4",
    "text": "يقرأ جملة من جمل الأسبوع ويفهم معناها.",
    "from_week": "kg2-w33"
   },
   {
-   "id": "kg2-w33-a7",
+   "id": "kg2-w33-a8",
    "strand": "math",
    "outcome": "M12",
    "text": "الحساب: أنماط ثلاثية وأنماط تكبر.",
    "from_week": "kg2-w33"
   },
   {
-   "id": "kg2-w33-a8",
+   "id": "kg2-w33-a9",
    "strand": "english",
    "outcome": "E2",
    "text": "يقول ثلاثًا من كلمات الأسبوع الإنجليزية ويعرف معناها.",
    "from_week": "kg2-w33"
   },
   {
-   "id": "kg2-w33-a9",
+   "id": "kg2-w33-a10",
    "strand": "science",
    "outcome": "S1",
    "text": "يذكر شيئًا واحدًا تعلّمه عن: لا إسراف: نعيد الاستعمال.",
+   "from_week": "kg2-w33"
+  },
+  {
+   "id": "kg2-w33-a11",
+   "strand": "art",
+   "outcome": "P2",
+   "text": "الفن والحركة: ألعاب التصويب والدقة.",
    "from_week": "kg2-w33"
   },
   {
@@ -752,55 +785,62 @@
   },
   {
    "id": "kg2-w34-a2",
+   "strand": "quran",
+   "outcome": "Q3",
+   "text": "يشير في مصحف التطبيق إلى كلمة يستطيع قراءتها من سورة الضحى.",
+   "from_week": "kg2-w34"
+  },
+  {
+   "id": "kg2-w34-a3",
    "strand": "faith",
    "outcome": "F2",
    "text": "يحكي قصة «أنس والهر الصغير» بكلماته.",
    "from_week": "kg2-w34"
   },
   {
-   "id": "kg2-w34-a3",
+   "id": "kg2-w34-a4",
    "strand": "habit",
    "outcome": "F3",
    "text": "كتاب قبل النوم كل ليلة: يفعلها بتذكير.",
    "from_week": "kg2-w34"
   },
   {
-   "id": "kg2-w34-a4",
+   "id": "kg2-w34-a5",
    "strand": "arabic",
    "outcome": "A3",
    "text": "يقرأ ست كلمات من كلمات الأسبوع (القراءة في المصحف: تعرّف كلمات من السور المحفوظة).",
    "from_week": "kg2-w34"
   },
   {
-   "id": "kg2-w34-a5",
+   "id": "kg2-w34-a6",
    "strand": "arabic",
    "outcome": "A6",
    "text": "يكتب أو ينسخ كلمتين من كلمات الأسبوع.",
    "from_week": "kg2-w34"
   },
   {
-   "id": "kg2-w34-a6",
+   "id": "kg2-w34-a7",
    "strand": "arabic",
    "outcome": "A4",
    "text": "يقرأ جملة من جمل الأسبوع ويفهم معناها.",
    "from_week": "kg2-w34"
   },
   {
-   "id": "kg2-w34-a7",
+   "id": "kg2-w34-a8",
    "strand": "math",
    "outcome": "M12",
    "text": "الحساب: العدد الناقص في الجمع والطرح ضمن ١٠.",
    "from_week": "kg2-w34"
   },
   {
-   "id": "kg2-w34-a8",
+   "id": "kg2-w34-a9",
    "strand": "english",
    "outcome": "E2",
    "text": "يقول ثلاثًا من كلمات الأسبوع الإنجليزية ويعرف معناها.",
    "from_week": "kg2-w34"
   },
   {
-   "id": "kg2-w34-a9",
+   "id": "kg2-w34-a10",
    "strand": "science",
    "outcome": "S1",
    "text": "يذكر شيئًا واحدًا تعلّمه عن: التجربة العلمية: أتوقّع وأجرّب وأسجّل.",

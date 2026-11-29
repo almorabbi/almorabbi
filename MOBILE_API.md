@@ -1569,7 +1569,7 @@ Leaves the programme and deletes this child's days and check-list marks. Returns
 
 `focus.arabic` in level 2 also carries the week's reading material when it has any: `sentences: ["…"]` and `text: {title, sentences: ["…"], questions: ["…"]}` (fully vowelled; render exactly as given, large, with the comprehension questions under the text). Show `focus.arabic.words` (and these) on the week screen as «كلمات الأسبوع».
 
-Segment `strand` is one of `quran, faith, habit, arabic, math, science, english, art, assessment, free_play`. Days 1–4 of a teaching week: `quran`, then `faith` (days 1 and 3) or `habit` (days 2 and 4), then `arabic`, `math` and one rotating strand. Day 5: `quran` (mode `tasmee`: open «تسميع مع الوالد»), two review games, an `assessment` segment (`items`: ids from `week.assessment`) and `free_play`. Optional fields: `materials`, `say`, `tip`, `worksheet` (a sheet id from `week.worksheets`). `faith` kinds: `story` (open the story by `story_id`), `challenge`, `retell` (review weeks). `worksheets_url` is relative to the API host and `null` for review weeks: open it in the browser to print.
+Segment `strand` is one of `quran, faith, habit, arabic, math, science, english, art, assessment, free_play`. Days 1–4 of a teaching week: `quran`, then `faith` (days 1 and 3) or `habit` (days 2 and 4), then `arabic`, `math` and one rotating strand. Day 5: `quran` (mode `tasmee`: open «تسميع مع الوالد»), two review games, an `assessment` segment (`items`: ids from `week.assessment`) and `free_play`. Optional fields: `materials`, `say`, `tip`, `worksheet` (a sheet id from `week.worksheets`). Every sheet of the week is linked from exactly one segment — the habit chart from day 2's `habit`, the Arabic and maths sheets from day 3, the English letter sheet (level 2) from the last `english` day — and that segment's **last step** is the parent's instruction for the sheet, built from the sheet's own printed task titles (never model text), so it cannot ask for something the sheet does not have. A linked segment may therefore carry up to five steps. `faith` kinds: `story` (open the story by `story_id`), `challenge`, `retell` (review weeks). `worksheets_url` is relative to the API host and `null` for review weeks: open it in the browser to print.
 
 ### 13.5 `POST /api/children/{child_id}/kg-home/weeks/{week_id}/days/{day}`
 
@@ -1585,18 +1585,19 @@ Body `{"items": {"<item id>": "mastered" | "trying" | "not_yet" | null}}` (`null
 
 ### 13.8 `GET /api/children/{child_id}/kg-home/readiness`
 
-«جاهزية الصف الأول»: the 30 end-of-kindergarten outcomes with their sources and where the child stands.
+«جاهزية الصف الأول»: the 30 end-of-kindergarten outcomes with their sources and where the child stands. Only the levels the family has worked in are counted (`levels`: the enrolled level plus any level that already holds a mark), so a level-1 parent is not shown level-2 items as "not rated yet".
 
 ```json
 {"outcomes": [{"id": "A1", "strand": "arabic", "text": "…", "benchmark": "…",
                "sources": [{"id": "sa_g1", "label": "…", "url": "…", "status": "verified"}],
                "items": {"mastered": 3, "trying": 1, "not_yet": 0, "unrated": 24}, "state": "in_progress"}],
  "strands": [{"id": "quran", "title": "القرآن", "priority": 1}],
- "summary": {"mastered": 0, "mostly": 1, "in_progress": 4, "unrated": 25},
+ "levels": [1],
+ "summary": {"mastered": 0, "mostly": 1, "in_progress": 4, "unrated": 17, "other_level": 8},
  "disclaimer": "…"}
 ```
 
-`state`: `unrated` (no item rated — say so, never a guess) · `in_progress` · `mostly` (at least half of the outcome's items mastered) · `mastered` (all of them). Show counts that only describe what the parent marked; never a percentage of "school readiness".
+`state`: `unrated` (no item rated — say so, never a guess) · `in_progress` · `mostly` (at least half of the outcome's items mastered) · `mastered` (all of them) · `other_level` (all of the outcome's items sit in a level outside `levels`; its counts are zero — show "in another level", not "not rated yet"). `sources` and `benchmark` are for an «عن المعايير» section, not for the outcome's own tile: some are the programme's own goals (`status: own`) and read as internal notes to a parent. Show counts that only describe what the parent marked; never a percentage of "school readiness".
 
 ### 13.9 `GET /print/kg/{week_id}` (public HTML)
 

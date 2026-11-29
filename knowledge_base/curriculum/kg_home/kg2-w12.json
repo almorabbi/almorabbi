@@ -480,6 +480,7 @@
       "kg2-w07-a6",
       "kg2-w07-a7",
       "kg2-w07-a8",
+      "kg2-w07-a9",
       "kg2-w08-a1",
       "kg2-w08-a2",
       "kg2-w08-a3",
@@ -488,6 +489,7 @@
       "kg2-w08-a6",
       "kg2-w08-a7",
       "kg2-w08-a8",
+      "kg2-w08-a9",
       "kg2-w09-a1",
       "kg2-w09-a2",
       "kg2-w09-a3",
@@ -496,6 +498,8 @@
       "kg2-w09-a6",
       "kg2-w09-a7",
       "kg2-w09-a8",
+      "kg2-w09-a9",
+      "kg2-w09-a10",
       "kg2-w10-a1",
       "kg2-w10-a2",
       "kg2-w10-a3",
@@ -504,6 +508,8 @@
       "kg2-w10-a6",
       "kg2-w10-a7",
       "kg2-w10-a8",
+      "kg2-w10-a9",
+      "kg2-w10-a10",
       "kg2-w11-a1",
       "kg2-w11-a2",
       "kg2-w11-a3",
@@ -551,33 +557,40 @@
   {
    "id": "kg2-w07-a4",
    "strand": "arabic",
+   "outcome": "A7",
+   "text": "يصغي إلى قصة «إبراهيم وإسماعيل عليهما السلام يبنيان البيت» حتى آخرها، ويجيب عن سؤال من أسئلتها بجملة.",
+   "from_week": "kg2-w07"
+  },
+  {
+   "id": "kg2-w07-a5",
+   "strand": "arabic",
    "outcome": "A3",
    "text": "يقرأ ست كلمات من كلمات الأسبوع (الكسرة: المقطع المكسور وكلمات تجمع الفتحة والكسرة).",
    "from_week": "kg2-w07"
   },
   {
-   "id": "kg2-w07-a5",
+   "id": "kg2-w07-a6",
    "strand": "arabic",
    "outcome": "A5",
    "text": "يكتب أو ينسخ كلمتين من كلمات الأسبوع.",
    "from_week": "kg2-w07"
   },
   {
-   "id": "kg2-w07-a6",
+   "id": "kg2-w07-a7",
    "strand": "math",
    "outcome": "M8",
    "text": "الحساب: الأعداد ١١–١٣: عشرة وآحاد.",
    "from_week": "kg2-w07"
   },
   {
-   "id": "kg2-w07-a7",
+   "id": "kg2-w07-a8",
    "strand": "english",
    "outcome": "E1",
    "text": "يسمّي الحرف F f ويذكر كلمة تبدأ به.",
    "from_week": "kg2-w07"
   },
   {
-   "id": "kg2-w07-a8",
+   "id": "kg2-w07-a9",
    "strand": "science",
    "outcome": "S1",
    "text": "يذكر شيئًا واحدًا تعلّمه عن: دورة حياة النبات.",
@@ -599,41 +612,48 @@
   },
   {
    "id": "kg2-w08-a3",
+   "strand": "faith",
+   "outcome": "F1",
+   "text": "يذكر نعمة من نعم الله عليه ويقول «الحمد لله»، ويعرف أن الله خلقه ويراه.",
+   "from_week": "kg2-w08"
+  },
+  {
+   "id": "kg2-w08-a4",
    "strand": "habit",
    "outcome": "F3",
    "text": "تجهيز الأدوات والحقيبة قبل النوم: يفعلها بتذكير.",
    "from_week": "kg2-w08"
   },
   {
-   "id": "kg2-w08-a4",
+   "id": "kg2-w08-a5",
    "strand": "arabic",
    "outcome": "A3",
    "text": "يقرأ ست كلمات من كلمات الأسبوع (الضمة: المقطع المضموم وكلمات تجمع الحركات).",
    "from_week": "kg2-w08"
   },
   {
-   "id": "kg2-w08-a5",
+   "id": "kg2-w08-a6",
    "strand": "arabic",
    "outcome": "A5",
    "text": "يكتب أو ينسخ كلمتين من كلمات الأسبوع.",
    "from_week": "kg2-w08"
   },
   {
-   "id": "kg2-w08-a6",
+   "id": "kg2-w08-a7",
    "strand": "math",
    "outcome": "M8",
    "text": "الحساب: الأعداد ١٤–١٦.",
    "from_week": "kg2-w08"
   },
   {
-   "id": "kg2-w08-a7",
+   "id": "kg2-w08-a8",
    "strand": "english",
    "outcome": "E1",
    "text": "يسمّي الحرف G g ويذكر كلمة تبدأ به.",
    "from_week": "kg2-w08"
   },
   {
-   "id": "kg2-w08-a8",
+   "id": "kg2-w08-a9",
    "strand": "science",
    "outcome": "S1",
    "text": "يذكر شيئًا واحدًا تعلّمه عن: أجزاء النبتة وحاجاتها.",
@@ -648,51 +668,65 @@
   },
   {
    "id": "kg2-w09-a2",
+   "strand": "quran",
+   "outcome": "Q2",
+   "text": "يردّد الآية بعد القارئ كما سمعها، ويقرأ من حفظه سورة الهمزة التي حفظها من قبل.",
+   "from_week": "kg2-w09"
+  },
+  {
+   "id": "kg2-w09-a3",
    "strand": "faith",
    "outcome": "F2",
    "text": "يحكي قصة «نور والحديقة النظيفة» بكلماته.",
    "from_week": "kg2-w09"
   },
   {
-   "id": "kg2-w09-a3",
+   "id": "kg2-w09-a4",
    "strand": "habit",
    "outcome": "F3",
    "text": "تجهيز الأدوات والحقيبة قبل النوم: يفعلها بلا تذكير.",
    "from_week": "kg2-w09"
   },
   {
-   "id": "kg2-w09-a4",
+   "id": "kg2-w09-a5",
    "strand": "arabic",
    "outcome": "A3",
    "text": "يقرأ ست كلمات من كلمات الأسبوع (التمييز بين الحركات الثلاث سماعًا وقراءة).",
    "from_week": "kg2-w09"
   },
   {
-   "id": "kg2-w09-a5",
+   "id": "kg2-w09-a6",
    "strand": "arabic",
    "outcome": "A5",
    "text": "يكتب أو ينسخ كلمتين من كلمات الأسبوع.",
    "from_week": "kg2-w09"
   },
   {
-   "id": "kg2-w09-a6",
+   "id": "kg2-w09-a7",
    "strand": "math",
    "outcome": "M8",
    "text": "الحساب: الأعداد ١٧–٢٠.",
    "from_week": "kg2-w09"
   },
   {
-   "id": "kg2-w09-a7",
+   "id": "kg2-w09-a8",
    "strand": "english",
    "outcome": "E1",
    "text": "يسمّي الحرف H h ويذكر كلمة تبدأ به.",
    "from_week": "kg2-w09"
   },
   {
-   "id": "kg2-w09-a8",
+   "id": "kg2-w09-a9",
    "strand": "science",
    "outcome": "S1",
    "text": "يذكر شيئًا واحدًا تعلّمه عن: دورة حياة الفراشة.",
+   "from_week": "kg2-w09"
+  },
+  {
+   "id": "kg2-w09-a10",
+   "strand": "art",
+   "outcome": "P2",
+   "text": "الفن والحركة: نطّ الحبل والتوازن على قدم.",
    "from_week": "kg2-w09"
   },
   {
@@ -704,51 +738,65 @@
   },
   {
    "id": "kg2-w10-a2",
+   "strand": "quran",
+   "outcome": "Q3",
+   "text": "يشير في مصحف التطبيق إلى كلمة يستطيع قراءتها من سورة القارعة.",
+   "from_week": "kg2-w10"
+  },
+  {
+   "id": "kg2-w10-a3",
    "strand": "faith",
    "outcome": "F2",
    "text": "يحكي قصة «صالح وعصفور الأمانة» بكلماته.",
    "from_week": "kg2-w10"
   },
   {
-   "id": "kg2-w10-a3",
+   "id": "kg2-w10-a4",
    "strand": "habit",
    "outcome": "F3",
    "text": "الاستحمام والعناية بالأظافر والشعر: يفعلها بتذكير.",
    "from_week": "kg2-w10"
   },
   {
-   "id": "kg2-w10-a4",
+   "id": "kg2-w10-a5",
    "strand": "arabic",
    "outcome": "A3",
    "text": "يقرأ ست كلمات من كلمات الأسبوع (قراءة كلمات من حرفين وثلاثة بالحركات الثلاث وكتابة مقاطعها).",
    "from_week": "kg2-w10"
   },
   {
-   "id": "kg2-w10-a5",
+   "id": "kg2-w10-a6",
    "strand": "arabic",
    "outcome": "A5",
    "text": "يكتب أو ينسخ كلمتين من كلمات الأسبوع.",
    "from_week": "kg2-w10"
   },
   {
-   "id": "kg2-w10-a6",
+   "id": "kg2-w10-a7",
    "strand": "math",
    "outcome": "M4",
    "text": "الحساب: مقارنة الأعداد وترتيبها حتى ٢٠.",
    "from_week": "kg2-w10"
   },
   {
-   "id": "kg2-w10-a7",
+   "id": "kg2-w10-a8",
    "strand": "english",
    "outcome": "E1",
    "text": "يسمّي الحرف I i ويذكر كلمة تبدأ به.",
    "from_week": "kg2-w10"
   },
   {
-   "id": "kg2-w10-a8",
+   "id": "kg2-w10-a9",
    "strand": "science",
    "outcome": "S1",
    "text": "يذكر شيئًا واحدًا تعلّمه عن: دورة حياة الدجاجة.",
+   "from_week": "kg2-w10"
+  },
+  {
+   "id": "kg2-w10-a10",
+   "strand": "art",
+   "outcome": "P2",
+   "text": "الفن والحركة: تنطيط الكرة والتمرير.",
    "from_week": "kg2-w10"
   },
   {

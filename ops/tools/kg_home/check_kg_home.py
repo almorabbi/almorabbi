@@ -18,6 +18,7 @@ import re
 import sys
 
 import arabic
+import assemble
 import gen_weeks
 import paths
 import scope
@@ -99,6 +100,11 @@ class Checker:
                     cid = f"kg{w['level']}-w{c:02d}"
                     if cid not in self.weeks:
                         self.err(wid, f"أسبوع مراجعة متاح وأسبوعه {cid} غير متاح")
+        teach = [w for w in self.weeks.values() if w["kind"] == "teach"]
+        if len(teach) == len(scope.TEACH_WEEKS) * 2:  # البرنامج كاملًا: كل مخرج له بند تقييم واحد على الأقل
+            have = {it["outcome"] for w in teach for it in w["assessment"]}
+            for oid in sorted(self.outcomes - have):
+                self.err(f"outcome {oid}", "مخرج بلا أي بند تقييم: يبقى «لم يُقيَّم بعد» للأبد")
         if "اعتماد" not in p["disclaimer"] or "غير رسمي" not in p["disclaimer"]:
             self.err("program", "تنويه «غير رسمي/بلا اعتماد» مفقود")
 
@@ -119,6 +125,7 @@ class Checker:
         if not isinstance(w.get("parent_note"), str) or len(w["parent_note"]) < 30:
             self.err(wid, "parent_note")
         sheet_ids = set()
+        sheets = {sh["id"]: sh for sh in w["worksheets"]}
         for sh in w["worksheets"]:
             if sh["id"] in sheet_ids:
                 self.err(wid, f"ورقة مكررة {sh['id']}")
@@ -139,6 +146,16 @@ class Checker:
         voweled = self.approved_words()
         if sk["kind"] == "teach":
             self.check_focus(wid, w, sk)
+            if w["worksheets"] != assemble.worksheets(sk):
+                self.err(wid, "أوراق الأسبوع لا تطابق ما يولّده التتابع")
+            if w["assessment"] != assemble.assessment(sk):
+                self.err(wid, "بنود التقييم لا تطابق ما يولّده التتابع")
+            want = assemble.sheet_links(sk)
+            got = {(d["day"], s["strand"]): s["worksheet"] for d in w["days"] for s in d["segments"] if s.get("worksheet")}
+            if got != want:
+                self.err(wid, f"ربط الأوراق بالفقرات لا يطابق التتابع: {sorted(set(got.items()) ^ set(want.items()))[:3]}")
+            for sid in sorted(sheet_ids - set(got.values())):
+                self.err(sid, "ورقة غير مربوطة بأي فقرة يومية")
         for d in w["days"]:
             segs = d["segments"]
             where = f"{wid}/d{d['day']}"
@@ -152,7 +169,7 @@ class Checker:
                 if strands != DAY_ORDER[d["day"]] + ["arabic", "math", rot]:
                     self.err(where, f"ترتيب الفقرات {strands}")
             for s in segs:
-                self.check_segment(f"{where}/{s['strand']}", s, sk, w, sheet_ids, set(item_ids), en_ok, voweled)
+                self.check_segment(f"{where}/{s['strand']}", s, sk, w, sheets, set(item_ids), en_ok, voweled)
 
     def check_focus(self, wid: str, w: dict, sk: dict) -> None:
         a = sk["arabic"]
@@ -163,6 +180,8 @@ class Checker:
             for wd in words:
                 if arabic.strip_marks(wd)[:1] != a["letter"]:
                     self.err(wid, f"كلمة لا تبدأ بحرف الأسبوع: {wd}")
+                elif not wd.startswith(a["sound"]):
+                    self.err(wid, f"كلمة لا تبدأ بصوت الأسبوع «{a['sound']}»: {wd}")
         if a["stage"] == "reading":
             allowed = set(a["features_allowed"])
             if len(words) < 8:
@@ -180,9 +199,22 @@ class Checker:
         if w["focus"]["quran"] != sk["quran"]["new"]:
             self.err(wid, "مقطع القرآن لا يطابق التتابع")
 
-    def check_segment(self, where, s, sk, w, sheet_ids, item_ids, en_ok, voweled) -> None:
+    def check_segment(self, where, s, sk, w, sheets, item_ids, en_ok, voweled) -> None:
         strand = s["strand"]
-        text = " ".join([s.get("title", ""), *s.get("steps", []), s.get("say", ""), s.get("tip", ""), *s.get("materials", [])])
+        steps = list(s.get("steps", []))
+        ws = s.get("worksheet")
+        if ws and strand in GLM_STRANDS:
+            if ws not in sheets:
+                return self.err(where, f"ورقة عمل غير معرَّفة {ws}")
+            # تعليمة الورقة حتمية: آخر خطوة = ما يُشتق من عناوين مهام الورقة نفسها، فلا تطلب ما ليس فيها.
+            try:
+                expected = kg_sheets.step(sheets[ws])
+            except Exception:  # noqa: BLE001 — ورقة لا تُبنى: سُجّلت في فحص الأوراق
+                expected = None
+            if not steps or steps[-1] != expected:
+                self.err(where, f"تعليمة ورقة العمل لا تطابق مهام الورقة {ws}")
+            steps = steps[:-1]
+        text = " ".join([s.get("title", ""), *steps, s.get("say", ""), s.get("tip", ""), *s.get("materials", [])])
         if not s.get("title") or not s.get("steps"):
             self.err(where, "فقرة بلا عنوان أو بلا خطوات")
         if strand == "quran":
@@ -226,17 +258,19 @@ class Checker:
         allow_screen = sk["kind"] == "teach" and sk["habit"]["id"] == "screen_rule" and strand == "habit"
         gen_weeks.check_text_rules(text, where, probs, allow_screen, en_ok if strand == "english" else None,
                                    voweled)  # الكلمات المراجَعة مسموحة في أي فقرة
+        bare = arabic.strip_marks(text)
+        if gen_weeks.SHEET_WORDS.search(bare):
+            probs.append(f"{where}: ذكر ورقة العمل خارج تعليمتها الحتمية")
+        if strand == "arabic" and gen_weeks.no_dictation(sk) and gen_weeks.DICTATION.search(bare):
+            probs.append(f"{where}: إملاء في الوحدة الأولى من المستوى الثاني (المطلوب تركيب ببطاقات الحروف)")
         if strand == "math":
             plain = text.translate(gen_weeks.EN_NUM)
             for x, op, y, z in gen_weeks.EQ.findall(plain):
                 if (int(x) + int(y) if op == "+" else int(x) - int(y)) != int(z):
                     probs.append(f"{where}: عملية خاطئة {x}{op}{y}={z}")
         self.errors += [p for p in probs if "كلمات إنجليزية" not in p or sk["kind"] == "teach"]
-        ws = s.get("worksheet")
-        if ws and ws not in sheet_ids:
-            self.err(where, f"ورقة عمل غير معرَّفة {ws}")
-        if not 2 <= len(s["steps"]) <= 4:
-            self.err(where, "عدد الخطوات خارج ٢–٤")
+        if not 2 <= len(steps) <= 4:
+            self.err(where, "عدد الخطوات خارج ٢–٤ (دون تعليمة الورقة)")
 
     def run(self) -> list[str]:
         self.check_program()
@@ -246,7 +280,8 @@ class Checker:
 
 
 def selftest(content: str, app: str) -> bool:
-    """يفسد نسخة في الذاكرة بسبع طرق: المدقّق الذي لا يمسكها كلها معطوب."""
+    """يفسد نسخة في الذاكرة بتخريبات مزروعة، ولكل تخريب رسالة منتظرة: المدقّق الذي لا يمسكها كلها
+    (بالرسالة الصحيحة لا بأي خطأ) معطوب."""
     base = Checker(content, app)
     if base.run():
         print("selftest: المحتوى الأساس غير سليم، صحّحه أولًا")
@@ -254,30 +289,55 @@ def selftest(content: str, app: str) -> bool:
     teach = next(w for w in base.weeks.values() if w["kind"] == "teach")
     wid = teach["id"]
 
-    def mutated(fn) -> bool:
+    def mutated(fn, target: str, needle: str) -> bool:
         c = Checker(content, app)
         c.weeks = copy.deepcopy(base.weeks)
         c.program = copy.deepcopy(base.program)
-        fn(c.weeks[wid], c)
-        return bool(c.run())
+        fn(c.weeks[target], c)
+        return any(needle in e for e in c.run())
+
+    def first(pred) -> str:
+        return next(w["id"] for w in base.weeks.values() if w["kind"] == "teach" and pred(w))
+
+    letter = first(lambda w: w["focus"]["arabic"]["stage"] == "letter")
+    l2u1 = first(lambda w: w["level"] == 2 and w["unit"] == 1)
+
+    def retag(c, a: str, b: str) -> None:
+        for w in c.weeks.values():
+            for it in w["assessment"]:
+                if it["outcome"] == a:
+                    it["outcome"] = b
+
+    def flip_first_vowel(w) -> None:
+        wd = w["focus"]["arabic"]["words"][0]
+        w["focus"]["arabic"]["words"][0] = wd[0] + arabic.KASRA + wd[2:]
 
     def seg(w, strand, day=0):
         return next(s for s in w["days"][day]["segments"] if s["strand"] == strand)
 
+    # الاسم: (التخريب، الأسبوع المستهدف، جزء من الرسالة المنتظرة)
     cases = {
-        "حديث محرَّف": lambda w, c: seg(w, "faith")["scripture"].__setitem__("text", seg(w, "faith")["scripture"]["text"] + " "),
-        "آية بيد النموذج": lambda w, c: seg(w, "math")["steps"].__setitem__(0, "قال تعالى ﴿ٱلۡحَمۡدُ لِلَّهِ﴾ ثم عدّوا."),
-        "مرجع قرآني خارج السورة": lambda w, c: seg(w, "quran")["ref"].__setitem__("to", 999),
-        "عملية خاطئة": lambda w, c: seg(w, "math")["steps"].__setitem__(0, "اكتبوا أمامه ٢ + ٢ = ٥ واطلبوا منه العدّ."),
-        "عامية": lambda w, c: seg(w, "arabic")["steps"].__setitem__(0, "قولوا له عشان يركّز في الحرف ده كويس."),
-        "شاشة": lambda w, c: seg(w, "arabic")["steps"].__setitem__(0, "شغّلوا له فيديو عن الحرف على الهاتف ثم اسألوه."),
-        "ورقة مفقودة": lambda w, c: w.__setitem__("worksheets", []),
-        "مخرج مجهول": lambda w, c: w["assessment"][0].__setitem__("outcome", "ZZ"),
-        "فهرس كاذب": lambda w, c: c.program["weeks"][0].__setitem__("available", not c.program["weeks"][0]["available"]),
+        "حديث محرَّف": (lambda w, c: seg(w, "faith")["scripture"].__setitem__("text", seg(w, "faith")["scripture"]["text"] + " "), wid, "لا يطابق قصة التطبيق"),
+        "آية بيد النموذج": (lambda w, c: seg(w, "math")["steps"].__setitem__(0, "قال تعالى ﴿ٱلۡحَمۡدُ لِلَّهِ﴾ ثم عدّوا."), wid, "محتوى شرعي"),
+        "مرجع قرآني خارج السورة": (lambda w, c: seg(w, "quran")["ref"].__setitem__("to", 999), wid, "مرجع قرآني خاطئ"),
+        "عملية خاطئة": (lambda w, c: seg(w, "math")["steps"].__setitem__(0, "اكتبوا أمامه ٢ + ٢ = ٥ واطلبوا منه العدّ."), wid, "عملية خاطئة"),
+        "عامية": (lambda w, c: seg(w, "arabic")["steps"].__setitem__(0, "قولوا له عشان يركّز في الحرف ده كويس."), wid, "عامية"),
+        "شاشة": (lambda w, c: seg(w, "arabic")["steps"].__setitem__(0, "شغّلوا له فيديو عن الحرف على الهاتف ثم اسألوه."), wid, "شاشة"),
+        "ورقة مفقودة": (lambda w, c: w.__setitem__("worksheets", []), wid, "ورقة عمل غير معرَّفة"),
+        "مخرج مجهول": (lambda w, c: w["assessment"][0].__setitem__("outcome", "ZZ"), wid, "مخرج غير معرَّف"),
+        "فهرس كاذب": (lambda w, c: c.program["weeks"][0].__setitem__("available", not c.program["weeks"][0]["available"]), wid, "الفهرس يقول"),
+        "كلمة حرف بحركة غير صوت الأسبوع": (lambda w, c: flip_first_vowel(w), letter, "لا تبدأ بصوت الأسبوع"),
+        "ورقة غير مربوطة بفقرة": (lambda w, c: seg(w, "habit", 1).pop("worksheet"), wid, "ورقة غير مربوطة"),
+        "تعليمة ورقة تطلب ما ليس فيها": (lambda w, c: seg(w, "math", 2)["steps"].__setitem__(-1, "أكملوا الورقة: صِلوا كل كلمة بصورتها."), wid, "لا تطابق مهام الورقة"),
+        "ورقة بنوع غير نوع الدرس": (lambda w, c: next(sh for sh in w["worksheets"] if sh["id"].endswith("-ma")).__setitem__("type", "pattern"), wid, "أوراق الأسبوع لا تطابق"),
+        "ذكر ورقة العمل في نص النموذج": (lambda w, c: seg(w, "math")["steps"].__setitem__(0, "أكملوا ورقة العمل معه ثم عدّوا الأزرار."), wid, "خارج تعليمتها الحتمية"),
+        "مخرج بلا بند تقييم": (lambda w, c: retag(c, "M11", "M3"), wid, "مخرج بلا أي بند تقييم"),
+        "بند تقييم محذوف": (lambda w, c: w["assessment"].pop(), wid, "بنود التقييم لا تطابق"),
+        "إملاء في أول وحدة من المستوى الثاني": (lambda w, c: seg(w, "arabic", 3)["steps"].__setitem__(0, "أملوا على طفلكم كلمتين من كلمات الأسبوع واطلبوا منه كتابتهما."), l2u1, "إملاء في الوحدة الأولى"),
     }
     ok = True
-    for name, fn in cases.items():
-        caught = mutated(fn)
+    for name, (fn, target, needle) in cases.items():
+        caught = mutated(fn, target, needle)
         ok &= caught
         print(("  ✓ " if caught else "  ✗ لم يُمسَك: ") + name)
     return ok

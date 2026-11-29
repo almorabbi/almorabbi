@@ -31,7 +31,7 @@ SOURCES = {
     "app_lessons": ("دروس العقيدة في التطبيق", "knowledge_base/curriculum/lessons", "app"),
     "prayer_journey": ("برنامج «رحلة الصلاة» في التطبيق", habits.SRC["prayer_journey"], "app"),
     "app_policy": ("سياسة سطح الطفل", habits.SRC["app_policy"], "app"),
-    "own": ("اختيارنا — لا معيار منشورًا وجدناه", "", "own"),
+    "own": ("هدف وضعه البرنامج (لا يقابله معيار منشور)", "", "own"),
 }
 
 # (المعرّف، الخيط، النص، المراجع، ملاحظة المعيار)
@@ -81,6 +81,17 @@ MATH_OUTCOME = {
     "weight_capacity2": "M10", "time_clock": "M12", "halves": "M12", "data_tally": "M10", "pattern_abc": "M12",
     "missing_addend": "M12", "problem_solving": "M5",
 }
+# بند «الفن والحركة: …» في تقييم الأسبوع: الحركة الكبرى تُنسب إلى P2، ومسكة القلم والخطوط والقصّ إلى P1.
+ART_OUTCOME = {
+    "خطوط عمودية وأفقية بالإصبع والفرشاة": "P1", "دوائر ولفّات بالطباشير": "P1", "القصّ بالمقص على خط مستقيم": "P1",
+    "خطوط مائلة ومتعرّجة": "P1", "رسم الأشكال: دائرة ومربع ومثلث": "P1", "قصّ منحنيات وأشكال": "P1",
+    "مسكة القلم الثلاثية وخطوط دقيقة": "P1", "قصّ أشكال مركّبة ولصقها": "P1",
+    "المشي على خط والتوازن": "P2", "رمي الكرة والتقاطها": "P2", "القفز والحجل": "P2", "سباق الحواجز في البيت": "P2",
+    "الكرة بالقدم والتصويب": "P2", "نطّ الحبل والتوازن على قدم": "P2", "تنطيط الكرة والتمرير": "P2",
+    "سباق تتابع وألعاب جماعية": "P2", "تمارين القوة والمرونة": "P2", "ألعاب التصويب والدقة": "P2",
+}
+# بند الإدراك بالنظر (M11) في أسابيع الأعداد الصغيرة: الحدّ الأعلى للكمية.
+SUBITIZE = {"num_3": 3, "num_4": 4, "num_5": 5, "compare_to_5": 5, "compose_5": 5, "bonds_5": 5, "fluency_5": 5}
 PENDING_AUDIO = [
     "أصوات الحروف العربية الثمانية والعشرين بالحركات الثلاث والسكون (ينطقها الوالد الآن).",
     "كلمات القراءة في المستوى الثاني (يقرؤها الوالد الآن).",
@@ -140,6 +151,8 @@ def write(index: list[dict], out: str | None = None) -> dict:
         assert h["source"] is None or h["source"] in SOURCES, hid
     missing = {m[0] for m in scope.L1_MATH + scope.L2_MATH if m[2] != "numeral"} - set(MATH_OUTCOME)
     assert not missing, missing
+    assert set(ART_OUTCOME) <= set(scope.L1_ART + scope.L2_ART), set(ART_OUTCOME) - set(scope.L1_ART + scope.L2_ART)
+    assert set(SUBITIZE) <= {m[0] for m in scope.L1_MATH + scope.L2_MATH}, SUBITIZE
     with open(os.path.join(out, "program.json"), "w", encoding="utf-8") as f:
         json.dump(doc, f, ensure_ascii=False, indent=1)
         f.write("\n")

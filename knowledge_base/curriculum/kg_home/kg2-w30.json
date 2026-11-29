@@ -496,6 +496,7 @@
       "kg2-w25-a7",
       "kg2-w25-a8",
       "kg2-w25-a9",
+      "kg2-w25-a10",
       "kg2-w26-a1",
       "kg2-w26-a2",
       "kg2-w26-a3",
@@ -505,6 +506,7 @@
       "kg2-w26-a7",
       "kg2-w26-a8",
       "kg2-w26-a9",
+      "kg2-w26-a10",
       "kg2-w27-a1",
       "kg2-w27-a2",
       "kg2-w27-a3",
@@ -514,6 +516,8 @@
       "kg2-w27-a7",
       "kg2-w27-a8",
       "kg2-w27-a9",
+      "kg2-w27-a10",
+      "kg2-w27-a11",
       "kg2-w28-a1",
       "kg2-w28-a2",
       "kg2-w28-a3",
@@ -523,6 +527,7 @@
       "kg2-w28-a7",
       "kg2-w28-a8",
       "kg2-w28-a9",
+      "kg2-w28-a10",
       "kg2-w29-a1",
       "kg2-w29-a2",
       "kg2-w29-a3",
@@ -571,40 +576,47 @@
   {
    "id": "kg2-w25-a4",
    "strand": "arabic",
+   "outcome": "A7",
+   "text": "يصغي إلى قصة «رؤيا يوسف عليه السلام» حتى آخرها، ويجيب عن سؤال من أسئلتها بجملة.",
+   "from_week": "kg2-w25"
+  },
+  {
+   "id": "kg2-w25-a5",
+   "strand": "arabic",
    "outcome": "A3",
    "text": "يقرأ ست كلمات من كلمات الأسبوع (التنوين بأنواعه الثلاثة).",
    "from_week": "kg2-w25"
   },
   {
-   "id": "kg2-w25-a5",
+   "id": "kg2-w25-a6",
    "strand": "arabic",
    "outcome": "A5",
    "text": "يكتب أو ينسخ كلمتين من كلمات الأسبوع.",
    "from_week": "kg2-w25"
   },
   {
-   "id": "kg2-w25-a6",
+   "id": "kg2-w25-a7",
    "strand": "arabic",
    "outcome": "A4",
    "text": "يقرأ جملة من جمل الأسبوع ويفهم معناها.",
    "from_week": "kg2-w25"
   },
   {
-   "id": "kg2-w25-a7",
+   "id": "kg2-w25-a8",
    "strand": "math",
    "outcome": "M9",
    "text": "الحساب: المجسّمات: كرة، مكعب، أسطوانة، مخروط.",
    "from_week": "kg2-w25"
   },
   {
-   "id": "kg2-w25-a8",
+   "id": "kg2-w25-a9",
    "strand": "english",
    "outcome": "E1",
    "text": "يسمّي الحرف U u ويذكر كلمة تبدأ به.",
    "from_week": "kg2-w25"
   },
   {
-   "id": "kg2-w25-a9",
+   "id": "kg2-w25-a10",
    "strand": "science",
    "outcome": "S1",
    "text": "يذكر شيئًا واحدًا تعلّمه عن: الأرض: يابسة وماء.",
@@ -626,48 +638,55 @@
   },
   {
    "id": "kg2-w26-a3",
+   "strand": "faith",
+   "outcome": "F1",
+   "text": "يذكر نعمة من نعم الله عليه ويقول «الحمد لله»، ويعرف أن الله خلقه ويراه.",
+   "from_week": "kg2-w26"
+  },
+  {
+   "id": "kg2-w26-a4",
    "strand": "habit",
    "outcome": "F3",
    "text": "حدود جسدي وكلمة «لا»: يفعلها بلا تذكير.",
    "from_week": "kg2-w26"
   },
   {
-   "id": "kg2-w26-a4",
+   "id": "kg2-w26-a5",
    "strand": "arabic",
    "outcome": "A3",
    "text": "يقرأ ست كلمات من كلمات الأسبوع (الشدّة).",
    "from_week": "kg2-w26"
   },
   {
-   "id": "kg2-w26-a5",
+   "id": "kg2-w26-a6",
    "strand": "arabic",
    "outcome": "A5",
    "text": "يكتب أو ينسخ كلمتين من كلمات الأسبوع.",
    "from_week": "kg2-w26"
   },
   {
-   "id": "kg2-w26-a6",
+   "id": "kg2-w26-a7",
    "strand": "arabic",
    "outcome": "A4",
    "text": "يقرأ جملة من جمل الأسبوع ويفهم معناها.",
    "from_week": "kg2-w26"
   },
   {
-   "id": "kg2-w26-a7",
+   "id": "kg2-w26-a8",
    "strand": "math",
    "outcome": "M9",
    "text": "الحساب: صفات الأشكال: الأضلاع والزوايا، وتركيب شكل من أشكال.",
    "from_week": "kg2-w26"
   },
   {
-   "id": "kg2-w26-a8",
+   "id": "kg2-w26-a9",
    "strand": "english",
    "outcome": "E1",
    "text": "يسمّي الحرف V v ويذكر كلمة تبدأ به.",
    "from_week": "kg2-w26"
   },
   {
-   "id": "kg2-w26-a9",
+   "id": "kg2-w26-a10",
    "strand": "science",
    "outcome": "S1",
    "text": "يذكر شيئًا واحدًا تعلّمه عن: الشمس والأرض: الليل والنهار.",
@@ -682,58 +701,72 @@
   },
   {
    "id": "kg2-w27-a2",
+   "strand": "quran",
+   "outcome": "Q2",
+   "text": "يردّد الآية بعد القارئ كما سمعها، ويقرأ من حفظه سورة الزلزلة التي حفظها من قبل.",
+   "from_week": "kg2-w27"
+  },
+  {
+   "id": "kg2-w27-a3",
    "strand": "faith",
    "outcome": "F2",
    "text": "يحكي قصة «سليمان عليه السلام والنملة» بكلماته.",
    "from_week": "kg2-w27"
   },
   {
-   "id": "kg2-w27-a3",
+   "id": "kg2-w27-a4",
    "strand": "habit",
    "outcome": "F3",
    "text": "التهدئة عند الغضب: يفعلها بتذكير.",
    "from_week": "kg2-w27"
   },
   {
-   "id": "kg2-w27-a4",
+   "id": "kg2-w27-a5",
    "strand": "arabic",
    "outcome": "A3",
    "text": "يقرأ ست كلمات من كلمات الأسبوع («ال» القمرية).",
    "from_week": "kg2-w27"
   },
   {
-   "id": "kg2-w27-a5",
+   "id": "kg2-w27-a6",
    "strand": "arabic",
    "outcome": "A5",
    "text": "يكتب أو ينسخ كلمتين من كلمات الأسبوع.",
    "from_week": "kg2-w27"
   },
   {
-   "id": "kg2-w27-a6",
+   "id": "kg2-w27-a7",
    "strand": "arabic",
    "outcome": "A4",
    "text": "يقرأ جملة من جمل الأسبوع ويفهم معناها.",
    "from_week": "kg2-w27"
   },
   {
-   "id": "kg2-w27-a7",
+   "id": "kg2-w27-a8",
    "strand": "math",
    "outcome": "M10",
    "text": "الحساب: القياس بوحدة غير قياسية (الشبر، المشبك).",
    "from_week": "kg2-w27"
   },
   {
-   "id": "kg2-w27-a8",
+   "id": "kg2-w27-a9",
    "strand": "english",
    "outcome": "E1",
    "text": "يسمّي الحرف W w ويذكر كلمة تبدأ به.",
    "from_week": "kg2-w27"
   },
   {
-   "id": "kg2-w27-a9",
+   "id": "kg2-w27-a10",
    "strand": "science",
    "outcome": "S1",
    "text": "يذكر شيئًا واحدًا تعلّمه عن: أوجه القمر والشهر الهجري.",
+   "from_week": "kg2-w27"
+  },
+  {
+   "id": "kg2-w27-a11",
+   "strand": "art",
+   "outcome": "P2",
+   "text": "الفن والحركة: تمارين القوة والمرونة.",
    "from_week": "kg2-w27"
   },
   {
@@ -745,55 +778,62 @@
   },
   {
    "id": "kg2-w28-a2",
+   "strand": "quran",
+   "outcome": "Q3",
+   "text": "يشير في مصحف التطبيق إلى كلمة يستطيع قراءتها من سورة التين.",
+   "from_week": "kg2-w28"
+  },
+  {
+   "id": "kg2-w28-a3",
    "strand": "faith",
    "outcome": "F2",
    "text": "يحكي قصة «سلمان وسر الأمانة» بكلماته.",
    "from_week": "kg2-w28"
   },
   {
-   "id": "kg2-w28-a3",
+   "id": "kg2-w28-a4",
    "strand": "habit",
    "outcome": "F3",
    "text": "التهدئة عند الغضب: يفعلها بلا تذكير.",
    "from_week": "kg2-w28"
   },
   {
-   "id": "kg2-w28-a4",
+   "id": "kg2-w28-a5",
    "strand": "arabic",
    "outcome": "A3",
    "text": "يقرأ ست كلمات من كلمات الأسبوع («ال» الشمسية).",
    "from_week": "kg2-w28"
   },
   {
-   "id": "kg2-w28-a5",
+   "id": "kg2-w28-a6",
    "strand": "arabic",
    "outcome": "A5",
    "text": "يكتب أو ينسخ كلمتين من كلمات الأسبوع.",
    "from_week": "kg2-w28"
   },
   {
-   "id": "kg2-w28-a6",
+   "id": "kg2-w28-a7",
    "strand": "arabic",
    "outcome": "A4",
    "text": "يقرأ جملة من جمل الأسبوع ويفهم معناها.",
    "from_week": "kg2-w28"
   },
   {
-   "id": "kg2-w28-a7",
+   "id": "kg2-w28-a8",
    "strand": "math",
    "outcome": "M10",
    "text": "الحساب: الوزن والسعة: أثقل وأخف، يسع أكثر ويسع أقل.",
    "from_week": "kg2-w28"
   },
   {
-   "id": "kg2-w28-a8",
+   "id": "kg2-w28-a9",
    "strand": "english",
    "outcome": "E1",
    "text": "يسمّي الحرف X x ويذكر كلمة تبدأ به.",
    "from_week": "kg2-w28"
   },
   {
-   "id": "kg2-w28-a9",
+   "id": "kg2-w28-a10",
    "strand": "science",
    "outcome": "S1",
    "text": "يذكر شيئًا واحدًا تعلّمه عن: الفصول الأربعة والطقس.",

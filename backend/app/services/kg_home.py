@@ -344,17 +344,28 @@ def save_assessment(device_id: str, child_id: int, week_id: str, items: dict[str
 def readiness(device_id: str, child_id: int, lang: Optional[str]) -> dict:
     """«جاهزية الصف الأول»: every end-of-kindergarten outcome with how the
     child's check-list items for it stand. An outcome with no rated item is
-    `unrated` — never guessed."""
+    `unrated` — never guessed.
+
+    Only the levels the family has worked in are counted: the enrolled level,
+    plus any level that already holds a mark. A level-1 family is not shown
+    dozens of unrated level-2 items; an outcome whose items all sit in another
+    level is `other_level`."""
     doc = program(lang)
     conn = get_conn()
     try:
         ensure_tables(conn)
         marks = _marks(conn, device_id, child_id)
+        enrol = _enrolment(conn, device_id, child_id)
     finally:
         conn.close()
+    levels = {int(i[2]) for i in marks if i[:2] == "kg" and i[2:3] in ("1", "2")}
+    if enrol:
+        levels.add(int(enrol["level"]))
+    if not levels:
+        levels = {1, 2}
     by_outcome: dict[str, dict[str, int]] = {}
     for w in available_weeks(doc):
-        if not w["available"] or w["kind"] != "teach":
+        if not w["available"] or w["kind"] != "teach" or w["level"] not in levels:
             continue
         try:
             week = week_doc(w["id"], lang)
@@ -368,7 +379,9 @@ def readiness(device_id: str, child_id: int, lang: Optional[str]) -> dict:
         c = by_outcome.get(o["id"], {"mastered": 0, "trying": 0, "not_yet": 0, "unrated": 0})
         rated = c["mastered"] + c["trying"] + c["not_yet"]
         total = rated + c["unrated"]
-        if rated == 0:
+        if total == 0:
+            state = "other_level"
+        elif rated == 0:
             state = "unrated"
         elif c["mastered"] == total:
             state = "mastered"
@@ -379,7 +392,7 @@ def readiness(device_id: str, child_id: int, lang: Optional[str]) -> dict:
         out.append({"id": o["id"], "strand": o["strand"], "text": o["text"], "benchmark": o.get("benchmark", ""),
                     "sources": [{"id": s, **doc.get("sources", {}).get(s, {})} for s in o.get("sources", [])],
                     "items": c, "state": state})
-    return {"outcomes": out, "strands": doc.get("strands", []),
+    return {"outcomes": out, "strands": doc.get("strands", []), "levels": sorted(levels),
             "summary": {s: sum(1 for o in out if o["state"] == s)
-                        for s in ("mastered", "mostly", "in_progress", "unrated")},
+                        for s in ("mastered", "mostly", "in_progress", "unrated", "other_level")},
             "disclaimer": doc.get("disclaimer")}
