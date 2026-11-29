@@ -1088,6 +1088,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quranChooseReciter => 'Choose Reciter';
 
   @override
+  String get quranRepeatAyah => 'Repeat ayah';
+
+  @override
+  String get quranRepeatAyahTitle => 'Repeat ayah (stops after count)';
+
+  @override
+  String get quranRepeatOff => 'No repeat (continuous)';
+
+  @override
+  String quranRepeatCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count times',
+      one: '1 time',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get quranPlayError =>
       'Failed to play recitation. Check your internet connection.';
 

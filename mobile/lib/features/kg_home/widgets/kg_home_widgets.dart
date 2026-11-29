@@ -23,6 +23,7 @@ import '../../program/data/story_models.dart';
 import '../../programs/providers/programs_providers.dart'
     show programChildProfile;
 import '../../programs/widgets/program_widgets.dart';
+import '../../quran/models/reciters.dart';
 import '../../quran/models/surah_names.dart';
 import '../../quran/providers/quran_providers.dart';
 import '../../tools/data/hijri_date.dart' show arabicDigits;
@@ -388,6 +389,7 @@ Future<void> openKgSurah(
       chapterNumber: surah,
       initialVerse: ayah,
       quranData: data,
+      initialReciter: kDefaultMuallimReciter,
     ),
   );
 }

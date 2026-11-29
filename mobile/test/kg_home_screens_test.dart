@@ -664,10 +664,11 @@ void main() {
       final reader = routes.pageOf(route, tester.element(find.byType(KgDayScreen))) as SurahReadingScreen;
       expect(reader.chapterNumber, 1);
       expect(reader.initialVerse, 3);
+      expect(reader.initialReciter?.id, 'Husary_Muallim_128kbps');
       routes.discard(route);
       await tester.pump();
 
-      // A surah to review opens the same reader, from its first ayah.
+      // A surah to review opens the same reader, from its first ayah, on Muallim.
       final review = find.byKey(const ValueKey('kg_review_112'));
       await scrollTo(tester, review);
       await tester.tap(review);
@@ -677,6 +678,7 @@ void main() {
       final again = routes.pageOf(second, tester.element(find.byType(KgDayScreen))) as SurahReadingScreen;
       expect(again.chapterNumber, 112);
       expect(again.initialVerse, 1);
+      expect(again.initialReciter?.id, 'Husary_Muallim_128kbps');
       routes.discard(second);
       await tester.pump();
     });

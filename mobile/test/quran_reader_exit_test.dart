@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart' show PlayerState, ProcessingState;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:almorabbi/features/quran/models/reciters.dart';
 import 'package:almorabbi/features/quran/providers/quran_providers.dart';
 import 'package:almorabbi/features/quran/screens/surah_reading_screen.dart';
 import 'package:almorabbi/l10n/app_localizations.dart';
@@ -92,6 +93,12 @@ class _FakeRecitationPlayer implements RecitationPlayer {
   Future<void> stop() async {
     _playing = false;
     _processingState = ProcessingState.idle;
+    _emit();
+  }
+
+  void completePlayback() {
+    _playing = false;
+    _processingState = ProcessingState.completed;
     _emit();
   }
 
@@ -400,6 +407,233 @@ void main() {
       if (!c.isCompleted) c.complete();
     }
     await tester.pumpAndSettle();
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: const SizedBox(),
+    ));
+    await tester.pumpAndSettle();
+  });
+
+  test('reciter catalog preserves Husary Murattal default and adds both Muallim reciters', () {
+    expect(kDefaultReciter.id, 'Husary_128kbps');
+    expect(kReciters.first.id, 'Husary_128kbps');
+    final ids = kReciters.map((r) => r.id).toList();
+    expect(ids, contains('Husary_Muallim_128kbps'));
+    expect(ids, contains('Minshawy_Teacher_128kbps'));
+    expect(kDefaultMuallimReciter?.id, 'Husary_Muallim_128kbps');
+    expect(kDefaultMuallimReciter?.isTeacher, isTrue);
+  });
+
+  testWidgets('default continuous mode still auto-advances ayah-by-ayah',
+      (tester) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final player = _FakeRecitationPlayer();
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(
+        locale: const Locale('ar'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: SurahReadingScreen(
+          chapterNumber: 1,
+          initialVerse: 1,
+          quranData: _quran,
+          debugPlayer: player,
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    final pill = find.byKey(const Key('quran_listen_pill'));
+    await tester.tap(pill);
+    await tester.pump();
+    player.loadCompleters[0].complete();
+    await tester.pump();
+    expect(player.loadedUrls.last, contains('Husary_128kbps/001001.mp3'));
+
+    // Completing ayah 1 in default mode advances automatically to ayah 2.
+    player.completePlayback();
+    await tester.pump();
+    expect(player.loadedUrls.length, 2);
+    expect(player.loadedUrls.last, contains('Husary_128kbps/001002.mp3'));
+
+    player.loadCompleters[1].complete();
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: const SizedBox(),
+    ));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('repeat ayah (3x) replays the same ayah 3 times and stops automatically',
+      (tester) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final player = _FakeRecitationPlayer();
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(
+        locale: const Locale('ar'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: SurahReadingScreen(
+          chapterNumber: 1,
+          initialVerse: 2,
+          quranData: _quran,
+          debugPlayer: player,
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    // Pick «3 مرات» from the repeat bottom sheet.
+    await tester.tap(find.byKey(const Key('quran_repeat_button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('quran_repeat_option_3')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('quran_repeat_badge')), findsOneWidget);
+    expect(find.text('×3'), findsOneWidget);
+
+    final pill = find.byKey(const Key('quran_listen_pill'));
+    await tester.tap(pill);
+    await tester.pump();
+
+    // Play 1 -> complete -> Play 2 -> complete -> Play 3 -> complete -> auto-stop!
+    for (var i = 0; i < 3; i++) {
+      expect(player.loadedUrls.length, i + 1);
+      expect(player.loadedUrls[i], contains('Husary_128kbps/001002.mp3'));
+      player.loadCompleters[i].complete();
+      await tester.pump();
+      player.completePlayback();
+      await tester.pump();
+    }
+
+    // Stopped automatically after 3 plays — never advanced to ayah 3!
+    expect(player.loadedUrls.length, 3);
+    expect(find.descendant(of: pill, matching: find.text('استماع')),
+        findsOneWidget);
+    expect(find.descendant(of: pill, matching: find.text('إيقاف')),
+        findsNothing);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: const SizedBox(),
+    ));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('repeat ayah 1x and 5x both stop on their own after exact count',
+      (tester) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final player = _FakeRecitationPlayer();
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(
+        locale: const Locale('ar'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: SurahReadingScreen(
+          chapterNumber: 1,
+          initialVerse: 1,
+          quranData: _quran,
+          debugPlayer: player,
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    // 1x: plays once and stops without advancing to ayah 2.
+    await tester.tap(find.byKey(const Key('quran_repeat_button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('quran_repeat_option_1')));
+    await tester.pumpAndSettle();
+    final pill = find.byKey(const Key('quran_listen_pill'));
+    await tester.tap(pill);
+    await tester.pump();
+    player.loadCompleters.last.complete();
+    await tester.pump();
+    player.completePlayback();
+    await tester.pump();
+    expect(player.loadedUrls.length, 1);
+    expect(find.descendant(of: pill, matching: find.text('استماع')),
+        findsOneWidget);
+
+    // 5x: plays 5 times and stops cleanly on its own.
+    await tester.tap(find.byKey(const Key('quran_repeat_button')));
+    await tester.pumpAndSettle();
+    final opt5 = find.byKey(const Key('quran_repeat_option_5'));
+    await tester.ensureVisible(opt5);
+    await tester.pumpAndSettle();
+    await tester.tap(opt5);
+    await tester.pumpAndSettle();
+    await tester.tap(pill);
+    await tester.pump();
+    for (var i = 0; i < 5; i++) {
+      player.loadCompleters.last.complete();
+      await tester.pump();
+      player.completePlayback();
+      await tester.pump();
+    }
+    expect(player.loadedUrls.length, 6); // 1 + 5
+    expect(player.loadedUrls.every((u) => u.endsWith('001001.mp3')), isTrue);
+    expect(find.descendant(of: pill, matching: find.text('استماع')),
+        findsOneWidget);
+
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: const SizedBox(),
+    ));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('initialReciter (Muallim from KG Home) uses Muallim without changing global default, and Minshawy Teacher is selectable',
+      (tester) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final player = _FakeRecitationPlayer();
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(
+        locale: const Locale('ar'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: SurahReadingScreen(
+          chapterNumber: 1,
+          initialVerse: 1,
+          quranData: _quran,
+          initialReciter: kDefaultMuallimReciter,
+          debugPlayer: player,
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    final pill = find.byKey(const Key('quran_listen_pill'));
+    await tester.tap(pill);
+    await tester.pump();
+    expect(player.loadedUrls.single,
+        contains('Husary_Muallim_128kbps/001001.mp3'));
+    // Global default reciter stays Husary Murattal (untouched for regular users).
+    expect(container.read(reciterProvider).id, 'Husary_128kbps');
+
+    // Switch to Minshawy Teacher inside the sheet.
+    await tester.tap(find.byKey(const Key('quran_reciter_button')));
+    await tester.pumpAndSettle();
+    final minshawy = find.text('محمد صديق المنشاوي (المعلّم)');
+    await tester.ensureVisible(minshawy);
+    await tester.pumpAndSettle();
+    await tester.tap(minshawy);
+    await tester.pumpAndSettle();
+    expect(player.loadedUrls.last,
+        contains('Minshawy_Teacher_128kbps/001001.mp3'));
+    expect(container.read(reciterProvider).id, 'Husary_128kbps');
+
+    for (final c in player.loadCompleters) {
+      if (!c.isCompleted) c.complete();
+    }
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
       child: const SizedBox(),

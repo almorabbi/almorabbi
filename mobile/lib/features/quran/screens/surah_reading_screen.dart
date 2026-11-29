@@ -63,6 +63,7 @@ class SurahReadingScreen extends ConsumerStatefulWidget {
   final int chapterNumber;
   final int initialVerse;
   final Map<String, List<dynamic>> quranData;
+  final Reciter? initialReciter;
   @visibleForTesting
   final RecitationPlayer? debugPlayer;
 
@@ -71,6 +72,7 @@ class SurahReadingScreen extends ConsumerStatefulWidget {
     required this.chapterNumber,
     required this.initialVerse,
     required this.quranData,
+    this.initialReciter,
     this.debugPlayer,
   });
 
@@ -92,6 +94,13 @@ class _SurahReadingScreenState extends ConsumerState<SurahReadingScreen> {
   int _playToken = 0; // guards against stale async plays (rapid taps)
   bool _wantsPlaying = false;
   bool _loadedCurrentVerse = false;
+  // Session-only reciter override (e.g. «المعلّم» when opened from KG Home)
+  // so opening from KG Home never overwrites the parent's regular reciter.
+  Reciter? _sessionReciterOverride;
+  // «كرّر الآية» (1..5): when null (default), recitation continues ayah-by-ayah
+  // unchanged; when 1..5, replays the active ayah N times then stops itself.
+  int? _repeatAyahCount;
+  int _repeatCompleted = 0;
 
   late int _currentChapter;
   int _currentVerse = 1; // 1-based; the top-most visible verse
@@ -112,13 +121,30 @@ class _SurahReadingScreenState extends ConsumerState<SurahReadingScreen> {
     _currentChapter = widget.chapterNumber;
     _currentVerse = widget.initialVerse.clamp(1, 1 << 20);
     _wirdStart = _currentVerse;
+    final reqRec = widget.initialReciter;
+    if (reqRec != null && kReciters.any((r) => r.id == reqRec.id)) {
+      _sessionReciterOverride = reqRec;
+    }
     _positions.itemPositions.addListener(_onScroll);
 
-    // Auto-advance the recitation ayah-by-ayah down the surah.
+    // Auto-advance ayah-by-ayah in default mode; in «كرّر الآية» mode (1..5),
+    // replay the same ayah until the count is met and stop cleanly on its own.
     _stateSub = _player.playerStateStream.listen((state) {
       if (state.processingState == ProcessingState.completed && _wantsPlaying) {
         final cur = _playingVerse;
-        if (cur != null && cur < _verses.length) {
+        final repeatTarget = _repeatAyahCount;
+        if (repeatTarget != null) {
+          _repeatCompleted++;
+          if (cur != null && _repeatCompleted < repeatTarget) {
+            _playFrom(cur, resetRepeat: false);
+          } else {
+            _wantsPlaying = false;
+            _loadedCurrentVerse = false;
+            _repeatCompleted = 0;
+            unawaited(_player.stop().catchError((_) {}));
+            if (mounted) setState(() => _playingVerse = null);
+          }
+        } else if (cur != null && cur < _verses.length) {
           _playFrom(cur + 1);
         } else {
           _wantsPlaying = false;
@@ -176,62 +202,77 @@ class _SurahReadingScreenState extends ConsumerState<SurahReadingScreen> {
       widget.quranData[_currentChapter.toString()] ?? const [];
 
   // ── Audio controls ──────────────────────────────────────────────────────
+  Reciter get _activeReciter =>
+      _sessionReciterOverride ?? ref.read(reciterProvider);
+
   String _ayahUrl(int surah, int ayah) {
-    final reciter = ref.read(reciterProvider);
+    final reciter = _activeReciter;
     final s = surah.toString().padLeft(3, '0');
     final a = ayah.toString().padLeft(3, '0');
     return 'https://everyayah.com/data/${reciter.id}/$s$a.mp3';
   }
 
   void _pickReciter() {
-    final current = ref.read(reciterProvider);
+    final current = _activeReciter;
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Dt.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Text(
-                AppLocalizations.of(context).quranChooseReciter,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.textPrimary,
-                ),
-              ),
-            ),
-            for (final r in kReciters)
-              ListTile(
-                title: Text(
-                  r.name,
-                  style: GoogleFonts.amiriQuran(
-                    fontSize: 22,
-                    color: AppTheme.textPrimary,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(ctx).height * 0.85,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                  child: Text(
+                    AppLocalizations.of(context).quranChooseReciter,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.textPrimary,
+                    ),
                   ),
                 ),
-                trailing: r.id == current.id
-                    ? Icon(Icons.check_circle, color: AppTheme.primary)
-                    : null,
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _onReciterSelected(r);
-                },
-              ),
-            const SizedBox(height: 8),
-          ],
+                for (final r in kReciters)
+                  ListTile(
+                    title: Text(
+                      r.name,
+                      style: GoogleFonts.amiriQuran(
+                        fontSize: 22,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
+                    trailing: r.id == current.id
+                        ? Icon(Icons.check_circle, color: AppTheme.primary)
+                        : null,
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      _onReciterSelected(r);
+                    },
+                  ),
+                const SizedBox(height: 8),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
 
   void _onReciterSelected(Reciter reciter) {
-    ref.read(reciterProvider.notifier).select(reciter);
+    if (_sessionReciterOverride != null) {
+      _sessionReciterOverride = reciter;
+    } else {
+      ref.read(reciterProvider.notifier).select(reciter);
+    }
     _loadedCurrentVerse = false;
     setState(() {});
     // Restart immediately only when actively reciting; if paused, keep quiet
@@ -242,8 +283,76 @@ class _SurahReadingScreenState extends ConsumerState<SurahReadingScreen> {
     }
   }
 
+  void _pickRepeatAyah() {
+    final l10n = AppLocalizations.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Dt.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(ctx).height * 0.85,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: Text(
+                  l10n.quranRepeatAyahTitle,
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.textPrimary,
+                  ),
+                ),
+              ),
+              ListTile(
+                key: const Key('quran_repeat_option_off'),
+                title: Text(l10n.quranRepeatOff),
+                trailing: _repeatAyahCount == null
+                    ? Icon(Icons.check_circle, color: AppTheme.primary)
+                    : null,
+                onTap: () {
+                  Navigator.pop(ctx);
+                  setState(() {
+                    _repeatAyahCount = null;
+                    _repeatCompleted = 0;
+                  });
+                },
+              ),
+              for (var n = 1; n <= 5; n++)
+                ListTile(
+                  key: Key('quran_repeat_option_$n'),
+                  title: Text(l10n.quranRepeatCount(n)),
+                  trailing: _repeatAyahCount == n
+                      ? Icon(Icons.check_circle, color: AppTheme.primary)
+                      : null,
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    setState(() {
+                      _repeatAyahCount = n;
+                      _repeatCompleted = 0;
+                    });
+                  },
+                ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+        ),
+      ),
+    );
+  }
+
   void _handlePlayFailure() {
     _loadedCurrentVerse = false;
+    _repeatCompleted = 0;
     setState(() {
       _wantsPlaying = false;
       _playingVerse = null;
@@ -253,10 +362,11 @@ class _SurahReadingScreenState extends ConsumerState<SurahReadingScreen> {
     messenger?.showSnackBar(SnackBar(content: Text(msg)));
   }
 
-  Future<void> _playFrom(int verse) async {
+  Future<void> _playFrom(int verse, {bool resetRepeat = true}) async {
     if (verse < 1 || verse > _verses.length) return;
     final token = ++_playToken;
     _loadedCurrentVerse = false;
+    if (resetRepeat) _repeatCompleted = 0;
     setState(() {
       _wantsPlaying = true;
       _playingVerse = verse;
@@ -307,6 +417,7 @@ class _SurahReadingScreenState extends ConsumerState<SurahReadingScreen> {
   void _stopAudio() {
     _wantsPlaying = false;
     _loadedCurrentVerse = false;
+    _repeatCompleted = 0;
     _playToken++; // invalidate any in-flight play
     unawaited(_player.stop().catchError((_) {}));
     setState(() => _playingVerse = null);
@@ -373,7 +484,45 @@ class _SurahReadingScreenState extends ConsumerState<SurahReadingScreen> {
         centerTitle: true,
         iconTheme: IconThemeData(color: AppTheme.textPrimary),
         actions: [
-          // Choose the reciter (Husary / Minshawy / Maher / Ghamdi).
+          // Repeat current ayah 1..5 times (stops automatically after count).
+          IconButton(
+            key: const Key('quran_repeat_button'),
+            tooltip: AppLocalizations.of(context).quranRepeatAyah,
+            icon: _repeatAyahCount == null
+                ? Icon(Icons.repeat_one_rounded, color: AppTheme.textSecondary)
+                : Stack(
+                    clipBehavior: Clip.none,
+                    alignment: Alignment.center,
+                    children: [
+                      Icon(Icons.repeat_one_rounded, color: AppTheme.primary),
+                      Positioned(
+                        top: -4,
+                        right: -6,
+                        child: Container(
+                          key: const Key('quran_repeat_badge'),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppTheme.primary,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '×$_repeatAyahCount',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+            onPressed: _pickRepeatAyah,
+          ),
+          // Choose the reciter (Husary / Minshawy / Maher / Ghamdi / Muallim).
           IconButton(
             key: const Key('quran_reciter_button'),
             tooltip: AppLocalizations.of(context).quranReciter,

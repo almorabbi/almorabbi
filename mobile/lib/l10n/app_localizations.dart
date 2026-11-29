@@ -2060,6 +2060,30 @@ abstract class AppLocalizations {
   /// **'اختر القارئ'**
   String get quranChooseReciter;
 
+  /// No description provided for @quranRepeatAyah.
+  ///
+  /// In ar, this message translates to:
+  /// **'كرّر الآية'**
+  String get quranRepeatAyah;
+
+  /// No description provided for @quranRepeatAyahTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'كرّر الآية (يقف تلقائيًا بعد العدد)'**
+  String get quranRepeatAyahTitle;
+
+  /// No description provided for @quranRepeatOff.
+  ///
+  /// In ar, this message translates to:
+  /// **'بلا تكرار (تلاوة متصلة)'**
+  String get quranRepeatOff;
+
+  /// No description provided for @quranRepeatCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =1{مرة واحدة} =2{مرتان} few{{count} مرات} other{{count} مرة}}'**
+  String quranRepeatCount(int count);
+
   /// No description provided for @quranPlayError.
   ///
   /// In ar, this message translates to:

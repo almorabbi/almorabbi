@@ -1080,6 +1080,28 @@ class AppLocalizationsAr extends AppLocalizations {
   String get quranChooseReciter => 'اختر القارئ';
 
   @override
+  String get quranRepeatAyah => 'كرّر الآية';
+
+  @override
+  String get quranRepeatAyahTitle => 'كرّر الآية (يقف تلقائيًا بعد العدد)';
+
+  @override
+  String get quranRepeatOff => 'بلا تكرار (تلاوة متصلة)';
+
+  @override
+  String quranRepeatCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مرة',
+      few: '$count مرات',
+      two: 'مرتان',
+      one: 'مرة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get quranPlayError => 'تعذّر تشغيل التلاوة. تأكد من اتصالك بالإنترنت.';
 
   @override
