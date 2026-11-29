@@ -6,10 +6,16 @@ with the flag off, a family only ever sees its own child, a week that is not
 built is a 404 rather than a half page, the check-list stores only what the
 week file defines, and deleting a child deletes the record.
 """
+import hashlib
+import json
 import re
+import shutil
+import struct
+import subprocess
 
 import pytest
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 from fastapi.testclient import TestClient
 
 from app.db.init_db import get_conn
@@ -18,6 +24,7 @@ from app.routers.children import router as children_router
 from app.routers.health import router as health_router
 from app.routers.kg_home import print_router, router as kg_router
 from app.services import kg_home as kg
+from app.services import kg_media
 from tests.programs_support import DEVICE, OTHER, _AuthStub, add_child
 
 WEEK = "kg1-w04"
@@ -224,3 +231,196 @@ def test_worksheets_page_is_plain_printable_html(c):
     assert "للوالد" in html, "every sheet prints its computed answer key"
     assert c.get("/print/kg/kg1-w99").status_code == 404
     assert c.get("/print/kg/kg1-w06").status_code == 404  # a review week has no sheets
+
+
+# ── Optional human audio, word cards, and letter video (docs/kg_home/manifest.json) ──
+
+def _make_mp4(path, *, with_silent_audio: bool) -> None:
+    """Tiny valid MP4 for tests (0 audio streams OR digital-silence AAC stream, zero speech)."""
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg:
+        cmd = [ffmpeg, "-y", "-v", "error", "-f", "lavfi", "-i", "color=c=black:s=16x16:d=0.1:r=10"]
+        if with_silent_audio:
+            cmd += ["-f", "lavfi", "-i", "anullsrc=r=8000:cl=mono", "-t", "0.1",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "16k", "-shortest"]
+        else:
+            cmd += ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-an"]
+        cmd.append(str(path))
+        subprocess.run(cmd, check=True)
+        return
+    def box(t: bytes, b: bytes) -> bytes:
+        return struct.pack(">I4s", 8 + len(b), t) + b
+    tracks = [box(b"trak", box(b"mdia", box(b"hdlr", b"\x00" * 8 + b"vide" + b"\x00" * 12)))]
+    if with_silent_audio:
+        tracks.append(box(b"trak", box(b"mdia", box(b"hdlr", b"\x00" * 8 + b"soun" + b"\x00" * 12))))
+    path.write_bytes(box(b"ftyp", b"isom\x00\x00\x02\x00isom") + box(b"moov", b"".join(tracks)))
+
+
+def _sha256(path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _write_manifest(root, assets):
+    mpath = root / "docs" / "kg_home" / "manifest.json"
+    mpath.parent.mkdir(parents=True, exist_ok=True)
+    mpath.write_text(
+        json.dumps({"schema": kg_media.MANIFEST_SCHEMA, "assets": assets}, ensure_ascii=False, indent=1),
+        encoding="utf-8",
+    )
+    return mpath
+
+
+def test_missing_media_omits_all_optional_fields_completely(c):
+    """Default empty manifest: zero dead URLs, zero nulls, zero placeholders."""
+    cid = add_child(c, age_group="4-6")
+    ar = c.get(f"/api/children/{cid}/kg-home/weeks/{WEEK}").json()["week"]["focus"]["arabic"]
+    for field in ("letter_sound_audio", "letter_name_audio", "word_cards", "letter_video"):
+        assert field not in ar, f"{field} must be omitted when unavailable"
+
+
+def test_available_media_is_attached_and_served_from_docs_mount(tmp_path, monkeypatch):
+    """Available verified assets attach under focus.arabic and serve via existing /docs StaticFiles."""
+    monkeypatch.setenv("KG_HOME_ENABLED", "1")
+    for sub in ("audio/letters", "audio/words", "words", "videos"):
+        (tmp_path / "docs/kg_home" / sub).mkdir(parents=True, exist_ok=True)
+
+    f_sound = tmp_path / "docs/kg_home/audio/letters/ba_sound.m4a"
+    f_name = tmp_path / "docs/kg_home/audio/letters/ba_name.m4a"
+    f_bab_img = tmp_path / "docs/kg_home/words/bab.webp"
+    f_bab_aud = tmp_path / "docs/kg_home/audio/words/bab.m4a"
+    f_bayt_img = tmp_path / "docs/kg_home/words/bayt.webp"
+    f_poster = tmp_path / "docs/kg_home/videos/ba_poster.webp"
+    f_video = tmp_path / "docs/kg_home/videos/ba_letter.mp4"
+
+    f_sound.write_bytes(b"\x00" * 40)
+    f_name.write_bytes(b"\x00" * 44)
+    f_bab_img.write_bytes(b"RIFF\x00\x00\x00\x00WEBPbab")
+    f_bab_aud.write_bytes(b"\x00" * 48)
+    f_bayt_img.write_bytes(b"RIFF\x00\x00\x00\x00WEBPbayt")
+    f_poster.write_bytes(b"RIFF\x00\x00\x00\x00WEBPposter")
+    _make_mp4(f_video, with_silent_audio=False)
+
+    mpath = _write_manifest(tmp_path, [
+        {"kind": "letter_sound", "key": "بَ", "file": "docs/kg_home/audio/letters/ba_sound.m4a",
+         "sha256": _sha256(f_sound), "source": "human_recording", "recorder": "قارئ اختبار بشري"},
+        {"kind": "letter_name", "key": "ب", "file": "docs/kg_home/audio/letters/ba_name.m4a",
+         "sha256": _sha256(f_name), "source": "تسجيل بشري", "recorder": "قارئ اختبار بشري"},
+        {"kind": "word_image", "key": "بَابْ", "file": "docs/kg_home/words/bab.webp",
+         "sha256": _sha256(f_bab_img), "source": "paper_cut_illustration"},
+        {"kind": "word_audio", "key": "بَابْ", "file": "docs/kg_home/audio/words/bab.m4a",
+         "sha256": _sha256(f_bab_aud), "source": "human_recording", "recorder": "قارئ اختبار بشري"},
+        {"kind": "word_image", "key": "بَيْتْ", "file": "docs/kg_home/words/bayt.webp",
+         "sha256": _sha256(f_bayt_img), "source": "paper_cut_illustration"},
+        {"kind": "letter_video_poster", "key": "ب", "file": "docs/kg_home/videos/ba_poster.webp",
+         "sha256": _sha256(f_poster), "source": "kg_home_video_poster"},
+        {"kind": "letter_video", "key": "ب", "file": "docs/kg_home/videos/ba_letter.mp4",
+         "sha256": _sha256(f_video), "poster": "docs/kg_home/videos/ba_poster.webp",
+         "duration_s": 72, "source": "kg_home_video", "audio_sources": []},
+    ])
+    monkeypatch.setattr(kg, "MEDIA_ROOT", tmp_path)
+    monkeypatch.setattr(kg, "MEDIA_MANIFEST", mpath)
+
+    app = FastAPI()
+    app.add_middleware(_AuthStub)
+    app.include_router(children_router, prefix="/api")
+    app.include_router(kg_router, prefix="/api")
+    app.mount("/docs", StaticFiles(directory=str(tmp_path / "docs")), name="docs")
+    client = TestClient(app)
+
+    cid = add_child(client, age_group="4-6")
+    ar = client.get(f"/api/children/{cid}/kg-home/weeks/{WEEK}").json()["week"]["focus"]["arabic"]
+
+    assert ar["letter_sound_audio"] == "docs/kg_home/audio/letters/ba_sound.m4a"
+    assert ar["letter_name_audio"] == "docs/kg_home/audio/letters/ba_name.m4a"
+    assert ar["letter_video"] == {
+        "file": "docs/kg_home/videos/ba_letter.mp4",
+        "poster": "docs/kg_home/videos/ba_poster.webp",
+        "duration_s": 72,
+    }
+    assert ar["word_cards"] == [
+        {"word": "بَابْ", "image": "docs/kg_home/words/bab.webp", "audio": "docs/kg_home/audio/words/bab.m4a"},
+        {"word": "بَيْتْ", "image": "docs/kg_home/words/bayt.webp"},
+        {"word": "بَطَّة"},
+        {"word": "بَقَرَة"},
+    ]
+    # StaticFiles serves every returned path directly under /docs (same as lesson-assets).
+    for rel in (
+        ar["letter_sound_audio"],
+        ar["letter_name_audio"],
+        ar["word_cards"][0]["image"],
+        ar["word_cards"][0]["audio"],
+        ar["letter_video"]["file"],
+        ar["letter_video"]["poster"],
+    ):
+        r = client.get(f"/{rel}")
+        assert r.status_code == 200 and len(r.content) > 0, rel
+
+
+def test_runtime_drops_missing_tampered_nonhuman_and_unauthorized_video_media(c, tmp_path, monkeypatch):
+    """Fail-closed at serve time: missing files, bad sha256, TTS audio, and unauthorized video audio are omitted."""
+    for sub in ("audio/letters", "audio/words", "words", "videos"):
+        (tmp_path / "docs/kg_home" / sub).mkdir(parents=True, exist_ok=True)
+
+    f_tts = tmp_path / "docs/kg_home/audio/letters/ba_tts.m4a"
+    f_norec = tmp_path / "docs/kg_home/audio/letters/ba_norec.m4a"
+    f_tampered = tmp_path / "docs/kg_home/words/bab.webp"
+    f_badvid = tmp_path / "docs/kg_home/videos/ba_sneaky.mp4"
+    f_tts.write_bytes(b"\x00" * 32)
+    f_norec.write_bytes(b"\x00" * 32)
+    f_tampered.write_bytes(b"RIFF\x00\x00\x00\x00WEBPoriginal")
+    _make_mp4(f_badvid, with_silent_audio=True)
+
+    mpath = _write_manifest(tmp_path, [
+        {"kind": "letter_sound", "key": "بَ", "file": "docs/kg_home/audio/letters/ba_tts.m4a",
+         "sha256": _sha256(f_tts), "source": "tts", "recorder": "قارئ اختبار بشري"},
+        {"kind": "letter_name", "key": "ب", "file": "docs/kg_home/audio/letters/ba_norec.m4a",
+         "sha256": _sha256(f_norec), "source": "human_recording", "recorder": ""},
+        {"kind": "word_image", "key": "بَابْ", "file": "docs/kg_home/words/bab.webp",
+         "sha256": "0" * 64, "source": "paper_cut_illustration"},  # wrong hash
+        {"kind": "word_image", "key": "بَيْتْ", "file": "docs/kg_home/words/ghost.webp",
+         "sha256": "a" * 64, "source": "paper_cut_illustration"},  # missing on disk
+        {"kind": "letter_video", "key": "ب", "file": "docs/kg_home/videos/ba_sneaky.mp4",
+         "sha256": _sha256(f_badvid), "duration_s": 70, "source": "kg_home_video", "audio_sources": []},
+    ])
+    monkeypatch.setattr(kg, "MEDIA_ROOT", tmp_path)
+    monkeypatch.setattr(kg, "MEDIA_MANIFEST", mpath)
+
+    cid = add_child(c, age_group="4-6")
+    ar = c.get(f"/api/children/{cid}/kg-home/weeks/{WEEK}").json()["week"]["focus"]["arabic"]
+    for field in ("letter_sound_audio", "letter_name_audio", "word_cards", "letter_video"):
+        assert field not in ar, f"unsafe/missing {field} leaked into API response"
+
+
+def test_human_audio_backed_video_and_l2_word_audio_serve_cleanly(c, tmp_path, monkeypatch):
+    """A video whose audio stream comes from registered human audio and L2 word audio both serve cleanly."""
+    for sub in ("audio/letters", "audio/words", "videos"):
+        (tmp_path / "docs/kg_home" / sub).mkdir(parents=True, exist_ok=True)
+
+    f_sound = tmp_path / "docs/kg_home/audio/letters/ba_sound.m4a"
+    f_l2word = tmp_path / "docs/kg_home/audio/words/kataba.m4a"
+    f_vid = tmp_path / "docs/kg_home/videos/ba_human_audio.mp4"
+    f_sound.write_bytes(b"\x00" * 36)
+    f_l2word.write_bytes(b"\x00" * 42)
+    _make_mp4(f_vid, with_silent_audio=True)
+
+    mpath = _write_manifest(tmp_path, [
+        {"kind": "letter_sound", "key": "بَ", "file": "docs/kg_home/audio/letters/ba_sound.m4a",
+         "sha256": _sha256(f_sound), "source": "human_recording", "recorder": "أبو عمر"},
+        {"kind": "word_audio", "key": "كَتَبَ", "file": "docs/kg_home/audio/words/kataba.m4a",
+         "sha256": _sha256(f_l2word), "source": "human_recording", "recorder": "أبو عمر"},
+        {"kind": "letter_video", "key": "ب", "file": "docs/kg_home/videos/ba_human_audio.mp4",
+         "sha256": _sha256(f_vid), "duration_s": 80, "source": "kg_home_video",
+         "audio_sources": ["docs/kg_home/audio/letters/ba_sound.m4a"]},
+    ])
+    monkeypatch.setattr(kg, "MEDIA_ROOT", tmp_path)
+    monkeypatch.setattr(kg, "MEDIA_MANIFEST", mpath)
+
+    cid = add_child(c, age_group="4-6")
+    ar1 = c.get(f"/api/children/{cid}/kg-home/weeks/{WEEK}").json()["week"]["focus"]["arabic"]
+    assert ar1["letter_video"] == {"file": "docs/kg_home/videos/ba_human_audio.mp4", "duration_s": 80}
+    assert "poster" not in ar1["letter_video"]  # missing poster omitted, never null
+
+    ar2 = c.get(f"/api/children/{cid}/kg-home/weeks/kg2-w01").json()["week"]["focus"]["arabic"]
+    assert ar2["word_cards"][0] == {"word": "كَتَبَ", "audio": "docs/kg_home/audio/words/kataba.m4a"}
+    assert "image" not in ar2["word_cards"][0]
+    assert ar2["word_cards"][1] == {"word": "ثَبَتَ"}

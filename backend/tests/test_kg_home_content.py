@@ -32,7 +32,7 @@ def test_shipped_content_passes_the_guard_and_the_guard_self_tests():
 def test_the_guard_catches_every_planted_fault():
     r = subprocess.run([sys.executable, str(TOOL), "--selftest"], capture_output=True, text=True, cwd=ROOT)
     assert r.returncode == 0, r.stdout
-    assert r.stdout.count("✓") >= 17 and "✗" not in r.stdout
+    assert r.stdout.count("✓") >= 26 and "✗" not in r.stdout
 
 
 @needs_repo

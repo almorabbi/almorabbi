@@ -1,0 +1,712 @@
+"""«روضة البيت» — optional human-recorded audio, word cards, and letter video.
+
+Reuses the exact same serving mechanism as lesson media (`lesson-assets` +
+`/docs` StaticFiles mount in `backend/app/main.py` + `curriculum_loader.media_exists`):
+
+- A single tracked manifest lives at `docs/kg_home/manifest.json` (mirroring
+  `docs/lesson_index.json`).
+- Binary media files under `docs/kg_home/{audio,words,videos}/` are gitignored
+  and reach production by rsync into `./docs/kg_home/` (mounted `:ro` at
+  `/app/docs`).
+- Missing, unverified, or disk-absent assets are **omitted completely** from
+  every API payload: zero dead URLs, zero `null` placeholders.
+- Audio provenance is fail-closed: every audio file must declare a human
+  recording source (`human_recording` / `تسجيل بشري`) and a real recorder name.
+  No AI/TTS audio is ever accepted or served.
+- Letter video audio provenance is fail-closed: a video must either have 0
+  audio streams (`audio_sources: []`, verified on disk with `ffprobe` or MP4
+  box inspection) or declare `audio_sources` exclusively referencing registered
+  human-recorded audio entries in the same manifest.
+
+This module has zero FastAPI/SQLite dependencies so `ops/tools/kg_home/` can
+load it directly via `paths.load_media()` (the same pattern as `kg_sheets.py`).
+"""
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import logging
+import re
+import shutil
+import struct
+import subprocess
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Callable, Optional
+
+logger = logging.getLogger(__name__)
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+MANIFEST_SCHEMA = "kg_home.media_manifest/1"
+MANIFEST_REL = "docs/kg_home/manifest.json"
+MEDIA_PREFIX = "docs/kg_home/"
+
+AUDIO_KINDS = frozenset({"letter_sound", "letter_name", "word_audio"})
+IMAGE_KINDS = frozenset({"word_image", "letter_video_poster"})
+VIDEO_KINDS = frozenset({"letter_video"})
+VALID_KINDS = AUDIO_KINDS | IMAGE_KINDS | VIDEO_KINDS
+
+HUMAN_AUDIO_SOURCES = frozenset({"human_recording", "تسجيل بشري"})
+
+AUDIO_EXTS = frozenset({".m4a", ".mp3", ".wav", ".ogg", ".opus", ".aac", ".flac"})
+IMAGE_EXTS = frozenset({".webp", ".png", ".jpg", ".jpeg"})
+VIDEO_EXTS = frozenset({".mp4", ".webm", ".mov", ".m4v"})
+
+KIND_EXTS: dict[str, frozenset[str]] = {
+    "letter_sound": AUDIO_EXTS,
+    "letter_name": AUDIO_EXTS,
+    "word_audio": AUDIO_EXTS,
+    "word_image": IMAGE_EXTS,
+    "letter_video_poster": IMAGE_EXTS,
+    "letter_video": VIDEO_EXTS,
+}
+
+# Exact or token-level names that cannot pass as a human recorder.
+FORBIDDEN_RECORDER_EXACT = frozenset({
+    "tts", "ai", "bot", "gemini", "elevenlabs", "openai", "google", "notebooklm",
+    "whisper", "synthetic", "generated", "auto", "unknown", "tbd", "n/a", "none",
+    "null", "placeholder", "مولد", "مولّد", "ذكاء اصطناعي", "آلي", "غير معروف",
+})
+FORBIDDEN_RECORDER_TOKENS = frozenset({
+    "tts", "ai", "bot", "gemini", "elevenlabs", "openai", "notebooklm",
+    "synthetic", "generated", "مولد", "مولّد",
+})
+
+SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+ARABIC_VOWELS = frozenset({"َ", "ُ", "ِ", "ْ"})
+MAX_VIDEO_DURATION_S = 120
+OPTIONAL_ARABIC_FIELDS = ("letter_sound_audio", "letter_name_audio", "word_cards", "letter_video")
+
+
+def is_safe_media_path(rel: Any) -> bool:
+    """True only for clean repo-relative paths strictly under `docs/kg_home/`."""
+    if not isinstance(rel, str) or not rel.startswith(MEDIA_PREFIX):
+        return False
+    if len(rel) <= len(MEDIA_PREFIX) or "\\" in rel or "//" in rel:
+        return False
+    if any(ord(ch) < 32 for ch in rel):
+        return False
+    parts = rel.split("/")
+    if any(p in ("", ".", "..") for p in parts):
+        return False
+    return True
+
+
+def is_valid_human_recorder(recorder: Any) -> bool:
+    """True only for a non-empty human recorder name (rejects blank/AI/TTS labels)."""
+    if not isinstance(recorder, str):
+        return False
+    clean = " ".join(recorder.strip().split())
+    if len(clean) < 2:
+        return False
+    low = clean.lower()
+    if low in FORBIDDEN_RECORDER_EXACT:
+        return False
+    tokens = re.split(r"[\s_\-/.,:()]+", low)
+    if any(t in FORBIDDEN_RECORDER_TOKENS for t in tokens if t):
+        return False
+    return True
+
+
+def is_valid_duration(val: Any) -> bool:
+    return (
+        isinstance(val, (int, float))
+        and not isinstance(val, bool)
+        and 0 < val <= MAX_VIDEO_DURATION_S
+    )
+
+
+@lru_cache(maxsize=512)
+def _cached_file_sha256(path_str: str, mtime_ns: int, size: int) -> str:  # noqa: ARG001
+    h = hashlib.sha256()
+    with open(path_str, "rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def file_sha256(path: Path) -> str:
+    st = path.stat()
+    return _cached_file_sha256(str(path), st.st_mtime_ns, st.st_size)
+
+
+def _mp4_audio_streams_fallback(path: Path) -> Optional[int]:
+    """Pure-Python ISO BMFF box walker counting `soun` track handlers.
+
+    Used only when `ffprobe` is unavailable in a minimal container. Returns
+    None if the file is not a recognizable ISO BMFF / MP4 container.
+    """
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return None
+    if len(data) < 12 or data[4:8] != b"ftyp":
+        return None
+
+    container_boxes = {b"moov", b"trak", b"mdia"}
+    saw_moov = False
+    audio_tracks = 0
+
+    def walk(start: int, end: int) -> None:
+        nonlocal saw_moov, audio_tracks
+        pos = start
+        while pos + 8 <= end:
+            size, btype = struct.unpack(">I4s", data[pos : pos + 8])
+            hdr = 8
+            if size == 1:
+                if pos + 16 > end:
+                    break
+                size = struct.unpack(">Q", data[pos + 8 : pos + 16])[0]
+                hdr = 16
+            elif size == 0:
+                size = end - pos
+            if size < hdr or pos + size > end:
+                break
+            body_start = pos + hdr
+            body_end = pos + size
+            if btype == b"moov":
+                saw_moov = True
+            if btype in container_boxes:
+                walk(body_start, body_end)
+            elif btype == b"hdlr" and body_start + 12 <= body_end:
+                handler_type = data[body_start + 8 : body_start + 12]
+                if handler_type == b"soun":
+                    audio_tracks += 1
+            pos = body_end
+
+    walk(0, len(data))
+    return audio_tracks if saw_moov else None
+
+
+@lru_cache(maxsize=256)
+def _cached_video_audio_streams(path_str: str, mtime_ns: int, size: int) -> Optional[int]:  # noqa: ARG001
+    path = Path(path_str)
+    ffprobe = shutil.which("ffprobe")
+    if ffprobe:
+        try:
+            res = subprocess.run(
+                [
+                    ffprobe,
+                    "-v",
+                    "error",
+                    "-select_streams",
+                    "a",
+                    "-show_entries",
+                    "stream=index",
+                    "-of",
+                    "csv=p=0",
+                    path_str,
+                ],
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
+            if res.returncode != 0:
+                return None
+            lines = [ln.strip() for ln in res.stdout.splitlines() if ln.strip()]
+            return len(lines)
+        except (OSError, subprocess.SubprocessError):
+            return None
+    return _mp4_audio_streams_fallback(path)
+
+
+def video_audio_streams(path: Path) -> Optional[int]:
+    """Return count of audio streams in a video file, or None if unreadable."""
+    try:
+        st = path.stat()
+    except OSError:
+        return None
+    return _cached_video_audio_streams(str(path), st.st_mtime_ns, st.st_size)
+
+
+@lru_cache(maxsize=32)
+def _parse_manifest_cached(path_str: str, mtime_ns: int) -> dict:  # noqa: ARG001
+    return json.loads(Path(path_str).read_text(encoding="utf-8"))
+
+
+def load_manifest(manifest_path: Optional[Path] = None) -> dict:
+    """Load `docs/kg_home/manifest.json` (mtime-cached). Empty manifest on miss."""
+    path = manifest_path or (REPO_ROOT / MANIFEST_REL)
+    if not path.is_file():
+        return {"schema": MANIFEST_SCHEMA, "assets": []}
+    try:
+        data = _parse_manifest_cached(str(path), path.stat().st_mtime_ns)
+    except (OSError, ValueError) as exc:
+        logger.warning("kg_home media manifest unreadable: %s (%s)", path, exc)
+        return {"schema": MANIFEST_SCHEMA, "assets": []}
+    if not isinstance(data, dict) or data.get("schema") != MANIFEST_SCHEMA or not isinstance(data.get("assets"), list):
+        logger.warning("kg_home media manifest has invalid structure: %s", path)
+        return {"schema": MANIFEST_SCHEMA, "assets": []}
+    return data
+
+
+def _audio_entry_valid(entry: dict) -> bool:
+    if entry.get("kind") not in AUDIO_KINDS:
+        return False
+    if entry.get("source") not in HUMAN_AUDIO_SOURCES:
+        return False
+    if not is_valid_human_recorder(entry.get("recorder")):
+        return False
+    rel = entry.get("file")
+    if not is_safe_media_path(rel) or Path(rel).suffix.lower() not in AUDIO_EXTS:
+        return False
+    if not isinstance(entry.get("sha256"), str) or not SHA256_RE.match(entry["sha256"]):
+        return False
+    return True
+
+
+def _default_media_exists(rel: str, root: Path) -> bool:
+    if not is_safe_media_path(rel):
+        return False
+    if root == REPO_ROOT:
+        try:
+            from app import curriculum_loader as cl
+
+            return cl.media_exists(rel)
+        except ImportError:
+            pass
+    return (root / rel).is_file()
+
+
+def _usable_file(
+    entry: dict,
+    *,
+    root: Path,
+    media_exists_fn: Callable[[str], bool],
+) -> Optional[str]:
+    """Return `entry["file"]` iff safe, valid hash, present on disk, and hash matches."""
+    rel = entry.get("file")
+    expected_sha = entry.get("sha256")
+    if not is_safe_media_path(rel):
+        return None
+    if not isinstance(expected_sha, str) or not SHA256_RE.match(expected_sha):
+        return None
+    if not media_exists_fn(rel):
+        logger.warning("kg_home media: manifest references missing file %s", rel)
+        return None
+    disk_path = root / rel
+    if disk_path.is_file():
+        actual = file_sha256(disk_path)
+        if actual != expected_sha:
+            logger.warning("kg_home media: sha256 mismatch for %s (refusing to serve)", rel)
+            return None
+    return rel
+
+
+def enrich_week(
+    week: dict,
+    *,
+    root: Optional[Path] = None,
+    manifest_path: Optional[Path] = None,
+    media_exists_fn: Optional[Callable[[str], bool]] = None,
+) -> dict:
+    """Return a copy of `week` enriched ONLY with verified, disk-present media.
+
+    Any missing, unregistered, tampered, or policy-violating asset is omitted
+    completely — never `null`, never a placeholder, never a dead URL.
+    """
+    base_root = root or REPO_ROOT
+    mpath = manifest_path or (base_root / MANIFEST_REL)
+    exists = media_exists_fn or (lambda rel: _default_media_exists(rel, base_root))
+
+    out = copy.deepcopy(week)
+    focus = out.get("focus")
+    arabic = focus.get("arabic") if isinstance(focus, dict) else None
+    if not isinstance(arabic, dict):
+        return out
+
+    # Strip any pre-existing optional media keys so only verified disk-present
+    # assets from the manifest are ever exposed.
+    for key in OPTIONAL_ARABIC_FIELDS:
+        arabic.pop(key, None)
+
+    manifest = load_manifest(mpath)
+    assets = manifest.get("assets") or []
+    if not assets:
+        return out
+
+    by_kind_key: dict[tuple[str, str], dict] = {}
+    by_file: dict[str, dict] = {}
+    for entry in assets:
+        if not isinstance(entry, dict):
+            continue
+        kind = entry.get("kind")
+        key = entry.get("key")
+        rel = entry.get("file")
+        if kind in VALID_KINDS and isinstance(key, str) and is_safe_media_path(rel):
+            by_kind_key.setdefault((kind, key), entry)
+            by_file.setdefault(rel, entry)
+
+    stage = arabic.get("stage")
+    if stage == "letter":
+        sound = arabic.get("sound")
+        letter = arabic.get("letter")
+
+        if isinstance(sound, str):
+            ent = by_kind_key.get(("letter_sound", sound))
+            if ent and _audio_entry_valid(ent):
+                rel = _usable_file(ent, root=base_root, media_exists_fn=exists)
+                if rel:
+                    arabic["letter_sound_audio"] = rel
+
+        if isinstance(letter, str):
+            ent = by_kind_key.get(("letter_name", letter))
+            if ent and _audio_entry_valid(ent):
+                rel = _usable_file(ent, root=base_root, media_exists_fn=exists)
+                if rel:
+                    arabic["letter_name_audio"] = rel
+
+            vent = by_kind_key.get(("letter_video", letter))
+            if vent and is_valid_duration(vent.get("duration_s")):
+                audio_srcs = vent.get("audio_sources")
+                def _audio_src_ok(sf: Any) -> bool:
+                    if not isinstance(sf, str) or sf not in by_file:
+                        return False
+                    sent = by_file[sf]
+                    if not _audio_entry_valid(sent):
+                        return False
+                    spath = base_root / sf
+                    if spath.is_file() and file_sha256(spath) != sent["sha256"]:
+                        return False
+                    return True
+                srcs_ok = isinstance(audio_srcs, list) and all(_audio_src_ok(sf) for sf in audio_srcs)
+                if srcs_ok:
+                    vrel = _usable_file(vent, root=base_root, media_exists_fn=exists)
+                    if vrel:
+                        vpath = base_root / vrel
+                        streams_ok = True
+                        if vpath.is_file():
+                            n_audio = video_audio_streams(vpath)
+                            if n_audio is None:
+                                streams_ok = False
+                            elif len(audio_srcs) == 0 and n_audio > 0:
+                                logger.warning("kg_home media: silent video %s has %d audio stream(s)", vrel, n_audio)
+                                streams_ok = False
+                            elif len(audio_srcs) > 0 and n_audio == 0:
+                                logger.warning("kg_home media: video %s declares audio_sources but has 0 streams", vrel)
+                                streams_ok = False
+                        if streams_ok:
+                            video_obj: dict[str, Any] = {
+                                "file": vrel,
+                                "duration_s": vent["duration_s"],
+                            }
+                            poster_ent = None
+                            if isinstance(vent.get("poster"), str):
+                                cand = by_file.get(vent["poster"])
+                                if cand and cand.get("kind") == "letter_video_poster" and cand.get("key") == letter:
+                                    poster_ent = cand
+                            else:
+                                poster_ent = by_kind_key.get(("letter_video_poster", letter))
+                            if poster_ent and Path(poster_ent["file"]).suffix.lower() in IMAGE_EXTS:
+                                prel = _usable_file(poster_ent, root=base_root, media_exists_fn=exists)
+                                if prel:
+                                    video_obj["poster"] = prel
+                            arabic["letter_video"] = video_obj
+
+    words = arabic.get("words")
+    if stage in ("letter", "reading") and isinstance(words, list) and words:
+        cards: list[dict[str, Any]] = []
+        any_media = False
+        for word in words:
+            if not isinstance(word, str) or not word:
+                continue
+            card: dict[str, Any] = {"word": word}
+            img_ent = by_kind_key.get(("word_image", word))
+            if img_ent and Path(img_ent["file"]).suffix.lower() in IMAGE_EXTS:
+                irel = _usable_file(img_ent, root=base_root, media_exists_fn=exists)
+                if irel:
+                    card["image"] = irel
+                    any_media = True
+            aud_ent = by_kind_key.get(("word_audio", word))
+            if aud_ent and _audio_entry_valid(aud_ent):
+                arel = _usable_file(aud_ent, root=base_root, media_exists_fn=exists)
+                if arel:
+                    card["audio"] = arel
+                    any_media = True
+            cards.append(card)
+        if any_media:
+            arabic["word_cards"] = cards
+
+    return out
+
+
+# ── Validator rules (used by ops/tools/kg_home/check_kg_home.py) ─────────────
+
+def validate_manifest(
+    manifest: Any,
+    *,
+    app_root: Path,
+    l1_words: dict[str, list[str]],
+    l2_reading: dict[str, dict],
+    letters: list[str],
+    require_files: bool = False,
+) -> list[str]:
+    """Validate `docs/kg_home/manifest.json` against all 4 media rules."""
+    errors: list[str] = []
+    if not isinstance(manifest, dict):
+        return ["manifest: الملف ليس كائن JSON"]
+    if manifest.get("schema") != MANIFEST_SCHEMA:
+        errors.append(f"manifest: schema غير صالح (المتوقَّع {MANIFEST_SCHEMA})")
+    assets = manifest.get("assets")
+    if not isinstance(assets, list):
+        errors.append("manifest: حقل assets يجب أن يكون قائمة")
+        return errors
+
+    letter_set = set(letters)
+    all_bank_words: set[str] = set()
+    for ws in l1_words.values():
+        all_bank_words.update(ws)
+    for wk in l2_reading.values():
+        all_bank_words.update(wk.get("words", []))
+
+    seen_files: set[str] = set()
+    seen_kind_key: set[tuple[str, str]] = set()
+    by_file: dict[str, dict] = {}
+    valid_human_audio_files: set[str] = set()
+
+    # Pass 1: per-entry structural, hash, word-bank, and audio provenance checks.
+    for idx, entry in enumerate(assets):
+        where = f"manifest[{idx}]"
+        if not isinstance(entry, dict):
+            errors.append(f"{where}: مدخل غير صالح")
+            continue
+        kind = entry.get("kind")
+        key = entry.get("key")
+        rel = entry.get("file")
+        sha_val = entry.get("sha256")
+
+        if kind not in VALID_KINDS:
+            errors.append(f"{where}: نوع أصل غير معرَّف ({kind!r})")
+        if not isinstance(key, str) or not key:
+            errors.append(f"{where}: مفتاح الأصل (key) مفقود")
+        if not is_safe_media_path(rel):
+            errors.append(f"{where}: مسار ملف غير صالح (يجب أن يكون تحت {MEDIA_PREFIX}): {rel!r}")
+        else:
+            where = f"manifest[{rel}]"
+            if rel in seen_files:
+                errors.append(f"{where}: ملف مكرَّر في الـmanifest")
+            seen_files.add(rel)
+            by_file[rel] = entry
+
+            ext = Path(rel).suffix.lower()
+            # Never allow an audio binary to hide under a non-audio kind.
+            if ext in AUDIO_EXTS and kind not in AUDIO_KINDS:
+                errors.append(f"{where}: ملف صوتي مسجَّل تحت نوع غير صوتي ({kind!r})")
+            if kind in KIND_EXTS and ext not in KIND_EXTS[kind]:
+                errors.append(f"{where}: امتداد الملف {ext!r} لا يطابق النوع {kind!r}")
+
+        if kind in VALID_KINDS and isinstance(key, str) and key:
+            kk = (kind, key)
+            if kk in seen_kind_key:
+                errors.append(f"{where}: مدخل مكرَّر للنوع والمفتاح {kk}")
+            seen_kind_key.add(kk)
+
+        # Every manifest entry must declare a non-empty source string.
+        src = entry.get("source")
+        if not isinstance(src, str) or not src.strip():
+            errors.append(f"{where}: حقل المصدر (source) مفقود أو فارغ")
+
+        # Rule 1: sha256 validity + disk verification when present (or required).
+        hash_ok = False
+        if not isinstance(sha_val, str) or not SHA256_RE.match(sha_val):
+            errors.append(f"{where}: بصمة sha256 غير صالحة أو مفقودة")
+        elif is_safe_media_path(rel):
+            disk_path = app_root / rel
+            if disk_path.is_file():
+                actual = file_sha256(disk_path)
+                if actual != sha_val:
+                    errors.append(f"{where}: بصمة sha256 لا تطابق الملف على القرص")
+                else:
+                    hash_ok = True
+            elif require_files:
+                errors.append(f"{where}: ملف مسجَّل في الـmanifest غير موجود على القرص")
+            else:
+                hash_ok = True
+
+        # Rule 2: key matches bank verbatim with exact diacritics.
+        if kind in ("word_image", "word_audio") and isinstance(key, str) and key:
+            if key not in all_bank_words:
+                errors.append(f"{where}: كلمة «{key}» لا تطابق البنك حرفيًا بالتشكيل")
+        elif kind == "letter_sound" and isinstance(key, str) and key:
+            if len(key) != 2 or key[0] not in letter_set or key[1] not in ARABIC_VOWELS:
+                errors.append(f"{where}: مفتاح صوت الحرف «{key}» غير صالح (المطلوب حرف + حركة)")
+        elif kind in ("letter_name", "letter_video", "letter_video_poster") and isinstance(key, str) and key:
+            if key not in letter_set:
+                errors.append(f"{where}: حرف غير معرَّف في التتابع «{key}»")
+
+        # Rule 3: every audio file must be a human recording with a real recorder name.
+        is_audio = kind in AUDIO_KINDS or (is_safe_media_path(rel) and Path(rel).suffix.lower() in AUDIO_EXTS)
+        if is_audio:
+            rec = entry.get("recorder")
+            entry_ok = True
+            if src not in HUMAN_AUDIO_SOURCES:
+                errors.append(f"{where}: ملف صوت مصدره ليس تسجيلًا بشريًا ({src!r})")
+                entry_ok = False
+            if not is_valid_human_recorder(rec):
+                errors.append(f"{where}: ملف صوت بلا اسم المسجِّل أو باسم غير صالح ({rec!r})")
+                entry_ok = False
+            if entry_ok and hash_ok and kind in AUDIO_KINDS and is_safe_media_path(rel):
+                valid_human_audio_files.add(rel)
+
+    # Pass 2: Rule 4 — letter video audio channel & poster references.
+    for idx, entry in enumerate(assets):
+        if not isinstance(entry, dict) or entry.get("kind") != "letter_video":
+            continue
+        rel = entry.get("file")
+        where = f"manifest[{rel or idx}]"
+        if not is_valid_duration(entry.get("duration_s")):
+            errors.append(f"{where}: مدة فيديو الحرف (duration_s) مفقودة أو خارج النطاق (1–{MAX_VIDEO_DURATION_S}ث)")
+
+        poster = entry.get("poster")
+        if poster is not None:
+            if not isinstance(poster, str) or poster not in by_file:
+                errors.append(f"{where}: صورة غلاف فيديو الحرف غير مسجَّلة في الـmanifest ({poster!r})")
+            else:
+                pent = by_file[poster]
+                if pent.get("kind") != "letter_video_poster" or pent.get("key") != entry.get("key"):
+                    errors.append(f"{where}: صورة الغلاف {poster} لا تطابق نوع أو حرف الفيديو")
+
+        audio_srcs = entry.get("audio_sources")
+        if not isinstance(audio_srcs, list) or not all(isinstance(x, str) and x for x in audio_srcs):
+            errors.append(f"{where}: فيديو الحرف يجب أن يصرّح بحقل audio_sources (قائمة فارغة للصامت أو ملفات تسجيل بشري)")
+            continue
+
+        for src_file in audio_srcs:
+            if src_file not in valid_human_audio_files:
+                errors.append(
+                    f"{where}: قناة صوت فيديو الحرف ({src_file}) ليست تسجيلًا بشريًا مسجَّلًا في الـmanifest"
+                )
+
+        if is_safe_media_path(rel):
+            disk_path = app_root / rel
+            if disk_path.is_file():
+                n_audio = video_audio_streams(disk_path)
+                if n_audio is None:
+                    errors.append(f"{where}: تعذّر فحص قنوات الصوت في فيديو الحرف")
+                elif len(audio_srcs) == 0 and n_audio > 0:
+                    errors.append(f"{where}: فيديو الحرف يحتوي على قناة صوت غير مصرَّح بها ({n_audio} قناة)")
+                elif len(audio_srcs) > 0 and n_audio == 0:
+                    errors.append(f"{where}: فيديو الحرف يذكر audio_sources لكن الملف بلا قناة صوت")
+
+    return errors
+
+
+def validate_week_media(
+    wid: str,
+    week: dict,
+    manifest: dict,
+    *,
+    app_root: Path,
+    l1_words: dict[str, list[str]],
+    l2_reading: dict[str, dict],
+) -> list[str]:
+    """Validate optional media fields embedded in a week JSON against the manifest and banks."""
+    errors: list[str] = []
+    by_file: dict[str, dict] = {}
+    for entry in (manifest.get("assets") or []) if isinstance(manifest, dict) else []:
+        if isinstance(entry, dict) and isinstance(entry.get("file"), str):
+            by_file[entry["file"]] = entry
+
+    def check_ref(where: str, rel: Any, expected_kind: str, expected_key: Optional[str]) -> Optional[dict]:
+        if not isinstance(rel, str) or not rel:
+            errors.append(f"{where}: حقل وسائط فارغ أو null (الأصل غير المتاح يجب حذف حقله تمامًا)")
+            return None
+        ent = by_file.get(rel)
+        if ent is None:
+            errors.append(f"{where}: ملف وسائط غير مسجَّل في الـmanifest ({rel})")
+            return None
+        if ent.get("kind") != expected_kind:
+            errors.append(f"{where}: نوع الملف في الـmanifest ({ent.get('kind')}) لا يطابق {expected_kind}")
+        if expected_key is not None and ent.get("key") != expected_key:
+            errors.append(f"{where}: مفتاح الملف في الـmanifest («{ent.get('key')}») لا يطابق «{expected_key}»")
+        if is_safe_media_path(rel):
+            disk_path = app_root / rel
+            if disk_path.is_file() and isinstance(ent.get("sha256"), str):
+                if file_sha256(disk_path) != ent["sha256"]:
+                    errors.append(f"{where}: بصمة sha256 لا تطابق الملف على القرص ({rel})")
+        if expected_kind in AUDIO_KINDS:
+            if ent.get("source") not in HUMAN_AUDIO_SOURCES:
+                errors.append(f"{where}: ملف صوت مصدره ليس تسجيلًا بشريًا ({rel})")
+            if not is_valid_human_recorder(ent.get("recorder")):
+                errors.append(f"{where}: ملف صوت بلا اسم المسجِّل ({rel})")
+        return ent
+
+    # Never allow letter_video on days 2..5 segments.
+    for day in week.get("days", []):
+        if not isinstance(day, dict):
+            continue
+        for seg in day.get("segments", []):
+            if not isinstance(seg, dict):
+                continue
+            if "letter_video" in seg and day.get("day") != 1:
+                errors.append(f"{wid}/d{day.get('day')}: فيديو الحرف مسموح في اليوم الأول فقط")
+
+    focus = week.get("focus")
+    arabic = focus.get("arabic") if isinstance(focus, dict) else None
+    if not isinstance(arabic, dict):
+        return errors
+
+    stage = arabic.get("stage")
+    letter = arabic.get("letter")
+    sound = arabic.get("sound")
+
+    if "letter_sound_audio" in arabic:
+        if stage != "letter":
+            errors.append(f"{wid}: letter_sound_audio مسموح في أسابيع الحروف فقط")
+        else:
+            check_ref(f"{wid}/letter_sound_audio", arabic["letter_sound_audio"], "letter_sound", sound)
+
+    if "letter_name_audio" in arabic:
+        if stage != "letter":
+            errors.append(f"{wid}: letter_name_audio مسموح في أسابيع الحروف فقط")
+        else:
+            check_ref(f"{wid}/letter_name_audio", arabic["letter_name_audio"], "letter_name", letter)
+
+    if "word_cards" in arabic:
+        cards = arabic["word_cards"]
+        if stage not in ("letter", "reading"):
+            errors.append(f"{wid}: word_cards مسموح في أسابيع الحروف والقراءة فقط")
+        elif not isinstance(cards, list) or not cards:
+            errors.append(f"{wid}: word_cards فارغ أو غير صالح (يُحذف الحقل عند غياب الوسائط)")
+        else:
+            if stage == "letter":
+                bank_words = set(l1_words.get(letter or "", []))
+            else:
+                bank_words = set((l2_reading.get(wid) or {}).get("words", []))
+            seen_words: set[str] = set()
+            for i, card in enumerate(cards):
+                cwhere = f"{wid}/word_cards[{i}]"
+                if not isinstance(card, dict):
+                    errors.append(f"{cwhere}: بطاقة كلمة غير صالحة")
+                    continue
+                word = card.get("word")
+                if not isinstance(word, str) or word not in bank_words:
+                    errors.append(f"{cwhere}: نص الكلمة «{word}» لا تطابق البنك حرفيًا بالتشكيل")
+                else:
+                    if word in seen_words:
+                        errors.append(f"{cwhere}: كلمة مكرَّرة في word_cards («{word}»)")
+                    seen_words.add(word)
+                if "image" in card:
+                    check_ref(f"{cwhere}.image", card["image"], "word_image", word if isinstance(word, str) else None)
+                if "audio" in card:
+                    check_ref(f"{cwhere}.audio", card["audio"], "word_audio", word if isinstance(word, str) else None)
+            if not any(isinstance(c, dict) and ("image" in c or "audio" in c) for c in cards):
+                errors.append(f"{wid}: word_cards بلا أي صورة أو صوت (يجب حذف الحقل عند غياب الوسائط)")
+
+    if "letter_video" in arabic:
+        vid = arabic["letter_video"]
+        if stage != "letter":
+            errors.append(f"{wid}: letter_video مسموح في أسابيع الحروف فقط")
+        elif not isinstance(vid, dict):
+            errors.append(f"{wid}: letter_video يجب أن يكون كائنًا")
+        else:
+            vent = check_ref(f"{wid}/letter_video.file", vid.get("file"), "letter_video", letter)
+            if not is_valid_duration(vid.get("duration_s")):
+                errors.append(f"{wid}/letter_video: مدة الفيديو (duration_s) غير صالحة")
+            elif vent is not None and vent.get("duration_s") != vid.get("duration_s"):
+                errors.append(f"{wid}/letter_video: duration_s لا يطابق الـmanifest")
+            if "poster" in vid:
+                check_ref(f"{wid}/letter_video.poster", vid["poster"], "letter_video_poster", letter)
+
+    return errors

@@ -41,17 +41,30 @@
 ```
 knowledge_base/curriculum/kg_home/program.json   التعريف، المخرجات بمصادرها، العادات، الفهرس
 knowledge_base/curriculum/kg_home/kgL-wNN.json   ملف لكل أسبوع متاح
+docs/kg_home/manifest.json                       فهرس الوسائط الاختيارية (صوت بشري، صور الكلمات، فيديو الحرف)
 ops/tools/kg_home/                               التتابع، البنوك، المولّد، المراجعة، التركيب، المدقّق
 ops/data/kg_home/banks/                          كلمات الحروف وكلمات القراءة المعتمدة
 ops/data/kg_home/reviewed/                       المسودات بعد المراجعة (مدخل التركيب)
 ops/data/kg_home/review/                         تعليمات المراجعة وملفات تصحيحاتها
-backend/app/services/kg_home.py · kg_sheets.py   الخدمة وأوراق العمل
+backend/app/services/kg_home.py · kg_sheets.py · kg_media.py   الخدمة وأوراق العمل ووسائط الحروف
 backend/app/routers/kg_home.py                   المسارات (العقد في MOBILE_API.md §13)
 mobile/lib/features/kg_home/                     الشاشات
 ```
 
-المحتوى لا يُعدَّل يدويًا: يُعاد تركيبه بـ`python3 ops/tools/kg_home/assemble.py` ثم يُفحص بـ`python3 ops/tools/kg_home/check_kg_home.py` (على pre-commit وCI؛ `exit 2` = المدقّق نفسه لم يعد يمسك تخريبًا مزروعًا: سبعة عشر تخريبًا، ولكل واحد رسالته المنتظرة لا أي خطأ).
+المحتوى لا يُعدَّل يدويًا: يُعاد تركيبه بـ`python3 ops/tools/kg_home/assemble.py` ثم يُفحص بـ`python3 ops/tools/kg_home/check_kg_home.py` (على pre-commit وCI؛ `exit 2` = المدقّق نفسه لم يعد يمسك تخريبًا مزروعًا: خمسة وعشرون تخريبًا وشاهد إيجابي، ولكل تخريب رسالته المنتظرة لا أي خطأ).
 تصحيح نص النموذج بعد المراجعة يكون برقعة معنونة `ops/data/kg_home/review/*.json` تُطبَّق بـ`review_tool.py apply` (استبدال أو حذف)، فيبقى لكل تغيير أثر: القديم والجديد وسببه ومن اقترحه.
+
+## الوسائط الاختيارية (صوت بشري، بطاقات الكلمات، فيديو الحرف)
+
+الأساس يظل بلا شاشة: الوالد يقود والطفل يعمل بيده. تُخدَّم الوسائط الاختيارية بالآلية نفسها التي تخدم وسائط الدروس (`lesson-assets` ومجلد `/docs` الثابت في `backend/app/main.py` عبر `curriculum_loader.media_exists`، وبملفات ثنائية مستبعدة من git وتُرفع إلى الخادم بالنسخ `rsync` تحت `docs/kg_home/{audio,words,videos}/`).
+
+- **فهرس واحد:** `docs/kg_home/manifest.json` يربط كل أصل (`letter_sound`, `letter_name`, `word_audio`, `word_image`, `letter_video`, `letter_video_poster`) بملفه وبصمته `sha256` ومصدره.
+- **غياب الأصل = غياب الحقل:** `kg_media.enrich_week` لا يُرجع أي رابط ميت ولا `null` ولا placeholder؛ الأصل غير المسجَّل أو غير الموجود على القرص أو المخالف للبصمة يُحذف حقله تمامًا من ردّ `GET …/weeks/{week_id}`.
+- **قواعد الحارس (`check_kg_home.py`):**
+  1. كل ملف وسائط مذكور مسجَّل في `docs/kg_home/manifest.json` وبصمته `sha256` مطابقة للملف على القرص.
+  2. نص الكلمة في `word_cards` (ومفتاحها في الـmanifest) يطابق البنك حرفيًا بالتشكيل.
+  3. كل ملف صوت يجب أن يكون مصدره `human_recording` / «تسجيل بشري» ومعه اسم المسجِّل؛ يُرفض أي صوت مولَّد أو بلا مسجِّل.
+  4. فيديو الحرف إما بلا قناة صوت (`audio_sources: []` مع التحقق بـ`ffprobe`)، أو قناته الصوتية حصرًا من ملفات تسجيل بشري مسجَّلة في الـmanifest.
 
 ## التشغيل
 

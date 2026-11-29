@@ -120,6 +120,16 @@ docs/marketing/watermarked_infographics/
 docs/research/aqidah_library/
 docs/path_videos/
 docs/ramadan_audio/
+# «روضة البيت» media binaries (human audio, word cards, letter videos — rsynced
+# to VPS; docs/kg_home/manifest.json stays tracked like docs/lesson_index.json).
+docs/kg_home/audio/
+docs/kg_home/words/
+docs/kg_home/videos/
+docs/kg_home/*.mp3
+docs/kg_home/*.m4a
+docs/kg_home/*.wav
+docs/kg_home/*.mp4
+docs/kg_home/*.webp
 
 # ── Marketing render intermediates and QA frames ──────────────────────────
 docs/marketing/reel_scratch/

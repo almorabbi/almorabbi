@@ -28,5 +28,6 @@ def test_every_endpoint_is_in_the_contract(method, path):
 def test_the_flag_and_the_error_codes_are_documented():
     text = DOC.read_text(encoding="utf-8")
     for needle in ("KG_HOME_ENABLED", "kg_home_enabled", "kg_home_disabled", "not_enrolled", "week_not_found",
-                   "unknown_item", "worksheets_url"):
+                   "unknown_item", "worksheets_url", "docs/kg_home/manifest.json",
+                   "letter_sound_audio", "letter_name_audio", "word_cards", "letter_video"):
         assert needle in text, needle

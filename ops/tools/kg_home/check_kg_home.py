@@ -15,7 +15,12 @@ import hashlib
 import json
 import os
 import re
+import shutil
+import struct
+import subprocess
 import sys
+import tempfile
+from pathlib import Path
 
 import arabic
 import assemble
@@ -24,6 +29,7 @@ import paths
 import scope
 
 kg_sheets = paths.load_sheets()
+kg_media = paths.load_media()
 GLM_STRANDS = {"arabic", "math", "science", "english", "art", "habit"}
 ALL_STRANDS = GLM_STRANDS | {"quran", "faith", "assessment", "free_play"}
 DAY_ORDER = {1: ["quran", "faith"], 2: ["quran", "habit"], 3: ["quran", "faith"], 4: ["quran", "habit"]}
@@ -40,9 +46,11 @@ def load(path: str):
 
 
 class Checker:
-    def __init__(self, content: str, app: str):
+    def __init__(self, content: str, app: str, manifest_path: str | None = None, require_files: bool = False):
         self.errors: list[str] = []
         self.content = content
+        self.app = Path(app)
+        self.require_files = require_files
         self.program = load(os.path.join(content, "program.json"))
         self.weeks = {}
         for name in sorted(os.listdir(content)):
@@ -54,6 +62,19 @@ class Checker:
         self.stories = {s["id"]: s for s in (raw if isinstance(raw, list) else raw["stories"])}
         self.skeleton = scope.build(app)
         self.outcomes = {o["id"] for o in self.program["outcomes"]}
+        self.l1_words = load(str(paths.BANKS / "l1_words.json"))
+        self.l2_reading = load(str(paths.BANKS / "l2_reading.json"))
+        mpath = Path(manifest_path) if manifest_path else (self.app / kg_media.MANIFEST_REL)
+        self.manifest_error: str | None = None
+        if not mpath.is_file():
+            self.manifest: dict = {"schema": kg_media.MANIFEST_SCHEMA, "assets": []}
+            self.manifest_error = f"manifest: ملف {kg_media.MANIFEST_REL} مفقود"
+        else:
+            try:
+                self.manifest = load(str(mpath))
+            except (OSError, ValueError) as ex:
+                self.manifest = {"schema": kg_media.MANIFEST_SCHEMA, "assets": []}
+                self.manifest_error = f"manifest: تعذّر قراءة الـmanifest ({ex})"
 
     def approved_words(self) -> set[str]:
         """كل الكلمات المشكولة المراجَعة في البنوك (تظهر في ألعاب المراجعة خارج أسبوعها)."""
@@ -170,6 +191,22 @@ class Checker:
                     self.err(where, f"ترتيب الفقرات {strands}")
             for s in segs:
                 self.check_segment(f"{where}/{s['strand']}", s, sk, w, sheets, set(item_ids), en_ok, voweled)
+        self.errors += kg_media.validate_week_media(
+            wid, w, self.manifest, app_root=self.app, l1_words=self.l1_words, l2_reading=self.l2_reading
+        )
+
+    def check_media(self) -> None:
+        if self.manifest_error:
+            self.errors.append(self.manifest_error)
+            return
+        self.errors += kg_media.validate_manifest(
+            self.manifest,
+            app_root=self.app,
+            l1_words=self.l1_words,
+            l2_reading=self.l2_reading,
+            letters=scope.L1_LETTERS,
+            require_files=self.require_files,
+        )
 
     def check_focus(self, wid: str, w: dict, sk: dict) -> None:
         a = sk["arabic"]
@@ -274,9 +311,35 @@ class Checker:
 
     def run(self) -> list[str]:
         self.check_program()
+        self.check_media()
         for wid, w in self.weeks.items():
             self.check_week(wid, w)
         return self.errors
+
+
+def _make_box(btype: bytes, body: bytes) -> bytes:
+    return struct.pack(">I4s", 8 + len(body), btype) + body
+
+
+def _write_test_mp4(path: Path, with_silent_audio: bool) -> None:
+    """Create a tiny real MP4 for selftest (silent or digital-silence AAC stream, zero speech)."""
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg:
+        cmd = [ffmpeg, "-y", "-v", "error", "-f", "lavfi", "-i", "color=c=black:s=16x16:d=0.1:r=10"]
+        if with_silent_audio:
+            cmd += ["-f", "lavfi", "-i", "anullsrc=r=8000:cl=mono", "-t", "0.1",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "16k", "-shortest"]
+        else:
+            cmd += ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-an"]
+        cmd.append(str(path))
+        subprocess.run(cmd, check=True)
+        return
+    # Minimal ISO BMFF container fallback when ffmpeg is absent.
+    ftyp = _make_box(b"ftyp", b"isom\x00\x00\x02\x00isom")
+    tracks = [_make_box(b"trak", _make_box(b"mdia", _make_box(b"hdlr", b"\x00" * 8 + b"vide" + b"\x00" * 12)))]
+    if with_silent_audio:
+        tracks.append(_make_box(b"trak", _make_box(b"mdia", _make_box(b"hdlr", b"\x00" * 8 + b"soun" + b"\x00" * 12))))
+    path.write_bytes(ftyp + _make_box(b"moov", b"".join(tracks)))
 
 
 def selftest(content: str, app: str) -> bool:
@@ -289,10 +352,14 @@ def selftest(content: str, app: str) -> bool:
     teach = next(w for w in base.weeks.values() if w["kind"] == "teach")
     wid = teach["id"]
 
-    def mutated(fn, target: str, needle: str) -> bool:
+    def mutated(fn, target: str, needle: str, app_override: Path | None = None) -> bool:
         c = Checker(content, app)
+        if app_override is not None:
+            c.app = app_override
         c.weeks = copy.deepcopy(base.weeks)
         c.program = copy.deepcopy(base.program)
+        c.manifest = copy.deepcopy(base.manifest)
+        c.manifest_error = None
         fn(c.weeks[target], c)
         return any(needle in e for e in c.run())
 
@@ -340,6 +407,135 @@ def selftest(content: str, app: str) -> bool:
         caught = mutated(fn, target, needle)
         ok &= caught
         print(("  ✓ " if caught else "  ✗ لم يُمسَك: ") + name)
+
+    # ── تخريبات الوسائط الأربعة (مع ملفات حقيقية مؤقتة على القرص بلا صوت مولَّد) ──
+    with tempfile.TemporaryDirectory() as td:
+        tmp_app = Path(td)
+        for sub in ("audio/letters", "audio/words", "words", "videos"):
+            (tmp_app / "docs/kg_home" / sub).mkdir(parents=True, exist_ok=True)
+
+        w_letter = base.weeks[letter]
+        let = w_letter["focus"]["arabic"]["letter"]
+        snd = w_letter["focus"]["arabic"]["sound"]
+        word0 = w_letter["focus"]["arabic"]["words"][0]
+        # Second letter week for human-audio-backed video positive control
+        letter2 = first(lambda w: w["focus"]["arabic"]["stage"] == "letter" and w["id"] != letter)
+        let2 = base.weeks[letter2]["focus"]["arabic"]["letter"]
+
+        f_sound = tmp_app / "docs/kg_home/audio/letters/l1_sound.m4a"
+        f_name = tmp_app / "docs/kg_home/audio/letters/l1_name.m4a"
+        f_waud = tmp_app / "docs/kg_home/audio/words/w0.m4a"
+        f_wimg = tmp_app / "docs/kg_home/words/w0.webp"
+        f_poster = tmp_app / "docs/kg_home/videos/l1_poster.webp"
+        f_vid_silent = tmp_app / "docs/kg_home/videos/l1_silent.mp4"
+        f_vid_audio = tmp_app / "docs/kg_home/videos/l2_with_audio.mp4"
+
+        f_sound.write_bytes(b"\x00" * 64)
+        f_name.write_bytes(b"\x00" * 48)
+        f_waud.write_bytes(b"\x00" * 56)
+        f_wimg.write_bytes(b"RIFF\x00\x00\x00\x00WEBP")
+        f_poster.write_bytes(b"RIFF\x00\x00\x00\x00WEBPposter")
+        _write_test_mp4(f_vid_silent, with_silent_audio=False)
+        _write_test_mp4(f_vid_audio, with_silent_audio=True)
+
+        def h(p: Path) -> str:
+            return hashlib.sha256(p.read_bytes()).hexdigest()
+
+        valid_manifest = {
+            "schema": kg_media.MANIFEST_SCHEMA,
+            "assets": [
+                {"kind": "letter_sound", "key": snd, "file": "docs/kg_home/audio/letters/l1_sound.m4a",
+                 "sha256": h(f_sound), "source": "human_recording", "recorder": "قارئ اختبار بشري"},
+                {"kind": "letter_name", "key": let, "file": "docs/kg_home/audio/letters/l1_name.m4a",
+                 "sha256": h(f_name), "source": "تسجيل بشري", "recorder": "قارئ اختبار بشري"},
+                {"kind": "word_audio", "key": word0, "file": "docs/kg_home/audio/words/w0.m4a",
+                 "sha256": h(f_waud), "source": "human_recording", "recorder": "قارئ اختبار بشري"},
+                {"kind": "word_image", "key": word0, "file": "docs/kg_home/words/w0.webp",
+                 "sha256": h(f_wimg), "source": "paper_cut_illustration"},
+                {"kind": "letter_video_poster", "key": let, "file": "docs/kg_home/videos/l1_poster.webp",
+                 "sha256": h(f_poster), "source": "kg_home_video_poster"},
+                {"kind": "letter_video", "key": let, "file": "docs/kg_home/videos/l1_silent.mp4",
+                 "sha256": h(f_vid_silent), "poster": "docs/kg_home/videos/l1_poster.webp",
+                 "duration_s": 70, "source": "kg_home_video", "audio_sources": []},
+                {"kind": "letter_video", "key": let2, "file": "docs/kg_home/videos/l2_with_audio.mp4",
+                 "sha256": h(f_vid_audio), "duration_s": 75, "source": "kg_home_video",
+                 "audio_sources": ["docs/kg_home/audio/letters/l1_sound.m4a"]},
+            ],
+        }
+
+        # شاهد إيجابي: manifest سليم مع وسائط كاملة يجب أن يمرّ بصفر مخالفات
+        pos = Checker(content, app)
+        pos.app = tmp_app
+        pos.weeks = copy.deepcopy(base.weeks)
+        pos.program = copy.deepcopy(base.program)
+        pos.manifest = copy.deepcopy(valid_manifest)
+        pos.manifest_error = None
+        ar_pos = pos.weeks[letter]["focus"]["arabic"]
+        ar_pos["letter_sound_audio"] = "docs/kg_home/audio/letters/l1_sound.m4a"
+        ar_pos["letter_name_audio"] = "docs/kg_home/audio/letters/l1_name.m4a"
+        ar_pos["word_cards"] = [{"word": word0, "image": "docs/kg_home/words/w0.webp", "audio": "docs/kg_home/audio/words/w0.m4a"}]
+        ar_pos["letter_video"] = {"file": "docs/kg_home/videos/l1_silent.mp4", "poster": "docs/kg_home/videos/l1_poster.webp", "duration_s": 70}
+        pos_errs = pos.run()
+        if pos_errs:
+            ok = False
+            print("  ✗ شاهد الوسائط السليم فشل:", pos_errs[:3])
+        else:
+            print("  ✓ شاهد وسائط سليم (صوت بشري + بطاقة + فيديو صامت وفيديو بصوت بشري)")
+
+        def setup_valid(w, c):
+            c.manifest = copy.deepcopy(valid_manifest)
+
+        def fault_unregistered_file(w, c):
+            setup_valid(w, c)
+            w["focus"]["arabic"]["letter_sound_audio"] = "docs/kg_home/audio/letters/not_in_manifest.m4a"
+
+        def fault_bad_sha(w, c):
+            setup_valid(w, c)
+            bad = "0" if c.manifest["assets"][3]["sha256"][0] != "0" else "1"
+            c.manifest["assets"][3]["sha256"] = bad + c.manifest["assets"][3]["sha256"][1:]
+
+        def fault_card_word_diacritics(w, c):
+            setup_valid(w, c)
+            w["focus"]["arabic"]["word_cards"] = [
+                {"word": arabic.strip_marks(word0), "image": "docs/kg_home/words/w0.webp"}
+            ]
+
+        def fault_manifest_word_diacritics(w, c):
+            setup_valid(w, c)
+            c.manifest["assets"][3]["key"] = arabic.strip_marks(word0)
+
+        def fault_non_human_audio(w, c):
+            setup_valid(w, c)
+            c.manifest["assets"][0]["source"] = "tts"
+
+        def fault_missing_recorder(w, c):
+            setup_valid(w, c)
+            c.manifest["assets"][2]["recorder"] = ""
+
+        def fault_video_undeclared_audio(w, c):
+            setup_valid(w, c)
+            # الفيديو ذو قناة الصوت الفعلية يدّعي أنه صامت (audio_sources=[])
+            c.manifest["assets"][6]["audio_sources"] = []
+
+        def fault_video_unregistered_audio_source(w, c):
+            setup_valid(w, c)
+            c.manifest["assets"][6]["audio_sources"] = ["docs/kg_home/audio/letters/unregistered_tts.m4a"]
+
+        media_cases = {
+            "ملف وسائط غير مسجَّل في الـmanifest": (fault_unregistered_file, letter, "غير مسجَّل في الـmanifest"),
+            "بصمة ملف وسائط لا تطابق القرص": (fault_bad_sha, letter, "بصمة sha256 لا تطابق الملف"),
+            "كلمة في بطاقة بتشكيل مخالف للبنك": (fault_card_word_diacritics, letter, "لا تطابق البنك حرفيًا بالتشكيل"),
+            "كلمة في الـmanifest بتشكيل مخالف للبنك": (fault_manifest_word_diacritics, letter, "لا تطابق البنك حرفيًا بالتشكيل"),
+            "ملف صوت بمصدر غير بشري": (fault_non_human_audio, letter, "مصدره ليس تسجيلًا بشريًا"),
+            "ملف صوت بلا اسم المسجِّل": (fault_missing_recorder, letter, "بلا اسم المسجِّل"),
+            "فيديو حرف فيه قناة صوت غير مصرَّح بها": (fault_video_undeclared_audio, letter, "قناة صوت غير مصرَّح بها"),
+            "فيديو حرف بقناة صوت غير مسجَّلة في الـmanifest": (fault_video_unregistered_audio_source, letter, "ليست تسجيلًا بشريًا مسجَّلًا في الـmanifest"),
+        }
+        for name, (fn, target, needle) in media_cases.items():
+            caught = mutated(fn, target, needle, app_override=tmp_app)
+            ok &= caught
+            print(("  ✓ " if caught else "  ✗ لم يُمسَك: ") + name)
+
     return ok
 
 
@@ -347,16 +543,19 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--content", default=str(paths.CONTENT))
     ap.add_argument("--app", default=str(paths.APP))
+    ap.add_argument("--manifest", default=None)
+    ap.add_argument("--require-files", action="store_true")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args()
     if a.selftest:
         sys.exit(0 if selftest(a.content, a.app) else 2)
-    c = Checker(a.content, a.app)
+    c = Checker(a.content, a.app, manifest_path=a.manifest, require_files=a.require_files)
     errors = c.run()
     for e in errors[:60]:
         print("✗", e)
     n1 = sum(1 for w in c.weeks.values() if w["level"] == 1)
-    print(f"check_kg_home: weeks={len(c.weeks)} (L1 {n1}, L2 {len(c.weeks) - n1}) errors={len(errors)}")
+    n_assets = len(c.manifest.get("assets", [])) if isinstance(c.manifest, dict) else 0
+    print(f"check_kg_home: weeks={len(c.weeks)} (L1 {n1}, L2 {len(c.weeks) - n1}) media_assets={n_assets} errors={len(errors)}")
     if errors:
         sys.exit(1)
     # على محتوى سليم يُختبر المدقّق نفسه: فحص لا يمسك التخريب فحص لاغٍ (exit 2).

@@ -37,12 +37,15 @@ from typing import Any, Optional
 
 from app.db.init_db import get_conn
 from app.services import content_lang
+from app.services import kg_media
 from app.services import programs_common as pc
 
 logger = logging.getLogger(__name__)
 
 PROGRAM = "kg_home"
 WEEKS_DIR = pc.PROGRAMS_DIR.parent / PROGRAM
+MEDIA_ROOT = kg_media.REPO_ROOT
+MEDIA_MANIFEST = MEDIA_ROOT / kg_media.MANIFEST_REL
 WEEK_ID = re.compile(r"^kg[12]-w(0[1-9]|[12][0-9]|3[0-6])$")
 STATUSES = ("mastered", "trying", "not_yet")
 LEVELS = (1, 2)
@@ -264,7 +267,11 @@ def leave(device_id: str, child_id: int) -> dict:
 
 
 def week_view(device_id: str, child_id: int, week_id: str, lang: Optional[str]) -> dict:
-    doc = week_doc(week_id, lang)
+    doc = kg_media.enrich_week(
+        week_doc(week_id, lang),
+        root=MEDIA_ROOT,
+        manifest_path=MEDIA_MANIFEST,
+    )
     conn = get_conn()
     try:
         ensure_tables(conn)
