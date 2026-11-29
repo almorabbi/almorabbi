@@ -445,11 +445,15 @@ def selftest(content: str, app: str) -> bool:
             "schema": kg_media.MANIFEST_SCHEMA,
             "assets": [
                 {"kind": "letter_sound", "key": snd, "file": "docs/kg_home/audio/letters/l1_sound.m4a",
-                 "sha256": h(f_sound), "source": "human_recording", "recorder": "reciter-01"},
+                 "sha256": h(f_sound), "source": "human", "recorder": "reciter-01"},
                 {"kind": "letter_name", "key": let, "file": "docs/kg_home/audio/letters/l1_name.m4a",
-                 "sha256": h(f_name), "source": "تسجيل بشري", "recorder": "reciter-01"},
+                 "sha256": h(f_name), "source": "tts", "model": "gemini-3.8-flash-tts",
+                 "voice": "Algieba", "ear_approved": True,
+                 "approval_card_id": "kg_tts_001", "approved_on": "2026-11-29"},
                 {"kind": "word_audio", "key": word0, "file": "docs/kg_home/audio/words/w0.m4a",
-                 "sha256": h(f_waud), "source": "human_recording", "recorder": "reciter-02"},
+                 "sha256": h(f_waud), "source": "tts", "model": "gemini-3.8-flash-tts",
+                 "voice": "Algieba", "ear_approved": True,
+                 "approval_card_id": "kg_tts_002", "approved_on": "2026-11-29"},
                 {"kind": "word_image", "key": word0, "file": "docs/kg_home/words/w0.webp",
                  "sha256": h(f_wimg), "source": "paper_cut_illustration"},
                 {"kind": "letter_video_poster", "key": let, "file": "docs/kg_home/videos/l1_poster.webp",
@@ -459,7 +463,10 @@ def selftest(content: str, app: str) -> bool:
                  "duration_s": 70, "source": "kg_home_video", "audio_sources": []},
                 {"kind": "letter_video", "key": let2, "file": "docs/kg_home/videos/l2_with_audio.mp4",
                  "sha256": h(f_vid_audio), "duration_s": 75, "source": "kg_home_video",
-                 "audio_sources": ["docs/kg_home/audio/letters/l1_sound.m4a"]},
+                 "audio_sources": [
+                     "docs/kg_home/audio/letters/l1_sound.m4a",
+                     "docs/kg_home/audio/letters/l1_name.m4a",
+                 ]},
             ],
         }
 
@@ -480,7 +487,7 @@ def selftest(content: str, app: str) -> bool:
             ok = False
             print("  ✗ شاهد الوسائط السليم فشل:", pos_errs[:3])
         else:
-            print("  ✓ شاهد وسائط سليم (صوت بشري + بطاقة + فيديو صامت وفيديو بصوت بشري)")
+            print("  ✓ شاهد وسائط سليم (صوت بشري + TTS معتمد + بطاقة + فيديو صامت وفيديو بمقاطع معتمدة)")
 
         def setup_valid(w, c):
             c.manifest = copy.deepcopy(valid_manifest)
@@ -504,17 +511,45 @@ def selftest(content: str, app: str) -> bool:
             setup_valid(w, c)
             c.manifest["assets"][3]["key"] = arabic.strip_marks(word0)
 
-        def fault_non_human_audio(w, c):
+        def fault_unknown_audio_source(w, c):
             setup_valid(w, c)
-            c.manifest["assets"][0]["source"] = "tts"
+            c.manifest["assets"][0]["source"] = "ai_clone"
 
         def fault_missing_recorder(w, c):
             setup_valid(w, c)
-            c.manifest["assets"][2]["recorder"] = ""
+            c.manifest["assets"][0]["recorder"] = ""
 
         def fault_personal_name_recorder(w, c):
             setup_valid(w, c)
-            c.manifest["assets"][2]["recorder"] = "أحمد"
+            c.manifest["assets"][0]["recorder"] = "أحمد"
+
+        def fault_tts_ear_approved_false(w, c):
+            setup_valid(w, c)
+            c.manifest["assets"][1]["ear_approved"] = False
+
+        def fault_tts_ear_approved_missing(w, c):
+            setup_valid(w, c)
+            c.manifest["assets"][1].pop("ear_approved", None)
+
+        def fault_tts_ear_approved_string(w, c):
+            setup_valid(w, c)
+            c.manifest["assets"][1]["ear_approved"] = "true"
+
+        def fault_tts_missing_model(w, c):
+            setup_valid(w, c)
+            c.manifest["assets"][1]["model"] = ""
+
+        def fault_tts_missing_voice(w, c):
+            setup_valid(w, c)
+            c.manifest["assets"][1]["voice"] = ""
+
+        def fault_tts_missing_card_id(w, c):
+            setup_valid(w, c)
+            c.manifest["assets"][2]["approval_card_id"] = ""
+
+        def fault_tts_bad_approved_on(w, c):
+            setup_valid(w, c)
+            c.manifest["assets"][2]["approved_on"] = "2026-13-45"
 
         def fault_video_undeclared_audio(w, c):
             setup_valid(w, c)
@@ -525,16 +560,28 @@ def selftest(content: str, app: str) -> bool:
             setup_valid(w, c)
             c.manifest["assets"][6]["audio_sources"] = ["docs/kg_home/audio/letters/unregistered_tts.m4a"]
 
+        def fault_video_unapproved_tts_audio_source(w, c):
+            setup_valid(w, c)
+            c.manifest["assets"][1]["ear_approved"] = False
+
         media_cases = {
             "ملف وسائط غير مسجَّل في الـmanifest": (fault_unregistered_file, letter, "غير مسجَّل في الـmanifest"),
             "بصمة ملف وسائط لا تطابق القرص": (fault_bad_sha, letter, "بصمة sha256 لا تطابق الملف"),
             "كلمة في بطاقة بتشكيل مخالف للبنك": (fault_card_word_diacritics, letter, "لا تطابق البنك حرفيًا بالتشكيل"),
             "كلمة في الـmanifest بتشكيل مخالف للبنك": (fault_manifest_word_diacritics, letter, "لا تطابق البنك حرفيًا بالتشكيل"),
-            "ملف صوت بمصدر غير بشري": (fault_non_human_audio, letter, "مصدره ليس تسجيلًا بشريًا"),
-            "ملف صوت بلا كود المسجِّل": (fault_missing_recorder, letter, "كود مسجِّل محايد"),
-            "ملف صوت باسم شخص بدل كود محايد": (fault_personal_name_recorder, letter, "كود مسجِّل محايد"),
+            "ملف صوت بمصدر غير مسموح به": (fault_unknown_audio_source, letter, "مصدر الصوت غير مسموح به"),
+            "ملف صوت بشري بلا كود المسجِّل": (fault_missing_recorder, letter, "كود مسجِّل محايد"),
+            "ملف صوت بشري باسم شخص بدل كود محايد": (fault_personal_name_recorder, letter, "كود مسجِّل محايد"),
+            "ملف صوت TTS بلا موافقة أذن (false)": (fault_tts_ear_approved_false, letter, "موافقة أذن صريحة"),
+            "ملف صوت TTS بلا حقل ear_approved": (fault_tts_ear_approved_missing, letter, "موافقة أذن صريحة"),
+            "ملف صوت TTS بقيمة نصية بدل boolean في ear_approved": (fault_tts_ear_approved_string, letter, "موافقة أذن صريحة"),
+            "ملف صوت TTS بلا اسم الموديل": (fault_tts_missing_model, letter, "اسم موديل صالح"),
+            "ملف صوت TTS بلا اسم الصوت": (fault_tts_missing_voice, letter, "اسم صوت صالح"),
+            "ملف صوت TTS بلا رقم بطاقة الموافقة": (fault_tts_missing_card_id, letter, "رقم بطاقة موافقة صالح"),
+            "ملف صوت TTS بتاريخ موافقة غير صالح": (fault_tts_bad_approved_on, letter, "تاريخ موافقة صالح"),
             "فيديو حرف فيه قناة صوت غير مصرَّح بها": (fault_video_undeclared_audio, letter, "قناة صوت غير مصرَّح بها"),
-            "فيديو حرف بقناة صوت غير مسجَّلة في الـmanifest": (fault_video_unregistered_audio_source, letter, "ليست تسجيلًا بشريًا مسجَّلًا في الـmanifest"),
+            "فيديو حرف بقناة صوت غير مسجَّلة في الـmanifest": (fault_video_unregistered_audio_source, letter, "ليست مقطعًا صوتيًا معتمدًا"),
+            "فيديو حرف بقناة صوت TTS غير معتمد": (fault_video_unapproved_tts_audio_source, letter, "ليست مقطعًا صوتيًا معتمدًا"),
         }
         for name, (fn, target, needle) in media_cases.items():
             caught = mutated(fn, target, needle, app_override=tmp_app)

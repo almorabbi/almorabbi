@@ -302,13 +302,15 @@ def test_available_media_is_attached_and_served_from_docs_mount(tmp_path, monkey
 
     mpath = _write_manifest(tmp_path, [
         {"kind": "letter_sound", "key": "بَ", "file": "docs/kg_home/audio/letters/ba_sound.m4a",
-         "sha256": _sha256(f_sound), "source": "human_recording", "recorder": "reciter-01"},
+         "sha256": _sha256(f_sound), "source": "human", "recorder": "reciter-01"},
         {"kind": "letter_name", "key": "ب", "file": "docs/kg_home/audio/letters/ba_name.m4a",
-         "sha256": _sha256(f_name), "source": "تسجيل بشري", "recorder": "reciter-01"},
+         "sha256": _sha256(f_name), "source": "tts", "model": "gemini-3.8-flash-tts",
+         "voice": "Algieba", "ear_approved": True,
+         "approval_card_id": "kg_tts_001", "approved_on": "2026-11-29"},
         {"kind": "word_image", "key": "بَابْ", "file": "docs/kg_home/words/bab.webp",
          "sha256": _sha256(f_bab_img), "source": "paper_cut_illustration"},
         {"kind": "word_audio", "key": "بَابْ", "file": "docs/kg_home/audio/words/bab.m4a",
-         "sha256": _sha256(f_bab_aud), "source": "human_recording", "recorder": "reciter-02"},
+         "sha256": _sha256(f_bab_aud), "source": "human", "recorder": "reciter-02"},
         {"kind": "word_image", "key": "بَيْتْ", "file": "docs/kg_home/words/bayt.webp",
          "sha256": _sha256(f_bayt_img), "source": "paper_cut_illustration"},
         {"kind": "letter_video_poster", "key": "ب", "file": "docs/kg_home/videos/ba_poster.webp",
@@ -372,9 +374,11 @@ def test_runtime_drops_missing_tampered_nonhuman_and_unauthorized_video_media(c,
 
     mpath = _write_manifest(tmp_path, [
         {"kind": "letter_sound", "key": "بَ", "file": "docs/kg_home/audio/letters/ba_tts.m4a",
-         "sha256": _sha256(f_tts), "source": "tts", "recorder": "reciter-01"},
+         "sha256": _sha256(f_tts), "source": "tts", "model": "gemini-3.8-flash-tts",
+         "voice": "Algieba", "ear_approved": False,
+         "approval_card_id": "kg_tts_010", "approved_on": "2026-11-29"},  # ear_approved=False refused
         {"kind": "letter_name", "key": "ب", "file": "docs/kg_home/audio/letters/ba_norec.m4a",
-         "sha256": _sha256(f_norec), "source": "human_recording", "recorder": "أحمد"},  # personal name forbidden
+         "sha256": _sha256(f_norec), "source": "human", "recorder": "أحمد"},  # personal name forbidden
         {"kind": "word_image", "key": "بَابْ", "file": "docs/kg_home/words/bab.webp",
          "sha256": "0" * 64, "source": "paper_cut_illustration"},  # wrong hash
         {"kind": "word_image", "key": "بَيْتْ", "file": "docs/kg_home/words/ghost.webp",
@@ -405,9 +409,11 @@ def test_human_audio_backed_video_and_l2_word_audio_serve_cleanly(c, tmp_path, m
 
     mpath = _write_manifest(tmp_path, [
         {"kind": "letter_sound", "key": "بَ", "file": "docs/kg_home/audio/letters/ba_sound.m4a",
-         "sha256": _sha256(f_sound), "source": "human_recording", "recorder": "reciter-01"},
+         "sha256": _sha256(f_sound), "source": "human", "recorder": "reciter-01"},
         {"kind": "word_audio", "key": "كَتَبَ", "file": "docs/kg_home/audio/words/kataba.m4a",
-         "sha256": _sha256(f_l2word), "source": "human_recording", "recorder": "reciter-02"},
+         "sha256": _sha256(f_l2word), "source": "tts", "model": "gemini-3.8-flash-tts",
+         "voice": "Algieba", "ear_approved": True,
+         "approval_card_id": "kg_tts_l2_01", "approved_on": "2026-11-29"},
         {"kind": "letter_video", "key": "ب", "file": "docs/kg_home/videos/ba_human_audio.mp4",
          "sha256": _sha256(f_vid), "duration_s": 80, "source": "kg_home_video",
          "audio_sources": ["docs/kg_home/audio/letters/ba_sound.m4a"]},
@@ -438,7 +444,7 @@ def test_fail_closed_site1_usable_file_refuses_when_absent_on_disk(tmp_path):
     """Site 1 (_usable_file): even if media_exists_fn says True, a missing disk file is refused."""
     mpath = _write_manifest(tmp_path, [
         {"kind": "letter_sound", "key": "بَ", "file": "docs/kg_home/audio/letters/missing.m4a",
-         "sha256": "a" * 64, "source": "human_recording", "recorder": "reciter-01"},
+         "sha256": "a" * 64, "source": "human", "recorder": "reciter-01"},
         {"kind": "word_image", "key": "بَابْ", "file": "docs/kg_home/words/missing.webp",
          "sha256": "b" * 64, "source": "paper_cut_illustration"},
     ])
@@ -478,7 +484,7 @@ def test_fail_closed_site3_video_audio_src_refuses_when_audio_file_absent(tmp_pa
 
     mpath = _write_manifest(tmp_path, [
         {"kind": "letter_sound", "key": "بَ", "file": "docs/kg_home/audio/letters/absent_src.m4a",
-         "sha256": "d" * 64, "source": "human_recording", "recorder": "reciter-01"},
+         "sha256": "d" * 64, "source": "human", "recorder": "reciter-01"},
         {"kind": "letter_video", "key": "ب", "file": "docs/kg_home/videos/ba_vid.mp4",
          "sha256": _sha256(f_vid), "duration_s": 75, "source": "kg_home_video",
          "audio_sources": ["docs/kg_home/audio/letters/absent_src.m4a"]},
@@ -532,14 +538,79 @@ def test_video_audio_streams_fallback_without_ffprobe(tmp_path, monkeypatch):
     ar2 = kg_media.enrich_week(kg.week_doc(WEEK), root=tmp_path, manifest_path=m2)["focus"]["arabic"]
     assert "letter_video" not in ar2
 
-    # 3) Audio-bearing MP4 backed by registered human audio passes under fallback.
+    # 3) Audio-bearing MP4 backed by registered approved audio passes under fallback.
     m3 = tmp_path / "m3.json"
     m3.write_text(json.dumps({"schema": kg_media.MANIFEST_SCHEMA, "assets": [
         {"kind": "letter_sound", "key": "بَ", "file": "docs/kg_home/audio/letters/ba_sound.m4a",
-         "sha256": _sha256(f_sound), "source": "human_recording", "recorder": "reciter-01"},
+         "sha256": _sha256(f_sound), "source": "human", "recorder": "reciter-01"},
         {"kind": "letter_video", "key": "ب", "file": "docs/kg_home/videos/with_audio.mp4",
          "sha256": _sha256(p_audio), "duration_s": 75, "source": "kg_home_video",
          "audio_sources": ["docs/kg_home/audio/letters/ba_sound.m4a"]},
     ]}), encoding="utf-8")
     ar3 = kg_media.enrich_week(kg.week_doc(WEEK), root=tmp_path, manifest_path=m3)["focus"]["arabic"]
     assert ar3["letter_video"] == {"file": "docs/kg_home/videos/with_audio.mp4", "duration_s": 75}
+
+
+def test_tts_audio_requires_every_ear_approval_field_and_blocks_video_too(tmp_path):
+    """Rule 3 & Rule 4: any missing/invalid TTS field refuses both the clip and any video citing it."""
+    for sub in ("audio/letters", "videos"):
+        (tmp_path / "docs/kg_home" / sub).mkdir(parents=True, exist_ok=True)
+    f_aud = tmp_path / "docs/kg_home/audio/letters/ba_tts.m4a"
+    f_vid = tmp_path / "docs/kg_home/videos/ba_tts_vid.mp4"
+    f_aud.write_bytes(b"\x00" * 48)
+    _make_mp4(f_vid, with_silent_audio=True)
+
+    base_tts = {
+        "kind": "letter_sound",
+        "key": "بَ",
+        "file": "docs/kg_home/audio/letters/ba_tts.m4a",
+        "sha256": _sha256(f_aud),
+        "source": "tts",
+        "model": "gemini-3.8-flash-tts",
+        "voice": "Algieba",
+        "ear_approved": True,
+        "approval_card_id": "kg_tts_101",
+        "approved_on": "2026-11-29",
+    }
+    vid_entry = {
+        "kind": "letter_video",
+        "key": "ب",
+        "file": "docs/kg_home/videos/ba_tts_vid.mp4",
+        "sha256": _sha256(f_vid),
+        "duration_s": 72,
+        "source": "kg_home_video",
+        "audio_sources": ["docs/kg_home/audio/letters/ba_tts.m4a"],
+    }
+
+    # Control: valid ear-approved TTS serves both audio and the video referencing it.
+    m_ok = _write_manifest(tmp_path, [base_tts, vid_entry])
+    ar_ok = kg_media.enrich_week(kg.week_doc(WEEK), root=tmp_path, manifest_path=m_ok)["focus"]["arabic"]
+    assert ar_ok["letter_sound_audio"] == base_tts["file"]
+    assert ar_ok["letter_video"] == {"file": vid_entry["file"], "duration_s": 72}
+
+    # Every broken TTS variant MUST be refused for BOTH audio and video.
+    bad_mutations = [
+        {"ear_approved": False},
+        {"ear_approved": None},
+        {"ear_approved": "true"},
+        {"ear_approved": 1},
+        {"model": ""},
+        {"voice": ""},
+        {"approval_card_id": ""},
+        {"approved_on": ""},
+        {"approved_on": "2026-13-45"},
+        {"source": "human_recording"},  # legacy unnormalized source rejected
+    ]
+    for i, patch in enumerate(bad_mutations):
+        bad_ent = dict(base_tts)
+        for k, v in patch.items():
+            if v is None:
+                bad_ent.pop(k, None)
+            else:
+                bad_ent[k] = v
+        m_bad = tmp_path / f"bad_{i}.json"
+        m_bad.write_text(json.dumps({"schema": kg_media.MANIFEST_SCHEMA, "assets": [bad_ent, vid_entry]}), encoding="utf-8")
+        ar_bad = kg_media.enrich_week(kg.week_doc(WEEK), root=tmp_path, manifest_path=m_bad)["focus"]["arabic"]
+        assert "letter_sound_audio" not in ar_bad, f"leaked audio for {patch}"
+        assert "letter_video" not in ar_bad, f"leaked video citing unapproved audio for {patch}"
+

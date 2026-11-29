@@ -1,4 +1,4 @@
-"""«روضة البيت» — optional human-recorded audio, word cards, and letter video.
+"""«روضة البيت» — optional audio, word cards, and letter video.
 
 Reuses the exact same serving mechanism as lesson media (`lesson-assets` +
 `/docs` StaticFiles mount in `backend/app/main.py` + `curriculum_loader.media_exists`):
@@ -10,14 +10,17 @@ Reuses the exact same serving mechanism as lesson media (`lesson-assets` +
   `/app/docs`).
 - Missing, unverified, or disk-absent assets are **omitted completely** from
   every API payload: zero dead URLs, zero `null` placeholders.
-- Audio provenance is fail-closed: every audio file must declare a human
-  recording source (`human_recording` / `تسجيل بشري`) and a neutral recorder
-  code (`reciter-01`, never a real person's name — this manifest lives in a
-  public repo). No AI/TTS audio is ever accepted or served.
-- Letter video audio provenance is fail-closed: a video must either have 0
-  audio streams (`audio_sources: []`, verified on disk with `ffprobe` or MP4
-  box inspection) or declare `audio_sources` exclusively referencing registered
-  human-recorded audio entries in the same manifest.
+- Audio provenance is fail-closed (Rule 3): every letter/word audio file must
+  declare `source` as either `"human"` (with a neutral recorder code such as
+  `reciter-01`, never a personal name) or `"tts"` (with `model`, `voice`,
+  `"ear_approved": true`, `approval_card_id`, and `approved_on` YYYY-MM-DD).
+  Any TTS clip without explicit ear approval is refused in both the service
+  and the guard. Qur'an recitation NEVER uses TTS — Qur'an segments hold
+  references only and play real human reciters via the existing reader.
+- Letter video audio provenance is fail-closed (Rule 4): a video must either
+  have 0 audio streams (`audio_sources: []`, verified on disk with `ffprobe`
+  or MP4 box inspection) or declare `audio_sources` exclusively referencing
+  approved audio entries registered in the same manifest.
 
 This module has zero FastAPI/SQLite dependencies so `ops/tools/kg_home/` can
 load it directly via `paths.load_media()` (the same pattern as `kg_sheets.py`).
@@ -25,6 +28,7 @@ load it directly via `paths.load_media()` (the same pattern as `kg_sheets.py`).
 from __future__ import annotations
 
 import copy
+import datetime
 import hashlib
 import json
 import logging
@@ -48,7 +52,9 @@ IMAGE_KINDS = frozenset({"word_image", "letter_video_poster"})
 VIDEO_KINDS = frozenset({"letter_video"})
 VALID_KINDS = AUDIO_KINDS | IMAGE_KINDS | VIDEO_KINDS
 
-HUMAN_AUDIO_SOURCES = frozenset({"human_recording", "تسجيل بشري"})
+HUMAN_AUDIO_SOURCES = frozenset({"human"})
+TTS_AUDIO_SOURCES = frozenset({"tts"})
+VALID_AUDIO_SOURCES = HUMAN_AUDIO_SOURCES | TTS_AUDIO_SOURCES
 
 AUDIO_EXTS = frozenset({".m4a", ".mp3", ".wav", ".ogg", ".opus", ".aac", ".flac"})
 IMAGE_EXTS = frozenset({".webp", ".png", ".jpg", ".jpeg"})
@@ -66,6 +72,10 @@ KIND_EXTS: dict[str, frozenset[str]] = {
 # Neutral recorder code only (e.g. "reciter-01"): the manifest lives in a public
 # repo, so real personal names are strictly forbidden.
 RECORDER_CODE_RE = re.compile(r"^reciter-[0-9]{2,3}$")
+TTS_MODEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{1,80}$")
+TTS_VOICE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{1,64}$")
+APPROVAL_CARD_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{1,80}$")
+ISO_DATE_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 ARABIC_VOWELS = frozenset({"َ", "ُ", "ِ", "ْ"})
@@ -90,6 +100,52 @@ def is_safe_media_path(rel: Any) -> bool:
 def is_valid_human_recorder(recorder: Any) -> bool:
     """True only for a neutral recorder code (`reciter-01`, never a real name)."""
     return isinstance(recorder, str) and bool(RECORDER_CODE_RE.match(recorder))
+
+
+def is_valid_tts_model(model: Any) -> bool:
+    return isinstance(model, str) and bool(TTS_MODEL_RE.match(model))
+
+
+def is_valid_tts_voice(voice: Any) -> bool:
+    return isinstance(voice, str) and bool(TTS_VOICE_RE.match(voice))
+
+
+def is_valid_approval_card_id(card_id: Any) -> bool:
+    return isinstance(card_id, str) and bool(APPROVAL_CARD_RE.match(card_id))
+
+
+def is_valid_iso_date(val: Any) -> bool:
+    if not isinstance(val, str) or not ISO_DATE_RE.match(val):
+        return False
+    try:
+        datetime.date.fromisoformat(val)
+    except ValueError:
+        return False
+    return True
+
+
+def audio_provenance_errors(entry: dict, where: str = "audio") -> list[str]:
+    """Fail-closed Rule 3 check shared by runtime service and manifest guard."""
+    errs: list[str] = []
+    src = entry.get("source")
+    if src in HUMAN_AUDIO_SOURCES:
+        rec = entry.get("recorder")
+        if not is_valid_human_recorder(rec):
+            errs.append(f"{where}: ملف صوت بشري بلا كود مسجِّل محايد صالح مثل reciter-01 ({rec!r})")
+    elif src in TTS_AUDIO_SOURCES:
+        if not is_valid_tts_model(entry.get("model")):
+            errs.append(f"{where}: ملف صوت TTS بلا اسم موديل صالح (model={entry.get('model')!r})")
+        if not is_valid_tts_voice(entry.get("voice")):
+            errs.append(f"{where}: ملف صوت TTS بلا اسم صوت صالح (voice={entry.get('voice')!r})")
+        if entry.get("ear_approved") is not True:
+            errs.append(f"{where}: ملف صوت TTS بلا موافقة أذن صريحة (ear_approved: true)")
+        if not is_valid_approval_card_id(entry.get("approval_card_id")):
+            errs.append(f"{where}: ملف صوت TTS بلا رقم بطاقة موافقة صالح (approval_card_id={entry.get('approval_card_id')!r})")
+        if not is_valid_iso_date(entry.get("approved_on")):
+            errs.append(f"{where}: ملف صوت TTS بلا تاريخ موافقة صالح بصيغة YYYY-MM-DD (approved_on={entry.get('approved_on')!r})")
+    else:
+        errs.append(f"{where}: مصدر الصوت غير مسموح به ({src!r} — المسموح: human أو tts فقط)")
+    return errs
 
 
 def is_valid_duration(val: Any) -> bool:
@@ -228,9 +284,7 @@ def load_manifest(manifest_path: Optional[Path] = None) -> dict:
 def _audio_entry_valid(entry: dict) -> bool:
     if entry.get("kind") not in AUDIO_KINDS:
         return False
-    if entry.get("source") not in HUMAN_AUDIO_SOURCES:
-        return False
-    if not is_valid_human_recorder(entry.get("recorder")):
+    if audio_provenance_errors(entry):
         return False
     rel = entry.get("file")
     if not is_safe_media_path(rel) or Path(rel).suffix.lower() not in AUDIO_EXTS:
@@ -457,7 +511,7 @@ def validate_manifest(
     seen_files: set[str] = set()
     seen_kind_key: set[tuple[str, str]] = set()
     by_file: dict[str, dict] = {}
-    valid_human_audio_files: set[str] = set()
+    valid_approved_audio_files: set[str] = set()
 
     # Pass 1: per-entry structural, hash, word-bank, and audio provenance checks.
     for idx, entry in enumerate(assets):
@@ -529,19 +583,15 @@ def validate_manifest(
             if key not in letter_set:
                 errors.append(f"{where}: حرف غير معرَّف في التتابع «{key}»")
 
-        # Rule 3: every audio file must be a human recording with a neutral recorder code.
+        # Rule 3: every audio file must be either "human" (with neutral recorder
+        # code) or "tts" (with model, voice, ear_approved: true, approval_card_id,
+        # and approved_on). Unapproved TTS is always refused fail-closed.
         is_audio = kind in AUDIO_KINDS or (is_safe_media_path(rel) and Path(rel).suffix.lower() in AUDIO_EXTS)
         if is_audio:
-            rec = entry.get("recorder")
-            entry_ok = True
-            if src not in HUMAN_AUDIO_SOURCES:
-                errors.append(f"{where}: ملف صوت مصدره ليس تسجيلًا بشريًا ({src!r})")
-                entry_ok = False
-            if not is_valid_human_recorder(rec):
-                errors.append(f"{where}: ملف صوت بلا كود مسجِّل محايد صالح مثل reciter-01 ({rec!r})")
-                entry_ok = False
-            if entry_ok and hash_ok and kind in AUDIO_KINDS and is_safe_media_path(rel):
-                valid_human_audio_files.add(rel)
+            prov_errs = audio_provenance_errors(entry, where=where)
+            errors.extend(prov_errs)
+            if not prov_errs and hash_ok and kind in AUDIO_KINDS and is_safe_media_path(rel):
+                valid_approved_audio_files.add(rel)
 
     # Pass 2: Rule 4 — letter video audio channel & poster references.
     for idx, entry in enumerate(assets):
@@ -563,13 +613,13 @@ def validate_manifest(
 
         audio_srcs = entry.get("audio_sources")
         if not isinstance(audio_srcs, list) or not all(isinstance(x, str) and x for x in audio_srcs):
-            errors.append(f"{where}: فيديو الحرف يجب أن يصرّح بحقل audio_sources (قائمة فارغة للصامت أو ملفات تسجيل بشري)")
+            errors.append(f"{where}: فيديو الحرف يجب أن يصرّح بحقل audio_sources (قائمة فارغة للصامت أو مقاطع صوتية معتمدة)")
             continue
 
         for src_file in audio_srcs:
-            if src_file not in valid_human_audio_files:
+            if src_file not in valid_approved_audio_files:
                 errors.append(
-                    f"{where}: قناة صوت فيديو الحرف ({src_file}) ليست تسجيلًا بشريًا مسجَّلًا في الـmanifest"
+                    f"{where}: قناة صوت فيديو الحرف ({src_file}) ليست مقطعًا صوتيًا معتمدًا ومسجَّلًا في الـmanifest"
                 )
 
         if is_safe_media_path(rel):
@@ -620,10 +670,7 @@ def validate_week_media(
                 if file_sha256(disk_path) != ent["sha256"]:
                     errors.append(f"{where}: بصمة sha256 لا تطابق الملف على القرص ({rel})")
         if expected_kind in AUDIO_KINDS:
-            if ent.get("source") not in HUMAN_AUDIO_SOURCES:
-                errors.append(f"{where}: ملف صوت مصدره ليس تسجيلًا بشريًا ({rel})")
-            if not is_valid_human_recorder(ent.get("recorder")):
-                errors.append(f"{where}: ملف صوت بلا كود مسجِّل محايد صالح مثل reciter-01 ({rel})")
+            errors.extend(audio_provenance_errors(ent, where=where))
         return ent
 
     # Never allow letter_video on days 2..5 segments.
