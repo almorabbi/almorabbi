@@ -263,3 +263,79 @@ def test_inline_keyboard_callback_binds_to_clip_message_and_markup():
     assert state["clips"]["l_ba_fatha"]["approval_card_id"] == "cb:q2"
     assert state["clips"]["l_ba_fatha"]["approved_on"] == "2026-11-29"
     assert state["clips"]["l_ba_fatha"]["evidence_type"] == "callback"
+
+
+def test_send_review_batch_persists_per_clip_retries_429_and_skips_duplicates(tmp_path, monkeypatch):
+    """Telegram batch delivery saves sent_map per clip, retries HTTP 429, and never double-sends."""
+    import io
+    import urllib.error
+
+    f1 = tmp_path / "c1.m4a"
+    f2 = tmp_path / "c2.m4a"
+    f1.write_bytes(b"\x00" * 32)
+    f2.write_bytes(b"\x01" * 32)
+    sent_map = tmp_path / "telegram_sent.json"
+    state = {
+        "schema": "kg_home.audio_review_state/1",
+        "model": kit.DEFAULT_TTS_MODEL,
+        "voice": kit.DEFAULT_TTS_VOICE,
+        "clips": {
+            "c1": {
+                "clip_id": "c1", "kind": "letter_sound", "key": "بَ",
+                "status": "pending_ear_review", "attempt": 1,
+                "local_file": str(f1), "sha256": "a" * 64,
+            },
+            "c2": {
+                "clip_id": "c2", "kind": "letter_sound", "key": "بُ",
+                "status": "pending_ear_review", "attempt": 1,
+                "local_file": str(f2), "sha256": "b" * 64,
+            },
+        },
+        "text_only_list": [],
+    }
+
+    calls = {"n": 0}
+    sleeps: list[float] = []
+    monkeypatch.setattr(kit.time, "sleep", lambda s: sleeps.append(s))
+
+    class _FakeResp:
+        def __init__(self, payload: dict):
+            self._payload = payload
+        def read(self) -> bytes:
+            return json.dumps(self._payload).encode("utf-8")
+        def __enter__(self):
+            return self
+        def __exit__(self, *_a):
+            return False
+
+    def _fake_urlopen(req, timeout=60):  # noqa: ARG001
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return _FakeResp({"ok": True, "result": {"message_id": 501}})
+        if calls["n"] == 2:
+            # First try on c2 hits Telegram 429 with retry_after=2; c1 MUST already be saved on disk!
+            saved = json.loads(sent_map.read_text(encoding="utf-8"))
+            assert [c["clip_id"] for c in saved["clips"]] == ["c1"]
+            raise urllib.error.HTTPError(
+                req.full_url, 429, "Too Many Requests", {},
+                io.BytesIO(json.dumps({"ok": False, "parameters": {"retry_after": 2}}).encode("utf-8")),
+            )
+        return _FakeResp({"ok": True, "result": {"message_id": 502}})
+
+    monkeypatch.setattr(kit.urllib.request, "urlopen", _fake_urlopen)
+
+    r1 = kit.send_review_batch_telegram(
+        state, sent_map_path=sent_map, bot_token="tok", chat_id="chat-1", sleep_s=0.0,
+    )
+    assert r1["sent_count"] == 2 and r1["skipped_already_sent"] == 0
+    assert 3 in sleeps  # retry_after=2 -> sleep(3)
+    saved = json.loads(sent_map.read_text(encoding="utf-8"))
+    assert [(c["clip_id"], c["message_id"]) for c in saved["clips"]] == [("c1", 501), ("c2", 502)]
+
+    # Re-running with the same clips skips both without making any Telegram API call.
+    r2 = kit.send_review_batch_telegram(
+        state, sent_map_path=sent_map, bot_token="tok", chat_id="chat-1", sleep_s=0.0,
+    )
+    assert r2["sent_count"] == 0 and r2["skipped_already_sent"] == 2
+    assert calls["n"] == 3
+

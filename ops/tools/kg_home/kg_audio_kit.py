@@ -893,13 +893,24 @@ def send_review_batch_telegram(
         clips_list = []
 
     want = set(clip_ids) if clip_ids else None
+    already_sent = {
+        (c.get("clip_id"), c.get("m4a_sha256"))
+        for c in clips_list
+        if isinstance(c, dict) and c.get("clip_id")
+    }
     sent_now: list[dict[str, Any]] = []
+    skipped_already_sent = 0
+    sent_map_path.parent.mkdir(parents=True, exist_ok=True)
     boundary = f"----KgAudioBoundary{int(time.time() * 1000)}"
 
     for cid, rec in sorted(state.get("clips", {}).items()):
         if want is not None and cid not in want:
             continue
         if rec.get("status") != "pending_ear_review":
+            continue
+        sha = rec.get("sha256")
+        if (cid, sha) in already_sent:
+            skipped_already_sent += 1
             continue
         src = Path(rec.get("local_file") or "")
         if not src.is_file():
@@ -926,14 +937,35 @@ def send_review_batch_telegram(
             + b"\r\n"
         )
         body_parts.append(f"--{boundary}--\r\n".encode("utf-8"))
-        req = urllib.request.Request(
-            f"https://api.telegram.org/bot{bot_token}/sendAudio",
-            data=b"".join(body_parts),
-            headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
-        )
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            res = json.load(resp)
-        if not res.get("ok"):
+        payload_bytes = b"".join(body_parts)
+
+        res: dict[str, Any] | None = None
+        for attempt in range(6):
+            req = urllib.request.Request(
+                f"https://api.telegram.org/bot{bot_token}/sendAudio",
+                data=payload_bytes,
+                headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=60) as resp:
+                    res = json.load(resp)
+                break
+            except urllib.error.HTTPError as exc:
+                err_body = exc.read().decode("utf-8", "replace")
+                if exc.code == 429 and attempt < 5:
+                    wait_s = 5
+                    try:
+                        parsed = json.loads(err_body)
+                        wait_s = int((parsed.get("parameters") or {}).get("retry_after", 5)) + 1
+                    except Exception:
+                        pass
+                    time.sleep(wait_s)
+                    continue
+                if exc.code in (500, 502, 503, 504) and attempt < 5:
+                    time.sleep(2 * (attempt + 1))
+                    continue
+                raise RuntimeError(f"فشل إرسال المقطع {cid} عبر تليجرام (HTTP {exc.code}): {err_body[:240]}") from exc
+        if not res or not res.get("ok"):
             raise RuntimeError(f"فشل إرسال المقطع {cid} عبر تليجرام: {res}")
         msg_id = int(res["result"]["message_id"])
         item_entry = {
@@ -943,19 +975,30 @@ def send_review_batch_telegram(
             "spoken_text": rec.get("spoken_text") or rec["key"],
             "attempt": rec.get("attempt", 1),
             "message_id": msg_id,
-            "m4a_sha256": rec.get("sha256"),
+            "m4a_sha256": sha,
             "inline_keyboard": True,
         }
         clips_list.append(item_entry)
+        already_sent.add((cid, sha))
         sent_now.append(item_entry)
+        # Persist after every clip so a mid-batch interruption never loses message_id tracking.
+        sent_doc["clips"] = clips_list
+        sent_doc["count"] = len(clips_list)
+        tmp_sent = sent_map_path.with_suffix(sent_map_path.suffix + ".tmp")
+        tmp_sent.write_text(json.dumps(sent_doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        tmp_sent.replace(sent_map_path)
         if sleep_s > 0:
             time.sleep(sleep_s)
 
-    sent_doc["clips"] = clips_list
-    sent_doc["count"] = len(clips_list)
-    sent_map_path.parent.mkdir(parents=True, exist_ok=True)
-    sent_map_path.write_text(json.dumps(sent_doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    return {"sent_count": len(sent_now), "sent_map": str(sent_map_path)}
+    if not sent_map_path.is_file():
+        sent_doc["clips"] = clips_list
+        sent_doc["count"] = len(clips_list)
+        sent_map_path.write_text(json.dumps(sent_doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return {
+        "sent_count": len(sent_now),
+        "skipped_already_sent": skipped_already_sent,
+        "sent_map": str(sent_map_path),
+    }
 
 
 # ── واجهة سطر الأوامر ────────────────────────────────────────────────────────
