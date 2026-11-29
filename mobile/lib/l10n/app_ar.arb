@@ -2903,5 +2903,14 @@
   "kgHomeWeekWords": "كلمات الأسبوع",
   "kgHomeWeekSentences": "جمل للقراءة",
   "kgHomeWeekText": "نصّ القراءة",
-  "kgHomeWeekTextQuestions": "أسئلة الفهم"
+  "kgHomeWeekTextQuestions": "أسئلة الفهم",
+  "kgHomeListen": "اسمع",
+  "kgHomeStopAudio": "إيقاف",
+  "kgHomeListenLetterSound": "اسمع صوت الحرف",
+  "kgHomeListenLetterName": "اسمع اسم الحرف",
+  "kgHomeListenWord": "اسمع كلمة {word}",
+  "@kgHomeListenWord": {"placeholders": {"word": {"type": "String"}}},
+  "kgHomeAudioError": "تعذّر تشغيل الصوت الآن.",
+  "kgHomeWatchTogether": "شاهدوا معًا",
+  "kgHomeLetterVideoHint": "فيديو قصير للحرف تشاهدونه معًا ثم تغلقون الشاشة."
 }

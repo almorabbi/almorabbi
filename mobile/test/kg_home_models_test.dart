@@ -200,6 +200,51 @@ void main() {
       expect(view.week.words.sentences, isEmpty);
       expect(view.week.words.text, isNull);
       expect(view.week.words.isEmpty, isFalse);
+      // Optional media absent: all null/empty, displayCards falls back to plain words.
+      expect(view.week.words.letterSoundAudio, isNull);
+      expect(view.week.words.letterNameAudio, isNull);
+      expect(view.week.words.wordCards, isEmpty);
+      expect(view.week.words.letterVideo, isNull);
+      expect(view.week.words.displayCards.map((c) => c.word), ['بَابْ', 'بَيْتْ', 'بَطَّة', 'بَقَرَة']);
+      expect(view.week.words.displayCards.every((c) => !c.hasMedia), isTrue);
+    });
+
+    test('optional media fields parse cleanly and drop malformed entries', () {
+      final withMedia = KgWeekView.fromJson(kgWeekWithMediaJson(), weekId: kKgWeekId);
+      final w = withMedia.week.words;
+      expect(w.stage, 'letter');
+      expect(w.letter, 'ب');
+      expect(w.letterName, 'الباء');
+      expect(w.sound, 'بَ');
+      expect(w.letterSoundAudio, 'docs/kg_home/audio/letters/ba_sound.m4a');
+      expect(w.letterNameAudio, 'docs/kg_home/audio/letters/ba_name.m4a');
+      expect(w.wordCards, hasLength(4));
+      expect(w.wordCards[0].word, 'بَابْ');
+      expect(w.wordCards[0].image, 'docs/kg_home/words/bab.webp');
+      expect(w.wordCards[0].audio, 'docs/kg_home/audio/words/bab.m4a');
+      expect(w.wordCards[1].image, 'docs/kg_home/words/bayt.webp');
+      expect(w.wordCards[1].audio, isNull);
+      expect(w.wordCards[2].hasMedia, isFalse);
+      expect(w.letterVideo?.file, 'docs/kg_home/videos/ba_letter.mp4');
+      expect(w.letterVideo?.poster, 'docs/kg_home/videos/ba_poster.webp');
+      expect(w.letterVideo?.durationSeconds, 72);
+
+      // Malformed / empty media fields are dropped leniently.
+      final bad = KgWeekView.fromJson({
+        'week': {
+          'focus': {
+            'arabic': {
+              'letter_sound_audio': '   ',
+              'word_cards': [{'word': ''}, 'junk', {'word': 'بَابْ', 'image': ''}],
+              'letter_video': {'file': '', 'duration_s': -5},
+            },
+          },
+        },
+      });
+      expect(bad.week.words.letterSoundAudio, isNull);
+      expect(bad.week.words.letterVideo, isNull);
+      expect(bad.week.words.wordCards.single.word, 'بَابْ');
+      expect(bad.week.words.wordCards.single.image, isNull);
     });
 
     test('level 2: sentences and a reading text with its questions', () {

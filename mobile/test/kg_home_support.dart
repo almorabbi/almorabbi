@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:almorabbi/api/tg_client.dart';
+import 'package:almorabbi/features/kg_home/providers/kg_home_media_player.dart';
 import 'package:almorabbi/features/kg_home/widgets/kg_home_widgets.dart';
 import 'package:almorabbi/features/onboarding/data/onboarding_storage.dart';
 import 'package:almorabbi/features/onboarding/providers/onboarding_providers.dart';
@@ -331,6 +332,78 @@ Map<String, dynamic> kgWeekJson({
   'worksheets_url': worksheetsUrl,
 };
 
+/// §13.4 — a teaching week with optional human audio, partial word cards
+/// (2 images + 1 word audio + 2 plain-text cards), and a Day-1 letter video.
+Map<String, dynamic> kgWeekWithMediaJson() {
+  final doc = kgWeekJson();
+  final arabic =
+      ((doc['week'] as Map)['focus'] as Map)['arabic'] as Map<String, dynamic>;
+  arabic['letter_sound_audio'] = 'docs/kg_home/audio/letters/ba_sound.m4a';
+  arabic['letter_name_audio'] = 'docs/kg_home/audio/letters/ba_name.m4a';
+  arabic['word_cards'] = [
+    {
+      'word': 'بَابْ',
+      'image': 'docs/kg_home/words/bab.webp',
+      'audio': 'docs/kg_home/audio/words/bab.m4a',
+    },
+    {
+      'word': 'بَيْتْ',
+      'image': 'docs/kg_home/words/bayt.webp',
+    },
+    {'word': 'بَطَّة'},
+    {'word': 'بَقَرَة'},
+  ];
+  arabic['letter_video'] = {
+    'file': 'docs/kg_home/videos/ba_letter.mp4',
+    'poster': 'docs/kg_home/videos/ba_poster.webp',
+    'duration_s': 72,
+  };
+  final day2 = ((doc['week'] as Map)['days'] as List)[1] as Map<String, dynamic>;
+  day2['segments'] = [
+    ...(day2['segments'] as List),
+    {
+      'strand': 'arabic',
+      'minutes': 7,
+      'title': 'صيد صوت الباء',
+      'steps': ['ابحثوا في البيت عن أشياء تبدأ بصوت الباء.'],
+    },
+  ];
+  return doc;
+}
+
+/// Records every human-audio clip played or stopped in widget tests (zero
+/// native audio plugin calls on the test host).
+class FakeKgAudioBackend implements KgAudioBackend {
+  final List<Uri> played = [];
+  int stopCount = 0;
+  Object? playError;
+  void Function()? _onCompleted;
+
+  @override
+  Future<void> play(Uri uri, {required void Function() onCompleted}) async {
+    if (playError != null) throw playError!;
+    played.add(uri);
+    _onCompleted = onCompleted;
+  }
+
+  void completeCurrent() {
+    final cb = _onCompleted;
+    _onCompleted = null;
+    cb?.call();
+  }
+
+  @override
+  Future<void> stop() async {
+    stopCount++;
+    _onCompleted = null;
+  }
+
+  @override
+  Future<void> dispose() async {
+    _onCompleted = null;
+  }
+}
+
 /// A review week (§13.4): no reference to learn, the surahs so far to recite,
 /// a retold story, and nothing to print.
 Map<String, dynamic> kgReviewWeekJson() => {
@@ -631,6 +704,7 @@ Future<ProviderContainer> pumpKg(
   bool activeChild = true,
   RouteLog? routes,
   List<Uri>? opened,
+  FakeKgAudioBackend? audio,
 }) async {
   tester.view.physicalSize = phone * 3.0;
   tester.view.devicePixelRatio = 3.0;
@@ -644,6 +718,7 @@ Future<ProviderContainer> pumpKg(
     OnboardingStorage.keyOnboardingCompleted: true,
   });
   final prefs = await SharedPreferences.getInstance();
+  final audioBackend = audio ?? FakeKgAudioBackend();
   final container = ProviderContainer(
     overrides: [
       tgClientProvider.overrideWithValue(client),
@@ -665,6 +740,7 @@ Future<ProviderContainer> pumpKg(
         opened?.add(uri);
         return true;
       }),
+      kgHomeAudioBackendProvider.overrideWithValue(audioBackend),
       ...overrides,
     ],
   );

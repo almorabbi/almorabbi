@@ -13045,6 +13045,54 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'أسئلة الفهم'**
   String get kgHomeWeekTextQuestions;
+
+  /// No description provided for @kgHomeListen.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسمع'**
+  String get kgHomeListen;
+
+  /// No description provided for @kgHomeStopAudio.
+  ///
+  /// In ar, this message translates to:
+  /// **'إيقاف'**
+  String get kgHomeStopAudio;
+
+  /// No description provided for @kgHomeListenLetterSound.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسمع صوت الحرف'**
+  String get kgHomeListenLetterSound;
+
+  /// No description provided for @kgHomeListenLetterName.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسمع اسم الحرف'**
+  String get kgHomeListenLetterName;
+
+  /// No description provided for @kgHomeListenWord.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسمع كلمة {word}'**
+  String kgHomeListenWord(String word);
+
+  /// No description provided for @kgHomeAudioError.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تشغيل الصوت الآن.'**
+  String get kgHomeAudioError;
+
+  /// No description provided for @kgHomeWatchTogether.
+  ///
+  /// In ar, this message translates to:
+  /// **'شاهدوا معًا'**
+  String get kgHomeWatchTogether;
+
+  /// No description provided for @kgHomeLetterVideoHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'فيديو قصير للحرف تشاهدونه معًا ثم تغلقون الشاشة.'**
+  String get kgHomeLetterVideoHint;
 }
 
 class _AppLocalizationsDelegate

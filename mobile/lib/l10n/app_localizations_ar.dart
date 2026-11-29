@@ -7730,4 +7730,31 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get kgHomeWeekTextQuestions => 'أسئلة الفهم';
+
+  @override
+  String get kgHomeListen => 'اسمع';
+
+  @override
+  String get kgHomeStopAudio => 'إيقاف';
+
+  @override
+  String get kgHomeListenLetterSound => 'اسمع صوت الحرف';
+
+  @override
+  String get kgHomeListenLetterName => 'اسمع اسم الحرف';
+
+  @override
+  String kgHomeListenWord(String word) {
+    return 'اسمع كلمة $word';
+  }
+
+  @override
+  String get kgHomeAudioError => 'تعذّر تشغيل الصوت الآن.';
+
+  @override
+  String get kgHomeWatchTogether => 'شاهدوا معًا';
+
+  @override
+  String get kgHomeLetterVideoHint =>
+      'فيديو قصير للحرف تشاهدونه معًا ثم تغلقون الشاشة.';
 }

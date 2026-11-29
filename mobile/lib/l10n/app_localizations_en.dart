@@ -7776,4 +7776,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get kgHomeWeekTextQuestions => 'Comprehension questions';
+
+  @override
+  String get kgHomeListen => 'Listen';
+
+  @override
+  String get kgHomeStopAudio => 'Stop';
+
+  @override
+  String get kgHomeListenLetterSound => 'Listen to letter sound';
+
+  @override
+  String get kgHomeListenLetterName => 'Listen to letter name';
+
+  @override
+  String kgHomeListenWord(String word) {
+    return 'Listen to $word';
+  }
+
+  @override
+  String get kgHomeAudioError => 'Could not play the audio right now.';
+
+  @override
+  String get kgHomeWatchTogether => 'Watch together';
+
+  @override
+  String get kgHomeLetterVideoHint =>
+      'A short letter video to watch together, then put the screen away.';
 }

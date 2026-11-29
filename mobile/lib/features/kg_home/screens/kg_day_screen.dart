@@ -29,6 +29,7 @@ import '../../../widgets/ui/loading_view.dart';
 import '../../programs/widgets/program_widgets.dart';
 import '../data/kg_home_models.dart';
 import '../providers/kg_home_providers.dart';
+import '../widgets/kg_home_media_widgets.dart';
 import '../widgets/kg_home_widgets.dart';
 
 class KgDayScreen extends ConsumerWidget {
@@ -170,6 +171,8 @@ class _DayBodyState extends ConsumerState<_DayBody> {
             segment: day.segments[i],
             childId: widget.childId,
             weekId: widget.weekId,
+            dayNumber: day.day,
+            weekWords: week.words,
             worksheets: sheets,
           ),
         const SizedBox(height: Dt.s4),
@@ -220,12 +223,16 @@ class _SegmentCard extends ConsumerWidget {
     required this.segment,
     required this.childId,
     required this.weekId,
+    required this.dayNumber,
+    required this.weekWords,
     required this.worksheets,
   });
 
   final KgSegment segment;
   final int childId;
   final String weekId;
+  final int dayNumber;
+  final KgWeekWords weekWords;
 
   /// Where the week's sheets are, or null when it has none.
   final Uri? worksheets;
@@ -273,6 +280,12 @@ class _SegmentCard extends ConsumerWidget {
             ),
           if (s.reference != null || s.review.isNotEmpty)
             _QuranLinks(segment: s, childId: childId),
+          if (s.strand == KgStrand.arabic && weekWords.hasDayContent)
+            KgArabicMediaSection(
+              words: weekWords,
+              dayNumber: dayNumber,
+              videoTitle: title,
+            ),
           if (s.materials.isNotEmpty) ...[
             KgLabel(l10n.kgHomeMaterials),
             Wrap(
