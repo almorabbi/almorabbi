@@ -245,6 +245,34 @@ void main() {
       expect(bad.week.words.letterVideo, isNull);
       expect(bad.week.words.wordCards.single.word, 'بَابْ');
       expect(bad.week.words.wordCards.single.image, isNull);
+      expect(bad.week.words.wordCards.single.pointToBody, isFalse);
+
+      // point_to_body words drop any stray image and set pointToBody=true; وَلَدْ & ضَيْفْ stay text-only.
+      final bodyAndPerson = KgWeekView.fromJson({
+        'week': {
+          'focus': {
+            'arabic': {
+              'stage': 'letter',
+              'letter': 'أ',
+              'words': ['أَنْفْ', 'وَلَدْ', 'ضَيْفْ'],
+              'word_cards': [
+                {'word': 'أَنْفْ', 'point_to_body': true, 'image': 'docs/kg_home/words/ignored.webp'},
+                {'word': 'وَلَدْ'},
+                {'word': 'ضَيْفْ', 'point_to_body': false},
+              ],
+            },
+          },
+        },
+      });
+      final bpCards = bodyAndPerson.week.words.wordCards;
+      expect(bpCards, hasLength(3));
+      expect(bpCards[0].pointToBody, isTrue);
+      expect(bpCards[0].image, isNull);
+      expect(bpCards[0].hasMedia, isTrue);
+      expect(bpCards[1].pointToBody, isFalse);
+      expect(bpCards[1].hasMedia, isFalse);
+      expect(bpCards[2].pointToBody, isFalse);
+      expect(bpCards[2].hasMedia, isFalse);
     });
 
     test('level 2: sentences and a reading text with its questions', () {

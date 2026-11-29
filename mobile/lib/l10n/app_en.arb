@@ -2589,5 +2589,6 @@
   "kgHomeListenWord": "Listen to {word}",
   "kgHomeAudioError": "Could not play the audio right now.",
   "kgHomeWatchTogether": "Watch together",
-  "kgHomeLetterVideoHint": "A short letter video to watch together, then put the screen away."
+  "kgHomeLetterVideoHint": "A short letter video to watch together, then put the screen away.",
+  "kgHomePointToBody": "Point to {word} on your body"
 }

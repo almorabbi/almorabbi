@@ -595,6 +595,39 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('point_to_body words show body cue without image; وَلَدْ & ضَيْفْ stay text-only', (tester) async {
+      final weekJson = kgWeekJson();
+      final arabic = ((weekJson['week'] as Map)['focus'] as Map)['arabic'] as Map;
+      arabic['words'] = ['أَنْفْ', 'وَلَدْ', 'ضَيْفْ'];
+      arabic['word_cards'] = [
+        {'word': 'أَنْفْ', 'point_to_body': true},
+        {'word': 'وَلَدْ'},
+        {'word': 'ضَيْفْ'},
+      ];
+      final client = FakeKgClient()..weeks[kKgWeekId] = weekJson;
+      await pumpKg(
+        tester,
+        const KgDayScreen(childId: kChildId, weekId: kKgWeekId, day: 1),
+        client: client,
+      );
+      await settle(tester);
+
+      await scrollTo(tester, find.byKey(const ValueKey('kg_word_card_0')));
+      // Body-part word: shows «أشِرْ إلى أَنْفْ في جِسْمِك» and NO image widget.
+      expect(find.byKey(const ValueKey('kg_word_point_to_body_0')), findsOneWidget);
+      expect(find.text(ar.kgHomePointToBody('أَنْفْ')), findsOneWidget);
+      expect(find.byKey(const ValueKey('kg_word_image_0')), findsNothing);
+
+      // Person words (وَلَدْ & ضَيْفْ): text-only, NO image and NO point_to_body cue.
+      expect(find.text('وَلَدْ'), findsOneWidget);
+      expect(find.byKey(const ValueKey('kg_word_image_1')), findsNothing);
+      expect(find.byKey(const ValueKey('kg_word_point_to_body_1')), findsNothing);
+      expect(find.text('ضَيْفْ'), findsOneWidget);
+      expect(find.byKey(const ValueKey('kg_word_image_2')), findsNothing);
+      expect(find.byKey(const ValueKey('kg_word_point_to_body_2')), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('day 1 with full media at 200% text lays out without overflow', (tester) async {
       final client = FakeKgClient()..weeks[kKgWeekId] = kgWeekWithMediaJson();
       await pumpKg(

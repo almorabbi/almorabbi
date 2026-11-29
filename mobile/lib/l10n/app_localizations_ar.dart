@@ -7757,4 +7757,9 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get kgHomeLetterVideoHint =>
       'فيديو قصير للحرف تشاهدونه معًا ثم تغلقون الشاشة.';
+
+  @override
+  String kgHomePointToBody(String word) {
+    return 'أشِرْ إلى $word في جِسْمِك';
+  }
 }

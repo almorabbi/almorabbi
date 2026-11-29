@@ -13093,6 +13093,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'فيديو قصير للحرف تشاهدونه معًا ثم تغلقون الشاشة.'**
   String get kgHomeLetterVideoHint;
+
+  /// No description provided for @kgHomePointToBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'أشِرْ إلى {word} في جِسْمِك'**
+  String kgHomePointToBody(String word);
 }
 
 class _AppLocalizationsDelegate

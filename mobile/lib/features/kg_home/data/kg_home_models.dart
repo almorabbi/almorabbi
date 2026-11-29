@@ -525,20 +525,30 @@ class KgReadingText {
 /// [image] and [audio] are repo-relative `docs/kg_home/…` paths, present only
 /// when the server verified the asset on disk — absent fields stay null.
 class KgWordCard {
-  const KgWordCard({required this.word, this.image, this.audio});
+  const KgWordCard({
+    required this.word,
+    this.image,
+    this.audio,
+    this.pointToBody = false,
+  });
 
   final String word;
   final String? image;
   final String? audio;
 
-  bool get hasMedia => image != null || audio != null;
+  /// True for the 10 body-part words that deliberately carry no picture:
+  /// mobile shows «أشِرْ إلى … في جِسْمِك» instead of an image.
+  final bool pointToBody;
+
+  bool get hasMedia => image != null || audio != null || pointToBody;
 
   static List<KgWordCard> listFrom(Object? v) => [
     for (final j in _maps(v))
       if (j['word'] is String && (j['word'] as String).trim().isNotEmpty)
         KgWordCard(
           word: j['word'] as String,
-          image: _str(j['image']),
+          pointToBody: j['point_to_body'] == true,
+          image: j['point_to_body'] == true ? null : _str(j['image']),
           audio: _str(j['audio']),
         ),
   ];

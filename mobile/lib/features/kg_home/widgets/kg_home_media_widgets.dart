@@ -185,13 +185,13 @@ class _KgWordCardTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final c = context.colors;
-    final imageUri = kgMediaUri(ref, card.image);
+    final imageUri = card.pointToBody ? null : kgMediaUri(ref, card.image);
     final audioUri = kgMediaUri(ref, card.audio);
 
     return Container(
       key: ValueKey('kg_word_card_$index'),
       constraints: const BoxConstraints(minWidth: 88, maxWidth: 164),
-      padding: EdgeInsets.all(imageUri != null ? 8 : 10),
+      padding: EdgeInsets.all(imageUri != null || card.pointToBody ? 8 : 10),
       decoration: BoxDecoration(
         color: c.surfaceAlt,
         borderRadius: BorderRadius.circular(14),
@@ -211,6 +211,42 @@ class _KgWordCardTile extends ConsumerWidget {
                 fit: BoxFit.cover,
                 // Degrade cleanly to text-only if the image fails to load.
                 errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+            ),
+            const SizedBox(height: 6),
+          ] else if (card.pointToBody) ...[
+            Container(
+              key: ValueKey('kg_word_point_to_body_$index'),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              decoration: BoxDecoration(
+                color: c.primary.withValues(alpha: .10),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ExcludeSemantics(
+                    child: Icon(
+                      Icons.touch_app_outlined,
+                      size: 16,
+                      color: c.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      l10n.kgHomePointToBody(card.word),
+                      textDirection: TextDirection.rtl,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: c.primary,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        height: 1.5,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 6),

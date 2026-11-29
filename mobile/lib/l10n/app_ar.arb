@@ -2912,5 +2912,7 @@
   "@kgHomeListenWord": {"placeholders": {"word": {"type": "String"}}},
   "kgHomeAudioError": "تعذّر تشغيل الصوت الآن.",
   "kgHomeWatchTogether": "شاهدوا معًا",
-  "kgHomeLetterVideoHint": "فيديو قصير للحرف تشاهدونه معًا ثم تغلقون الشاشة."
+  "kgHomeLetterVideoHint": "فيديو قصير للحرف تشاهدونه معًا ثم تغلقون الشاشة.",
+  "kgHomePointToBody": "أشِرْ إلى {word} في جِسْمِك",
+  "@kgHomePointToBody": {"placeholders": {"word": {"type": "String"}}}
 }

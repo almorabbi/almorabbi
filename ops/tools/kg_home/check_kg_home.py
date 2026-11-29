@@ -46,11 +46,23 @@ def load(path: str):
 
 
 class Checker:
-    def __init__(self, content: str, app: str, manifest_path: str | None = None, require_files: bool = False):
+    def __init__(
+        self,
+        content: str,
+        app: str,
+        manifest_path: str | None = None,
+        require_files: bool = False,
+        collector_events: list[dict] | None = None,
+        sent_clips: list[dict] | None = None,
+        reviewer_chat_id: str | None = None,
+    ):
         self.errors: list[str] = []
         self.content = content
         self.app = Path(app)
         self.require_files = require_files
+        self.collector_events = collector_events
+        self.sent_clips = sent_clips
+        self.reviewer_chat_id = reviewer_chat_id
         self.program = load(os.path.join(content, "program.json"))
         self.weeks = {}
         for name in sorted(os.listdir(content)):
@@ -206,6 +218,9 @@ class Checker:
             l2_reading=self.l2_reading,
             letters=scope.L1_LETTERS,
             require_files=self.require_files,
+            collector_events=self.collector_events,
+            sent_clips=self.sent_clips,
+            reviewer_chat_id=self.reviewer_chat_id,
         )
 
     def check_focus(self, wid: str, w: dict, sk: dict) -> None:
@@ -441,19 +456,48 @@ def selftest(content: str, app: str) -> bool:
         def h(p: Path) -> str:
             return hashlib.sha256(p.read_bytes()).hexdigest()
 
+        valid_reviewer = "reviewer-chat-01"
+        valid_sent_clips = [
+            {"clip_id": "l1_name_clip", "kind": "letter_name", "key": let, "message_id": 181},
+            {"clip_id": "w0_clip", "kind": "word_audio", "key": word0, "message_id": 182},
+        ]
+        valid_collector_events = [
+            {
+                "event_type": "reply",
+                "update_id": 5001,
+                "message_id": 251,
+                "reply_to_message_id": 181,
+                "chat_id": valid_reviewer,
+                "from_id": valid_reviewer,
+                "date_iso": "2026-11-29",
+                "text": "تمام",
+            },
+            {
+                "event_type": "callback",
+                "update_id": 5002,
+                "callback_query_id": "9001",
+                "message_id": 182,
+                "chat_id": valid_reviewer,
+                "from_id": valid_reviewer,
+                "date_iso": "2026-11-29",
+                "data": "kg_aud:approve:w0_clip",
+            },
+        ]
+
         valid_manifest = {
             "schema": kg_media.MANIFEST_SCHEMA,
+            "point_to_body": ["أَنْفْ"],
             "assets": [
                 {"kind": "letter_sound", "key": snd, "file": "docs/kg_home/audio/letters/l1_sound.m4a",
                  "sha256": h(f_sound), "source": "human", "recorder": "reciter-01"},
                 {"kind": "letter_name", "key": let, "file": "docs/kg_home/audio/letters/l1_name.m4a",
                  "sha256": h(f_name), "source": "tts", "model": "gemini-3.8-flash-tts",
                  "voice": "Algieba", "ear_approved": True,
-                 "approval_card_id": "kg_tts_001", "approved_on": "2026-11-29"},
+                 "approval_card_id": "251", "approved_on": "2026-11-29"},
                 {"kind": "word_audio", "key": word0, "file": "docs/kg_home/audio/words/w0.m4a",
                  "sha256": h(f_waud), "source": "tts", "model": "gemini-3.8-flash-tts",
                  "voice": "Algieba", "ear_approved": True,
-                 "approval_card_id": "kg_tts_002", "approved_on": "2026-11-29"},
+                 "approval_card_id": "cb:9001", "approved_on": "2026-11-29"},
                 {"kind": "word_image", "key": word0, "file": "docs/kg_home/words/w0.webp",
                  "sha256": h(f_wimg), "source": "paper_cut_illustration"},
                 {"kind": "letter_video_poster", "key": let, "file": "docs/kg_home/videos/l1_poster.webp",
@@ -470,8 +514,14 @@ def selftest(content: str, app: str) -> bool:
             ],
         }
 
-        # شاهد إيجابي: manifest سليم مع وسائط كاملة يجب أن يمرّ بصفر مخالفات
-        pos = Checker(content, app)
+        # شاهد إيجابي: manifest سليم مع وسائط كاملة وسجل تليجرام مطابق يجب أن يمرّ بصفر مخالفات
+        pos = Checker(
+            content,
+            app,
+            collector_events=copy.deepcopy(valid_collector_events),
+            sent_clips=copy.deepcopy(valid_sent_clips),
+            reviewer_chat_id=valid_reviewer,
+        )
         pos.app = tmp_app
         pos.weeks = copy.deepcopy(base.weeks)
         pos.program = copy.deepcopy(base.program)
@@ -487,10 +537,13 @@ def selftest(content: str, app: str) -> bool:
             ok = False
             print("  ✗ شاهد الوسائط السليم فشل:", pos_errs[:3])
         else:
-            print("  ✓ شاهد وسائط سليم (صوت بشري + TTS معتمد + بطاقة + فيديو صامت وفيديو بمقاطع معتمدة)")
+            print("  ✓ شاهد وسائط سليم (صوت بشري + TTS مربوط بردّ تليجرام + point_to_body + فيديو صامت وبمقاطع معتمدة)")
 
         def setup_valid(w, c):
             c.manifest = copy.deepcopy(valid_manifest)
+            c.collector_events = copy.deepcopy(valid_collector_events)
+            c.sent_clips = copy.deepcopy(valid_sent_clips)
+            c.reviewer_chat_id = valid_reviewer
 
         def fault_unregistered_file(w, c):
             setup_valid(w, c)
@@ -564,6 +617,31 @@ def selftest(content: str, app: str) -> bool:
             setup_valid(w, c)
             c.manifest["assets"][1]["ear_approved"] = False
 
+        def fault_tts_approval_without_matching_reply(w, c):
+            setup_valid(w, c)
+            # إزالة ردّ المراجع من سجل جامع تليجرام مع بقاء ear_approved=true في الـmanifest
+            c.collector_events = [c.collector_events[1]]
+
+        def fault_tts_reply_wrong_message_id(w, c):
+            setup_valid(w, c)
+            c.collector_events[0]["reply_to_message_id"] = 999
+
+        def fault_tts_reply_unclear_text(w, c):
+            setup_valid(w, c)
+            c.collector_events[0]["text"] = "ممكن نشوف لاحقًا"
+
+        def fault_tts_reply_wrong_chat(w, c):
+            setup_valid(w, c)
+            c.collector_events[0]["from_id"] = "stranger-999"
+
+        def fault_point_to_body_bad_word(w, c):
+            setup_valid(w, c)
+            c.manifest["point_to_body"] = ["انف"]  # بلا تشكيل مخالف للبنك
+
+        def fault_point_to_body_with_image(w, c):
+            setup_valid(w, c)
+            c.manifest["point_to_body"] = [word0]
+
         media_cases = {
             "ملف وسائط غير مسجَّل في الـmanifest": (fault_unregistered_file, letter, "غير مسجَّل في الـmanifest"),
             "بصمة ملف وسائط لا تطابق القرص": (fault_bad_sha, letter, "بصمة sha256 لا تطابق الملف"),
@@ -579,6 +657,12 @@ def selftest(content: str, app: str) -> bool:
             "ملف صوت TTS بلا اسم الصوت": (fault_tts_missing_voice, letter, "اسم صوت صالح"),
             "ملف صوت TTS بلا رقم بطاقة الموافقة": (fault_tts_missing_card_id, letter, "رقم بطاقة موافقة صالح"),
             "ملف صوت TTS بتاريخ موافقة غير صالح": (fault_tts_bad_approved_on, letter, "تاريخ موافقة صالح"),
+            "موافقة TTS من غير رد مطابق في سجل تليجرام": (fault_tts_approval_without_matching_reply, letter, "بلا رد مطابق من المراجع في سجل جامع تليجرام"),
+            "موافقة TTS بردّ على رسالة غير رسالة المقطع": (fault_tts_reply_wrong_message_id, letter, "بلا رد مطابق من المراجع في سجل جامع تليجرام"),
+            "موافقة TTS بردّ غير واضح لم يُحسم": (fault_tts_reply_unclear_text, letter, "بلا رد مطابق من المراجع في سجل جامع تليجرام"),
+            "موافقة TTS من محادثة غير محادثة المراجع": (fault_tts_reply_wrong_chat, letter, "بلا رد مطابق من المراجع في سجل جامع تليجرام"),
+            "كلمة في point_to_body بتشكيل مخالف للبنك": (fault_point_to_body_bad_word, letter, "لا تطابق البنك حرفيًا بالتشكيل"),
+            "كلمة في point_to_body معها صورة word_image": (fault_point_to_body_with_image, letter, "مصنَّفة point_to_body ويُمنع إرفاق صورة"),
             "فيديو حرف فيه قناة صوت غير مصرَّح بها": (fault_video_undeclared_audio, letter, "قناة صوت غير مصرَّح بها"),
             "فيديو حرف بقناة صوت غير مسجَّلة في الـmanifest": (fault_video_unregistered_audio_source, letter, "ليست مقطعًا صوتيًا معتمدًا"),
             "فيديو حرف بقناة صوت TTS غير معتمد": (fault_video_unapproved_tts_audio_source, letter, "ليست مقطعًا صوتيًا معتمدًا"),
@@ -596,12 +680,35 @@ def main() -> None:
     ap.add_argument("--content", default=str(paths.CONTENT))
     ap.add_argument("--app", default=str(paths.APP))
     ap.add_argument("--manifest", default=None)
+    ap.add_argument("--approval-log", default=None)
+    ap.add_argument("--sent-map", default=None)
+    ap.add_argument("--reviewer-chat-id", default=None)
     ap.add_argument("--require-files", action="store_true")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args()
     if a.selftest:
         sys.exit(0 if selftest(a.content, a.app) else 2)
-    c = Checker(a.content, a.app, manifest_path=a.manifest, require_files=a.require_files)
+    collector_events = None
+    sent_clips = None
+    if a.approval_log:
+        raw_log = Path(a.approval_log).read_text(encoding="utf-8").strip()
+        collector_events = (
+            json.loads(raw_log)
+            if raw_log.startswith("[")
+            else [json.loads(ln) for ln in raw_log.splitlines() if ln.strip()]
+        )
+    if a.sent_map:
+        raw_sent = json.loads(Path(a.sent_map).read_text(encoding="utf-8"))
+        sent_clips = raw_sent.get("clips") if isinstance(raw_sent, dict) else raw_sent
+    c = Checker(
+        a.content,
+        a.app,
+        manifest_path=a.manifest,
+        require_files=a.require_files,
+        collector_events=collector_events,
+        sent_clips=sent_clips,
+        reviewer_chat_id=a.reviewer_chat_id or os.environ.get("KG_REVIEWER_CHAT_ID"),
+    )
     errors = c.run()
     for e in errors[:60]:
         print("✗", e)

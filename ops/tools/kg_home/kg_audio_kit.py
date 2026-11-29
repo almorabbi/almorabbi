@@ -14,11 +14,16 @@
                        - سقف محاولتي إعادة بعد الرفض (3 محاولات إجمالًا كحد أقصى)
                          بصياغات مختلفة، ثم نقل المقطع إلى قائمة «نص بلا صوت».
                        - عدم إدخال أي مقطع في manifest.json قبل موافقة الأذن.
-  4. record-decision   تسجيل قرار المراجعة الأذنية (قبول برقم بطاقة وتاريخ، أو رفض).
-  5. register-approved ترقية المقاطع المقبولة أذنيًا فقط (ear_approved=true)
-                       أو المسجّلة بشريًا (human + reciter-XX) إلى manifest.json.
-  6. verify            التحقق الشامل: قواعد kg_media.validate_manifest(require_files=True)
-                       + فحص الجهارة وسقف القمة والمدة لكل ملف صوت مسجَّل.
+  4. sync-decisions    استيراد قرارات الأذن البشرية من سجل جامع تليجرام فقط
+                       (ردّ المراجع الفعلي على رسالة المقطع بـ«تمام» أو «لا + السبب»
+                       أو ضغطة زر inline keyboard من الدفعة التالية). ممنوع قبول
+                       مقطع من سطر الأوامر وحده بلا ردّ مطابق في السجل.
+  5. send-review-batch إرسال دفعة مقاطع إلى تليجرام بزراري قبول/رفض (inline keyboard)
+                       وحفظ أرقام الرسائل في telegram_sent.json لربط القرار.
+  6. register-approved ترقية المقاطع المقبولة أذنيًا فقط بعد التحقق من تطابقها مع
+                       سجل جامع تليجرام إلى manifest.json.
+  7. verify            التحقق الشامل: قواعد kg_media.validate_manifest(require_files=True)
+                       + مطابقة سجل تليجرام + فحص الجهارة وسقف القمة والمدة.
 """
 from __future__ import annotations
 
@@ -557,30 +562,92 @@ def can_generate_attempt(rec: dict[str, Any] | None) -> tuple[bool, int, str]:
     return True, next_att, "ok"
 
 
+def load_collector_events(path: Path) -> list[dict[str, Any]]:
+    """يقرأ سجل أحداث جامع تليجرام (JSONL أو JSON list)."""
+    if not path.is_file():
+        raise FileNotFoundError(f"سجل جامع تليجرام غير موجود: {path}")
+    text = path.read_text(encoding="utf-8").strip()
+    if not text:
+        return []
+    if text.startswith("["):
+        data = json.loads(text)
+        if not isinstance(data, list):
+            raise ValueError("سجل جامع تليجرام بصيغة JSON يجب أن يكون قائمة")
+        return [x for x in data if isinstance(x, dict)]
+    events: list[dict[str, Any]] = []
+    for ln in text.splitlines():
+        ln = ln.strip()
+        if not ln:
+            continue
+        obj = json.loads(ln)
+        if isinstance(obj, dict):
+            events.append(obj)
+    return events
+
+
+def load_sent_clips(path: Path) -> list[dict[str, Any]]:
+    """يقرأ خريطة الرسائل المرسلة (telegram_sent.json) لربط clip_id بـ message_id."""
+    if not path.is_file():
+        raise FileNotFoundError(f"ملف telegram_sent.json غير موجود: {path}")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    clips = data.get("clips") if isinstance(data, dict) else data
+    if not isinstance(clips, list):
+        raise ValueError(f"بنية telegram_sent.json غير صالحة: {path}")
+    return [c for c in clips if isinstance(c, dict)]
+
+
+def build_review_inline_markup(clip_id: str, verdict: str = "") -> dict[str, Any]:
+    """زرارا القبول والرفض (inline keyboard) لإرسال دفعات المراجعة من الدفعة القادمة."""
+    ok_lbl = "✅ مقبول" if verdict == "approve" else "✅ قبول"
+    no_lbl = "❌ مرفوض" if verdict == "reject" else "❌ رفض"
+    return {
+        "inline_keyboard": [
+            [
+                {"text": ok_lbl, "callback_data": f"kg_aud:approve:{clip_id}"},
+                {"text": no_lbl, "callback_data": f"kg_aud:reject:{clip_id}"},
+            ]
+        ]
+    }
+
+
 def record_ear_decision(
     state: dict[str, Any],
     clip_id: str,
     *,
     decision: str,
-    approval_card_id: str | None = None,
-    approved_on: str | None = None,
+    verified_telegram_record: dict[str, Any] | None = None,
     reason: str = "",
 ) -> dict[str, Any]:
-    """يسجّل قرار الأذن البشرية: قبول (مع رقم البطاقة وتاريخها) أو رفض (مع احتساب السقف)."""
+    """يسجّل قرار الأذن البشرية:
+    - القبول (approve) ممنوع تمامًا بدون سجل رد/ضغطة مطابق وموثَّق من جامع تليجرام.
+    - الرفض (reject) يُحتسب ضمن سقف محاولتي الإعادة (3 محاولات إجمالًا) ثم نص بلا صوت.
+    """
     kg_media = paths.load_media()
     if clip_id not in state["clips"]:
         raise KeyError(f"المقطع {clip_id!r} غير موجود في ملف الحالة")
     rec = state["clips"][clip_id]
     if decision == "approve":
+        if not isinstance(verified_telegram_record, dict) or verified_telegram_record.get("decision") != "approve":
+            raise ValueError(
+                "ممنوع تسجيل موافقة TTS من سطر الأوامر وحدها — يجب ربطها بردّ المراجع الفعلي في سجل جامع تليجرام عبر sync-decisions"
+            )
+        if verified_telegram_record.get("clip_id") != clip_id:
+            raise ValueError(f"سجل الموافقة يخص مقطعًا آخر ({verified_telegram_record.get('clip_id')!r} != {clip_id!r})")
+        approval_card_id = verified_telegram_record.get("approval_card_id")
+        date_str = verified_telegram_record.get("approved_on")
+        clip_msg_id = verified_telegram_record.get("clip_message_id")
         if not kg_media.is_valid_approval_card_id(approval_card_id):
-            raise ValueError(f"رقم بطاقة الموافقة غير صالح: {approval_card_id!r}")
-        date_str = approved_on or datetime.date.today().isoformat()
+            raise ValueError(f"رقم رسالة الموافقة غير صالح: {approval_card_id!r}")
         if not kg_media.is_valid_iso_date(date_str):
             raise ValueError(f"تاريخ الموافقة غير صالح: {date_str!r}")
+        if not isinstance(clip_msg_id, int) or isinstance(clip_msg_id, bool) or clip_msg_id <= 0:
+            raise ValueError(f"رقم رسالة المقطع المرجعي غير صالح: {clip_msg_id!r}")
         rec["status"] = "approved"
         rec["ear_approved"] = True
         rec["approval_card_id"] = approval_card_id
         rec["approved_on"] = date_str
+        rec["clip_message_id"] = clip_msg_id
+        rec["evidence_type"] = verified_telegram_record.get("evidence_type", "reply")
         return rec
     if decision == "reject":
         rec["ear_approved"] = False
@@ -594,20 +661,90 @@ def record_ear_decision(
     raise ValueError(f"قرار غير معروف: {decision!r} (المتوقَّع approve أو reject)")
 
 
+def sync_decisions_from_telegram(
+    state: dict[str, Any],
+    *,
+    collector_events: list[dict[str, Any]],
+    sent_clips: list[dict[str, Any]],
+    reviewer_chat_id: str,
+) -> dict[str, Any]:
+    """يقرأ قرارات المراجع الفعلية من سجل جامع تليجرام فقط ويطبّقها على الحالة.
+
+    - ردّ «تمام» على رسالة المقطع -> موافقة مع approval_card_id = رقم رسالة الرد وapproved_on = تاريخها.
+    - ردّ «لا + السبب» أو ضغطة زر الرفض -> رفض مع احتساب سقف الإعادة.
+    - أي رد غير واضح أو بلا رد مطابق -> يظل pending_ear_review ويُدرج في clarification_needed بلا تأويل.
+    """
+    kg_media = paths.load_media()
+    matched = kg_media.match_telegram_decisions(
+        collector_events, sent_clips, reviewer_chat_id=reviewer_chat_id
+    )
+    approved_now: list[str] = []
+    rejected_now: list[str] = []
+
+    for clip_id, history in sorted(matched["history_by_clip"].items()):
+        if clip_id not in state["clips"]:
+            continue
+        rec = state["clips"][clip_id]
+        applied: set[str] = set(rec.get("applied_evidence_ids") or [])
+        for ev in history:
+            ev_id = str(ev.get("evidence_id") or "")
+            if ev_id and ev_id in applied:
+                continue
+            if ev["decision"] == "approve":
+                record_ear_decision(state, clip_id, decision="approve", verified_telegram_record=ev)
+                approved_now.append(clip_id)
+            elif ev["decision"] == "reject":
+                record_ear_decision(state, clip_id, decision="reject", reason=ev.get("reason") or "")
+                rejected_now.append(clip_id)
+            if ev_id:
+                applied.add(ev_id)
+        rec["applied_evidence_ids"] = sorted(applied)
+
+    state["clarification_needed"] = matched["clarification_needed"]
+    pending = sorted(
+        cid for cid, r in state["clips"].items() if r.get("status") == "pending_ear_review"
+    )
+    return {
+        "approved_now": approved_now,
+        "rejected_now": rejected_now,
+        "pending_count": len(pending),
+        "clarification_needed": matched["clarification_needed"],
+        "ignored_events": matched["ignored_events"],
+    }
+
+
 def register_approved_into_manifest(
     state: dict[str, Any],
     *,
     manifest_path: Path,
     app_root: Path,
     source_root: Path,
+    collector_events: list[dict[str, Any]] | None = None,
+    sent_clips: list[dict[str, Any]] | None = None,
+    reviewer_chat_id: str | None = None,
     copy_files: bool = False,
 ) -> dict[str, Any]:
-    """يُدخل المقاطع المعتمدة أذنيًا فقط (ear_approved=true) في docs/kg_home/manifest.json."""
+    """يُدخل المقاطع المعتمدة أذنيًا فقط بعد مطابقتها مع سجل جامع تليجرام في docs/kg_home/manifest.json."""
     kg_media = paths.load_media()
     if manifest_path.is_file():
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     else:
         manifest = {"schema": kg_media.MANIFEST_SCHEMA, "assets": []}
+
+    approved_candidates = [
+        (cid, rec)
+        for cid, rec in sorted(state["clips"].items())
+        if rec.get("status") == "approved" and rec.get("ear_approved") is True
+    ]
+    tg_by_clip: dict[str, dict[str, Any]] = {}
+    if approved_candidates:
+        if collector_events is None or sent_clips is None or not str(reviewer_chat_id or "").strip():
+            raise ValueError(
+                "ترقية مقاطع TTS إلى manifest.json تتطلب سجل جامع تليجرام وtelegram_sent.json ومعرّف محادثة المراجع"
+            )
+        tg_by_clip = kg_media.match_telegram_decisions(
+            collector_events, sent_clips, reviewer_chat_id=str(reviewer_chat_id)
+        )["decisions_by_clip"]
 
     existing = {(e["kind"], e["key"]): e for e in manifest.get("assets", []) if isinstance(e, dict) and "kind" in e and "key" in e}
     added, skipped = [], []
@@ -616,6 +753,16 @@ def register_approved_into_manifest(
         if rec.get("status") != "approved" or rec.get("ear_approved") is not True:
             skipped.append((clip_id, rec.get("status", "unapproved")))
             continue
+        tg_rec = tg_by_clip.get(clip_id)
+        if (
+            tg_rec is None
+            or tg_rec.get("decision") != "approve"
+            or tg_rec.get("approval_card_id") != rec.get("approval_card_id")
+            or tg_rec.get("approved_on") != rec.get("approved_on")
+        ):
+            raise ValueError(
+                f"موافقة TTS للمقطع {clip_id!r} لا تطابق ردًا موثَّقًا في سجل جامع تليجرام (رُفضت الترقية)"
+            )
         rel = rec["rel_path"]
         dst = app_root / rel
         if copy_files and rec.get("local_file"):
@@ -659,13 +806,24 @@ def verify_registered_audio(
     *,
     manifest_path: Path,
     app_root: Path,
+    collector_events: list[dict[str, Any]] | None = None,
+    sent_clips: list[dict[str, Any]] | None = None,
+    reviewer_chat_id: str | None = None,
     check_loudness: bool = True,
 ) -> list[str]:
-    """يتحقق من صحة manifest.json (القواعد الأربع) وجودة الجهارة/السقف لكل ملف صوت."""
+    """يتحقق من صحة manifest.json (القواعد الأربع + سجل جامع تليجرام) وجودة الجهارة/السقف."""
     kg_media = paths.load_media()
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     l1_words = json.loads((paths.BANKS / "l1_words.json").read_text(encoding="utf-8"))
     l2_reading = json.loads((paths.BANKS / "l2_reading.json").read_text(encoding="utf-8"))
+    has_tts = any(
+        isinstance(e, dict) and e.get("source") in kg_media.TTS_AUDIO_SOURCES
+        for e in (manifest.get("assets") or [])
+    )
+    if has_tts and (collector_events is None or sent_clips is None or not str(reviewer_chat_id or "").strip()):
+        return [
+            "verify: وجود مقاطع TTS في الـmanifest يتطلب التحقق مقابل سجل جامع تليجرام (collector_events + sent_clips + reviewer_chat_id)"
+        ]
     errs = kg_media.validate_manifest(
         manifest,
         app_root=app_root,
@@ -673,6 +831,9 @@ def verify_registered_audio(
         l2_reading=l2_reading,
         letters=scope.L1_LETTERS,
         require_files=True,
+        collector_events=collector_events,
+        sent_clips=sent_clips,
+        reviewer_chat_id=reviewer_chat_id,
     )
     if check_loudness:
         for ent in manifest.get("assets", []):
@@ -694,10 +855,113 @@ def verify_registered_audio(
     return errs
 
 
+def _load_env_var(name: str) -> str:
+    val = os.environ.get(name, "").strip()
+    if val:
+        return val
+    for env in (paths.APP / ".env", Path.cwd() / ".env"):
+        if env.is_file():
+            for ln in env.read_text(encoding="utf-8", errors="ignore").splitlines():
+                if ln.startswith(f"{name}="):
+                    parsed = ln.split("=", 1)[1].strip().strip("'\"")
+                    if parsed:
+                        return parsed
+    return ""
+
+
+def send_review_batch_telegram(
+    state: dict[str, Any],
+    *,
+    sent_map_path: Path,
+    bot_token: str,
+    chat_id: str,
+    clip_ids: list[str] | None = None,
+    sleep_s: float = 0.35,
+) -> dict[str, Any]:
+    """يرسل دفعة مقاطع معلَّقة إلى تليجرام بزراري قبول ورفض (inline keyboard) ويسجّل message_id."""
+    if sent_map_path.is_file():
+        sent_doc = json.loads(sent_map_path.read_text(encoding="utf-8"))
+        clips_list = list(sent_doc.get("clips") or [])
+    else:
+        sent_doc = {
+            "sent_at": datetime.datetime.now().isoformat(timespec="seconds"),
+            "model": state.get("model", DEFAULT_TTS_MODEL),
+            "voice": state.get("voice", DEFAULT_TTS_VOICE),
+            "inline_keyboard": True,
+            "clips": [],
+        }
+        clips_list = []
+
+    want = set(clip_ids) if clip_ids else None
+    sent_now: list[dict[str, Any]] = []
+    boundary = f"----KgAudioBoundary{int(time.time() * 1000)}"
+
+    for cid, rec in sorted(state.get("clips", {}).items()):
+        if want is not None and cid not in want:
+            continue
+        if rec.get("status") != "pending_ear_review":
+            continue
+        src = Path(rec.get("local_file") or "")
+        if not src.is_file():
+            raise FileNotFoundError(f"ملف المقطع غير موجود للإرسال: {src}")
+
+        caption = f"🔊 {rec.get('display_ar') or rec.get('key')}\nالنص: {rec.get('spoken_text') or rec.get('key')}\nالمعرّف: {cid} (محاولة {rec.get('attempt', 1)})"
+        markup = json.dumps(build_review_inline_markup(cid), ensure_ascii=False)
+        fields = {
+            "chat_id": str(chat_id),
+            "caption": caption,
+            "title": str(rec.get("key") or cid),
+            "reply_markup": markup,
+        }
+        body_parts: list[bytes] = []
+        for k, v in fields.items():
+            body_parts.append(
+                f"--{boundary}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n".encode("utf-8")
+            )
+        fname = src.name
+        mime = "audio/mp4" if src.suffix.lower() == ".m4a" else "audio/mpeg"
+        body_parts.append(
+            f"--{boundary}\r\nContent-Disposition: form-data; name=\"audio\"; filename=\"{fname}\"\r\nContent-Type: {mime}\r\n\r\n".encode("utf-8")
+            + src.read_bytes()
+            + b"\r\n"
+        )
+        body_parts.append(f"--{boundary}--\r\n".encode("utf-8"))
+        req = urllib.request.Request(
+            f"https://api.telegram.org/bot{bot_token}/sendAudio",
+            data=b"".join(body_parts),
+            headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+        )
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            res = json.load(resp)
+        if not res.get("ok"):
+            raise RuntimeError(f"فشل إرسال المقطع {cid} عبر تليجرام: {res}")
+        msg_id = int(res["result"]["message_id"])
+        item_entry = {
+            "clip_id": cid,
+            "kind": rec["kind"],
+            "key": rec["key"],
+            "spoken_text": rec.get("spoken_text") or rec["key"],
+            "attempt": rec.get("attempt", 1),
+            "message_id": msg_id,
+            "m4a_sha256": rec.get("sha256"),
+            "inline_keyboard": True,
+        }
+        clips_list.append(item_entry)
+        sent_now.append(item_entry)
+        if sleep_s > 0:
+            time.sleep(sleep_s)
+
+    sent_doc["clips"] = clips_list
+    sent_doc["count"] = len(clips_list)
+    sent_map_path.parent.mkdir(parents=True, exist_ok=True)
+    sent_map_path.write_text(json.dumps(sent_doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return {"sent_count": len(sent_now), "sent_map": str(sent_map_path)}
+
+
 # ── واجهة سطر الأوامر ────────────────────────────────────────────────────────
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="عدّة صوت روضة البيت (قائمة + معالجة + توليد TTS + اعتماد + تحقق)")
+    ap = argparse.ArgumentParser(description="عدّة صوت روضة البيت (قائمة + معالجة + توليد TTS + مزامنة قرارات تليجرام + تحقق)")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     p_inv = sub.add_parser("inventory", help="طباعة أو حفظ قائمة المقاطع الكاملة")
@@ -720,24 +984,41 @@ def main() -> None:
     p_gen.add_argument("--voice", default=DEFAULT_TTS_VOICE)
     p_gen.add_argument("--sleep", type=float, default=0.4)
 
-    p_dec = sub.add_parser("record-decision", help="تسجيل قرار الأذن (approve أو reject)")
+    p_send = sub.add_parser("send-review-batch", help="إرسال دفعة للمراجعة على تليجرام بزراري قبول/رفض")
+    p_send.add_argument("--state", type=Path, required=True)
+    p_send.add_argument("--sent-map", type=Path, required=True)
+    p_send.add_argument("--chat-id", default=None)
+    p_send.add_argument("--clip-ids", nargs="*", default=None)
+    p_send.add_argument("--sleep", type=float, default=0.35)
+
+    p_sync = sub.add_parser("sync-decisions", help="قراءة قرارات المراجع الفعلية من سجل جامع تليجرام فقط")
+    p_sync.add_argument("--state", type=Path, required=True)
+    p_sync.add_argument("--collector-log", type=Path, required=True)
+    p_sync.add_argument("--sent-map", type=Path, required=True)
+    p_sync.add_argument("--reviewer-chat-id", default=None)
+
+    p_dec = sub.add_parser("record-decision", help="تسجيل رفض يدوي فقط (القبول ممنوع من سطر الأوامر — يُربط بسجل تليجرام عبر sync-decisions)")
     p_dec.add_argument("--state", type=Path, required=True)
     p_dec.add_argument("--clip-id", required=True)
     p_dec.add_argument("--decision", choices=["approve", "reject"], required=True)
-    p_dec.add_argument("--card-id", default=None)
-    p_dec.add_argument("--approved-on", default=None)
     p_dec.add_argument("--reason", default="")
 
-    p_reg = sub.add_parser("register-approved", help="ترقية المقاطع المقبولة أذنيًا فقط إلى manifest.json")
+    p_reg = sub.add_parser("register-approved", help="ترقية المقاطع المقبولة أذنيًا فقط بعد مطابقة سجل تليجرام إلى manifest.json")
     p_reg.add_argument("--state", type=Path, required=True)
     p_reg.add_argument("--manifest", type=Path, default=paths.APP / "docs/kg_home/manifest.json")
     p_reg.add_argument("--app-root", type=Path, default=paths.APP)
     p_reg.add_argument("--source-root", type=Path, default=Path.cwd())
+    p_reg.add_argument("--collector-log", type=Path, default=None)
+    p_reg.add_argument("--sent-map", type=Path, default=None)
+    p_reg.add_argument("--reviewer-chat-id", default=None)
     p_reg.add_argument("--copy", action="store_true")
 
-    p_ver = sub.add_parser("verify", help="فحص الـmanifest وملفات الصوت المسجَّلة")
+    p_ver = sub.add_parser("verify", help="فحص الـmanifest ومطابقة سجل تليجرام وملفات الصوت المسجَّلة")
     p_ver.add_argument("--manifest", type=Path, default=paths.APP / "docs/kg_home/manifest.json")
     p_ver.add_argument("--app-root", type=Path, default=paths.APP)
+    p_ver.add_argument("--collector-log", type=Path, default=None)
+    p_ver.add_argument("--sent-map", type=Path, default=None)
+    p_ver.add_argument("--reviewer-chat-id", default=None)
     p_ver.add_argument("--skip-loudness", action="store_true")
 
     a = ap.parse_args()
@@ -815,36 +1096,72 @@ def main() -> None:
         print(f"DONE: generated={generated} skipped={skipped} text_only={len(state['text_only_list'])}")
         return
 
-    if a.cmd == "record-decision":
+    if a.cmd == "send-review-batch":
+        token = _load_env_var("TELEGRAM_BOT_TOKEN")
+        chat_id = a.chat_id or _load_env_var("TELEGRAM_ADMIN_USER_ID") or _load_env_var("TELEGRAM_CHAT_ID")
+        if not token or not chat_id:
+            raise SystemExit("TELEGRAM_BOT_TOKEN و chat_id مطلوبان لإرسال دفعة المراجعة")
         state = load_state(a.state)
-        rec = record_ear_decision(
-            state,
-            a.clip_id,
-            decision=a.decision,
-            approval_card_id=a.card_id,
-            approved_on=a.approved_on,
-            reason=a.reason,
+        res = send_review_batch_telegram(
+            state, sent_map_path=a.sent_map, bot_token=token, chat_id=chat_id, clip_ids=a.clip_ids, sleep_s=a.sleep
         )
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return
+
+    if a.cmd == "sync-decisions":
+        reviewer_id = a.reviewer_chat_id or _load_env_var("KG_REVIEWER_CHAT_ID") or _load_env_var("TELEGRAM_ADMIN_USER_ID")
+        if not reviewer_id:
+            raise SystemExit("يجب تمرير --reviewer-chat-id أو ضبط KG_REVIEWER_CHAT_ID")
+        state = load_state(a.state)
+        res = sync_decisions_from_telegram(
+            state,
+            collector_events=load_collector_events(a.collector_log),
+            sent_clips=load_sent_clips(a.sent_map),
+            reviewer_chat_id=reviewer_id,
+        )
+        save_state(a.state, state)
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return
+
+    if a.cmd == "record-decision":
+        if a.decision == "approve":
+            raise SystemExit(
+                "✗ ممنوع تسجيل موافقة TTS من سطر الأوامر وحدها — استخدم sync-decisions لقراءة ردّ المراجع الفعلي من سجل جامع تليجرام."
+            )
+        state = load_state(a.state)
+        rec = record_ear_decision(state, a.clip_id, decision="reject", reason=a.reason)
         save_state(a.state, state)
         print(json.dumps(rec, ensure_ascii=False, indent=2))
         return
 
     if a.cmd == "register-approved":
         state = load_state(a.state)
+        reviewer_id = a.reviewer_chat_id or _load_env_var("KG_REVIEWER_CHAT_ID") or _load_env_var("TELEGRAM_ADMIN_USER_ID")
+        events = load_collector_events(a.collector_log) if a.collector_log else None
+        sent = load_sent_clips(a.sent_map) if a.sent_map else None
         res = register_approved_into_manifest(
             state,
             manifest_path=a.manifest,
             app_root=a.app_root,
             source_root=a.source_root,
+            collector_events=events,
+            sent_clips=sent,
+            reviewer_chat_id=reviewer_id or None,
             copy_files=a.copy,
         )
         print(json.dumps(res, ensure_ascii=False, indent=2))
         return
 
     if a.cmd == "verify":
+        reviewer_id = a.reviewer_chat_id or _load_env_var("KG_REVIEWER_CHAT_ID") or _load_env_var("TELEGRAM_ADMIN_USER_ID")
+        events = load_collector_events(a.collector_log) if a.collector_log else None
+        sent = load_sent_clips(a.sent_map) if a.sent_map else None
         errs = verify_registered_audio(
             manifest_path=a.manifest,
             app_root=a.app_root,
+            collector_events=events,
+            sent_clips=sent,
+            reviewer_chat_id=reviewer_id or None,
             check_loudness=not a.skip_loudness,
         )
         if errs:

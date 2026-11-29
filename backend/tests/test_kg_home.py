@@ -614,3 +614,52 @@ def test_tts_audio_requires_every_ear_approval_field_and_blocks_video_too(tmp_pa
         assert "letter_sound_audio" not in ar_bad, f"leaked audio for {patch}"
         assert "letter_video" not in ar_bad, f"leaked video citing unapproved audio for {patch}"
 
+
+def test_point_to_body_ten_words_vs_text_only_person_words(c, tmp_path):
+    """The 10 body-part words emit point_to_body=true (no image); وَلَدْ & ضَيْفْ stay text-only."""
+    manifest = kg_media.load_manifest()
+    expected_ten = [
+        "أَنْفْ", "أَسْنَانْ", "رَأْسْ", "رَقَبَة", "يَدْ",
+        "شَعْرْ", "عَيْنْ", "ذَقَنْ", "ضَفِيرَة", "ظَهْرْ",
+    ]
+    assert manifest.get("point_to_body") == expected_ten
+    assert "وَلَدْ" not in manifest["point_to_body"]
+    assert "ضَيْفْ" not in manifest["point_to_body"]
+
+    cid = add_child(c, age_group="4-6")
+
+    # Week 3 (أ): أَنْفْ & أَسْنَانْ carry point_to_body=true (no image); أَسَدْ & أَرْنَبْ stay plain text.
+    ar_w03 = c.get(f"/api/children/{cid}/kg-home/weeks/kg1-w03").json()["week"]["focus"]["arabic"]
+    by_word_w03 = {card["word"]: card for card in ar_w03["word_cards"]}
+    assert by_word_w03["أَنْفْ"] == {"word": "أَنْفْ", "point_to_body": True}
+    assert by_word_w03["أَسْنَانْ"] == {"word": "أَسْنَانْ", "point_to_body": True}
+    assert by_word_w03["أَسَدْ"] == {"word": "أَسَدْ"}
+    assert "image" not in by_word_w03["أَنْفْ"]
+
+    # Week 14 (و): وَلَدْ is NOT a body part and has no image -> word_cards omitted (plain text).
+    ar_w14 = c.get(f"/api/children/{cid}/kg-home/weeks/kg1-w14").json()["week"]["focus"]["arabic"]
+    assert "وَلَدْ" in ar_w14["words"]
+    assert "word_cards" not in ar_w14
+
+    # Week 34 (ض): ضَفِيرَة has point_to_body=true, while ضَيْفْ stays plain text only.
+    ar_w34 = c.get(f"/api/children/{cid}/kg-home/weeks/kg1-w34").json()["week"]["focus"]["arabic"]
+    by_word_w34 = {card["word"]: card for card in ar_w34["word_cards"]}
+    assert by_word_w34["ضَفِيرَة"] == {"word": "ضَفِيرَة", "point_to_body": True}
+    assert by_word_w34["ضَيْفْ"] == {"word": "ضَيْفْ"}
+
+    # Even if a manifest wrongly attaches a word_image to a point_to_body word, runtime drops the image.
+    (tmp_path / "docs/kg_home/words").mkdir(parents=True, exist_ok=True)
+    f_img = tmp_path / "docs/kg_home/words/anf.webp"
+    f_img.write_bytes(b"RIFF\x00\x00\x00\x00WEBPanf")
+    m_mix = tmp_path / "docs/kg_home/manifest.json"
+    m_mix.write_text(json.dumps({
+        "schema": kg_media.MANIFEST_SCHEMA,
+        "point_to_body": ["أَنْفْ"],
+        "assets": [{"kind": "word_image", "key": "أَنْفْ", "file": "docs/kg_home/words/anf.webp",
+                    "sha256": _sha256(f_img), "source": "paper_cut_illustration"}],
+    }, ensure_ascii=False), encoding="utf-8")
+    ar_mix = kg_media.enrich_week(kg.week_doc("kg1-w03"), root=tmp_path, manifest_path=m_mix)["focus"]["arabic"]
+    anf_card = next(x for x in ar_mix["word_cards"] if x["word"] == "أَنْفْ")
+    assert anf_card == {"word": "أَنْفْ", "point_to_body": True}
+
+

@@ -7803,4 +7803,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get kgHomeLetterVideoHint =>
       'A short letter video to watch together, then put the screen away.';
+
+  @override
+  String kgHomePointToBody(String word) {
+    return 'Point to $word on your body';
+  }
 }

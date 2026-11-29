@@ -42,7 +42,7 @@ from typing import Any, Callable, Optional
 
 logger = logging.getLogger(__name__)
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 MANIFEST_SCHEMA = "kg_home.media_manifest/1"
 MANIFEST_REL = "docs/kg_home/manifest.json"
 MEDIA_PREFIX = "docs/kg_home/"
@@ -74,7 +74,7 @@ KIND_EXTS: dict[str, frozenset[str]] = {
 RECORDER_CODE_RE = re.compile(r"^reciter-[0-9]{2,3}$")
 TTS_MODEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{1,80}$")
 TTS_VOICE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{1,64}$")
-APPROVAL_CARD_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{1,80}$")
+APPROVAL_CARD_RE = re.compile(r"^(?:[0-9]{1,20}|[A-Za-z0-9][A-Za-z0-9._:-]{1,80})$")
 ISO_DATE_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -146,6 +146,194 @@ def audio_provenance_errors(entry: dict, where: str = "audio") -> list[str]:
     else:
         errs.append(f"{where}: مصدر الصوت غير مسموح به ({src!r} — المسموح: human أو tts فقط)")
     return errs
+
+
+# ── Strict Telegram reply/callback parser & matcher (Rule 3 evidence binding) ──
+
+def parse_ear_reply_text(text: Any) -> tuple[str, str]:
+    """Parse a reviewer's Arabic reply strictly without guessing.
+
+    - Exact «تمام» (ignoring outer whitespace/punctuation) -> ("approve", "")
+    - «لا» or «لا + السبب» -> ("reject", reason)
+    - Anything else -> ("unclear", raw) — NEVER interpreted, stays pending.
+    """
+    if not isinstance(text, str):
+        return ("unclear", "")
+    raw = text.strip()
+    if not raw:
+        return ("unclear", "")
+    cleaned = raw.strip(" \t\r\n.،,!؟✅👍✔️")
+    if cleaned == "تمام":
+        return ("approve", "")
+    lead = raw.lstrip(" \t\r\n.،,!؟❌")
+    if lead == "لا":
+        return ("reject", "")
+    if lead.startswith("لا") and len(lead) > 2 and lead[2] in " \t\r\n:؛،,-—–.!؟/(":
+        reason = lead[2:].lstrip(" \t\r\n:؛،,-—–.")
+        return ("reject", reason)
+    return ("unclear", raw)
+
+
+def _event_iso_date(ev: dict) -> Optional[str]:
+    for key in ("date_iso", "approved_on"):
+        val = ev.get(key)
+        if is_valid_iso_date(val):
+            return val
+    ts = ev.get("date")
+    if isinstance(ts, (int, float)) and not isinstance(ts, bool) and ts > 0:
+        return datetime.datetime.fromtimestamp(ts, tz=datetime.timezone.utc).date().isoformat()
+    return None
+
+
+def match_telegram_decisions(
+    collector_events: list[dict],
+    sent_clips: list[dict],
+    *,
+    reviewer_chat_id: str,
+) -> dict[str, Any]:
+    """Bind Telegram collector replies/callbacks strictly to sent clip messages.
+
+    Only events originating from `reviewer_chat_id` (both chat_id and from_id)
+    and explicitly targeting a clip's `message_id` from `sent_clips` are trusted.
+    Unclear replies are NEVER interpreted — they stay pending and are returned
+    in `clarification_needed`.
+    """
+    reviewer = str(reviewer_chat_id or "").strip()
+    by_msg_id: dict[int, dict] = {}
+    by_clip_id: dict[str, dict] = {}
+    for clip in sent_clips or ():
+        if not isinstance(clip, dict):
+            continue
+        cid = clip.get("clip_id")
+        mid = clip.get("message_id")
+        if isinstance(cid, str) and cid and isinstance(mid, int) and not isinstance(mid, bool) and mid > 0:
+            by_msg_id[mid] = clip
+            by_clip_id[cid] = clip
+
+    decisions_by_clip: dict[str, dict] = {}
+    decisions_by_kind_key: dict[tuple[str, str], dict] = {}
+    history_by_clip: dict[str, list[dict]] = {}
+    clarification_needed: list[dict] = []
+    ignored_events = 0
+
+    if not reviewer:
+        return {
+            "decisions_by_clip": decisions_by_clip,
+            "decisions_by_kind_key": decisions_by_kind_key,
+            "history_by_clip": history_by_clip,
+            "clarification_needed": clarification_needed,
+            "ignored_events": len(collector_events or ()),
+        }
+
+    for ev in collector_events or ():
+        if not isinstance(ev, dict):
+            ignored_events += 1
+            continue
+        ev_chat = str(ev.get("chat_id") or "").strip()
+        ev_from = str(ev.get("from_id") or "").strip()
+        if ev_chat != reviewer or ev_from != reviewer:
+            ignored_events += 1
+            continue
+
+        date_iso = _event_iso_date(ev)
+        if not date_iso:
+            ignored_events += 1
+            continue
+
+        ev_type = ev.get("event_type")
+        if ev_type == "callback" or (ev_type is None and isinstance(ev.get("data"), str) and str(ev.get("data")).startswith("kg_aud:")):
+            data = str(ev.get("data") or "")
+            parts = data.split(":", 2)
+            cb_mid = ev.get("message_id")
+            if len(parts) != 3 or parts[0] != "kg_aud" or parts[1] not in ("approve", "reject"):
+                ignored_events += 1
+                continue
+            _, action, clip_id = parts
+            clip = by_clip_id.get(clip_id)
+            if clip is None or not isinstance(cb_mid, int) or isinstance(cb_mid, bool) or cb_mid != clip["message_id"]:
+                ignored_events += 1
+                continue
+            cb_qid = str(ev.get("callback_query_id") or "").strip()
+            upd = ev.get("update_id")
+            card_id = f"cb:{cb_qid}" if cb_qid else (f"cb:{upd}" if upd is not None else str(cb_mid))
+            if not is_valid_approval_card_id(card_id):
+                ignored_events += 1
+                continue
+            rec = {
+                "decision": action,
+                "reason": str(ev.get("reason") or ""),
+                "approval_card_id": card_id,
+                "approved_on": date_iso,
+                "clip_id": clip["clip_id"],
+                "kind": clip.get("kind"),
+                "key": clip.get("key"),
+                "clip_message_id": clip["message_id"],
+                "evidence_type": "callback",
+                "evidence_id": f"cb:{upd if upd is not None else card_id}",
+            }
+            history_by_clip.setdefault(clip["clip_id"], []).append(rec)
+            decisions_by_clip[clip["clip_id"]] = rec
+            if isinstance(clip.get("kind"), str) and isinstance(clip.get("key"), str):
+                decisions_by_kind_key[(clip["kind"], clip["key"])] = rec
+            continue
+
+        # Text reply bound via reply_to_message_id
+        rep_to = ev.get("reply_to_message_id")
+        msg_id = ev.get("message_id")
+        if (
+            not isinstance(rep_to, int)
+            or isinstance(rep_to, bool)
+            or rep_to not in by_msg_id
+            or not isinstance(msg_id, int)
+            or isinstance(msg_id, bool)
+            or msg_id <= 0
+        ):
+            ignored_events += 1
+            continue
+
+        clip = by_msg_id[rep_to]
+        verdict, detail = parse_ear_reply_text(ev.get("text"))
+        if verdict == "unclear":
+            clarification_needed.append({
+                "clip_id": clip["clip_id"],
+                "kind": clip.get("kind"),
+                "key": clip.get("key"),
+                "clip_message_id": clip["message_id"],
+                "reply_message_id": msg_id,
+                "date_iso": date_iso,
+                "text": detail,
+            })
+            continue
+
+        rec = {
+            "decision": verdict,
+            "reason": detail if verdict == "reject" else "",
+            "approval_card_id": str(msg_id),
+            "approved_on": date_iso,
+            "clip_id": clip["clip_id"],
+            "kind": clip.get("kind"),
+            "key": clip.get("key"),
+            "clip_message_id": clip["message_id"],
+            "reply_message_id": msg_id,
+            "evidence_type": "reply",
+            "evidence_id": f"reply:{msg_id}",
+        }
+        history_by_clip.setdefault(clip["clip_id"], []).append(rec)
+        decisions_by_clip[clip["clip_id"]] = rec
+        if isinstance(clip.get("kind"), str) and isinstance(clip.get("key"), str):
+            decisions_by_kind_key[(clip["kind"], clip["key"])] = rec
+
+    # Remove from clarification_needed any clip that received a subsequent clear decision.
+    pending_clarifications = [
+        item for item in clarification_needed if item["clip_id"] not in decisions_by_clip
+    ]
+    return {
+        "decisions_by_clip": decisions_by_clip,
+        "decisions_by_kind_key": decisions_by_kind_key,
+        "history_by_clip": history_by_clip,
+        "clarification_needed": pending_clarifications,
+        "ignored_events": ignored_events,
+    }
 
 
 def is_valid_duration(val: Any) -> bool:
@@ -363,7 +551,11 @@ def enrich_week(
 
     manifest = load_manifest(mpath)
     assets = manifest.get("assets") or []
-    if not assets:
+    raw_ptb = manifest.get("point_to_body") or []
+    point_to_body: set[str] = {
+        w for w in raw_ptb if isinstance(w, str) and w
+    } if isinstance(raw_ptb, list) else set()
+    if not assets and not point_to_body:
         return out
 
     by_kind_key: dict[tuple[str, str], dict] = {}
@@ -460,12 +652,17 @@ def enrich_week(
             if not isinstance(word, str) or not word:
                 continue
             card: dict[str, Any] = {"word": word}
-            img_ent = by_kind_key.get(("word_image", word))
-            if img_ent and Path(img_ent["file"]).suffix.lower() in IMAGE_EXTS:
-                irel = _usable_file(img_ent, root=base_root, media_exists_fn=exists)
-                if irel:
-                    card["image"] = irel
-                    any_media = True
+            if word in point_to_body:
+                # Body-part words NEVER show a picture; mobile renders «أشِرْ إلى … في جِسْمِك».
+                card["point_to_body"] = True
+                any_media = True
+            else:
+                img_ent = by_kind_key.get(("word_image", word))
+                if img_ent and Path(img_ent["file"]).suffix.lower() in IMAGE_EXTS:
+                    irel = _usable_file(img_ent, root=base_root, media_exists_fn=exists)
+                    if irel:
+                        card["image"] = irel
+                        any_media = True
             aud_ent = by_kind_key.get(("word_audio", word))
             if aud_ent and _audio_entry_valid(aud_ent):
                 arel = _usable_file(aud_ent, root=base_root, media_exists_fn=exists)
@@ -489,8 +686,11 @@ def validate_manifest(
     l2_reading: dict[str, dict],
     letters: list[str],
     require_files: bool = False,
+    collector_events: Optional[list[dict]] = None,
+    sent_clips: Optional[list[dict]] = None,
+    reviewer_chat_id: Optional[str] = None,
 ) -> list[str]:
-    """Validate `docs/kg_home/manifest.json` against all 4 media rules."""
+    """Validate `docs/kg_home/manifest.json` against all media, point_to_body, and Telegram-approval rules."""
     errors: list[str] = []
     if not isinstance(manifest, dict):
         return ["manifest: الملف ليس كائن JSON"]
@@ -507,6 +707,35 @@ def validate_manifest(
         all_bank_words.update(ws)
     for wk in l2_reading.values():
         all_bank_words.update(wk.get("words", []))
+
+    point_to_body_set: set[str] = set()
+    if "point_to_body" in manifest:
+        raw_ptb = manifest.get("point_to_body")
+        if not isinstance(raw_ptb, list):
+            errors.append("manifest: حقل point_to_body يجب أن يكون قائمة نصوص")
+        else:
+            for w in raw_ptb:
+                if not isinstance(w, str) or not w:
+                    errors.append(f"manifest/point_to_body: قيمة غير صالحة ({w!r})")
+                    continue
+                if w in point_to_body_set:
+                    errors.append(f"manifest/point_to_body: كلمة مكرَّرة («{w}»)")
+                    continue
+                if w not in all_bank_words:
+                    errors.append(f"manifest/point_to_body: كلمة «{w}» لا تطابق البنك حرفيًا بالتشكيل")
+                    continue
+                point_to_body_set.add(w)
+
+    check_tg_evidence = collector_events is not None or sent_clips is not None
+    tg_verified: dict[tuple[str, str], dict] = {}
+    if check_tg_evidence:
+        if collector_events is None or sent_clips is None or not str(reviewer_chat_id or "").strip():
+            errors.append("manifest: التحقق من سجل جامع تليجرام يتطلب collector_events و sent_clips و reviewer_chat_id")
+        else:
+            matched = match_telegram_decisions(
+                collector_events, sent_clips, reviewer_chat_id=str(reviewer_chat_id)
+            )
+            tg_verified = matched["decisions_by_kind_key"]
 
     seen_files: set[str] = set()
     seen_kind_key: set[tuple[str, str]] = set()
@@ -576,6 +805,8 @@ def validate_manifest(
         if kind in ("word_image", "word_audio") and isinstance(key, str) and key:
             if key not in all_bank_words:
                 errors.append(f"{where}: كلمة «{key}» لا تطابق البنك حرفيًا بالتشكيل")
+            if kind == "word_image" and key in point_to_body_set:
+                errors.append(f"{where}: كلمة «{key}» مصنَّفة point_to_body ويُمنع إرفاق صورة word_image لها")
         elif kind == "letter_sound" and isinstance(key, str) and key:
             if len(key) != 2 or key[0] not in letter_set or key[1] not in ARABIC_VOWELS:
                 errors.append(f"{where}: مفتاح صوت الحرف «{key}» غير صالح (المطلوب حرف + حركة)")
@@ -589,6 +820,18 @@ def validate_manifest(
         is_audio = kind in AUDIO_KINDS or (is_safe_media_path(rel) and Path(rel).suffix.lower() in AUDIO_EXTS)
         if is_audio:
             prov_errs = audio_provenance_errors(entry, where=where)
+            if check_tg_evidence and entry.get("source") in TTS_AUDIO_SOURCES and not prov_errs:
+                tg_rec = tg_verified.get((str(kind), str(key)))
+                if (
+                    tg_rec is None
+                    or tg_rec.get("decision") != "approve"
+                    or tg_rec.get("approval_card_id") != entry.get("approval_card_id")
+                    or tg_rec.get("approved_on") != entry.get("approved_on")
+                ):
+                    prov_errs.append(
+                        f"{where}: موافقة TTS بلا رد مطابق من المراجع في سجل جامع تليجرام "
+                        f"(approval_card_id={entry.get('approval_card_id')!r}, approved_on={entry.get('approved_on')!r})"
+                    )
             errors.extend(prov_errs)
             if not prov_errs and hash_ok and kind in AUDIO_KINDS and is_safe_media_path(rel):
                 valid_approved_audio_files.add(rel)
@@ -651,6 +894,10 @@ def validate_week_media(
     for entry in (manifest.get("assets") or []) if isinstance(manifest, dict) else []:
         if isinstance(entry, dict) and isinstance(entry.get("file"), str):
             by_file[entry["file"]] = entry
+    raw_ptb = (manifest.get("point_to_body") or []) if isinstance(manifest, dict) else []
+    point_to_body_set: set[str] = {
+        w for w in raw_ptb if isinstance(w, str) and w
+    } if isinstance(raw_ptb, list) else set()
 
     def check_ref(where: str, rel: Any, expected_kind: str, expected_key: Optional[str]) -> Optional[dict]:
         if not isinstance(rel, str) or not rel:
@@ -729,11 +976,19 @@ def validate_week_media(
                         errors.append(f"{cwhere}: كلمة مكرَّرة في word_cards («{word}»)")
                     seen_words.add(word)
                 if "image" in card:
+                    if card.get("point_to_body") is True or word in point_to_body_set:
+                        errors.append(f"{cwhere}: كلمة «{word}» مصنَّفة point_to_body ولا يجوز إرفاق صورة لها")
                     check_ref(f"{cwhere}.image", card["image"], "word_image", word if isinstance(word, str) else None)
+                if "point_to_body" in card:
+                    if card["point_to_body"] is not True or word not in point_to_body_set:
+                        errors.append(f"{cwhere}: علامة point_to_body غير مطابقة للـmanifest لكلمة «{word}»")
                 if "audio" in card:
                     check_ref(f"{cwhere}.audio", card["audio"], "word_audio", word if isinstance(word, str) else None)
-            if not any(isinstance(c, dict) and ("image" in c or "audio" in c) for c in cards):
-                errors.append(f"{wid}: word_cards بلا أي صورة أو صوت (يجب حذف الحقل عند غياب الوسائط)")
+            if not any(
+                isinstance(c, dict) and ("image" in c or "audio" in c or c.get("point_to_body") is True)
+                for c in cards
+            ):
+                errors.append(f"{wid}: word_cards بلا أي صورة أو صوت أو point_to_body (يجب حذف الحقل عند غياب الوسائط)")
 
     if "letter_video" in arabic:
         vid = arabic["letter_video"]

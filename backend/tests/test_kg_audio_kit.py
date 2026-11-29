@@ -125,25 +125,141 @@ def test_retry_cap_moves_clip_to_text_only_and_register_blocks_unapproved(tmp_pa
     )
     assert res0["added"] == [] and res0["total_assets"] == 0
 
-    # Rejecting l_mim_fatha 3 times (initial + 2 retries max) moves it permanently to text_only
-    r1 = kit.record_ear_decision(state, "l_mim_fatha", decision="reject", reason="short vowel too long")
-    assert r1["status"] == "needs_retry" and kit.can_generate_attempt(r1) == (True, 2, "ok")
-    r2 = kit.record_ear_decision(state, "l_mim_fatha", decision="reject", reason="still stretched")
-    assert r2["status"] == "needs_retry" and kit.can_generate_attempt(r2) == (True, 3, "ok")
-    r3 = kit.record_ear_decision(state, "l_mim_fatha", decision="reject", reason="still off")
-    assert r3["status"] == "text_only"
-    assert kit.can_generate_attempt(r3)[0] is False
+    # Standalone CLI/API approve without Telegram collector evidence MUST be refused
+    with pytest.raises(ValueError):
+        kit.record_ear_decision(state, "l_ba_fatha", decision="approve")
+    kit.save_state(state_p, state)
+    cli_proc = subprocess.run(
+        [sys.executable, str(TOOLS_DIR / "kg_audio_kit.py"), "record-decision",
+         "--state", str(state_p), "--clip-id", "l_ba_fatha", "--decision", "approve"],
+        capture_output=True, text=True,
+    )
+    assert cli_proc.returncode != 0
+    assert json.loads(state_p.read_text(encoding="utf-8"))["clips"]["l_ba_fatha"]["status"] == "pending_ear_review"
+
+    # Rejecting l_mim_fatha 3 times via Telegram "لا + السبب" moves it permanently to text_only
+    reviewer = "reviewer-chat-42"
+    sent_clips = [
+        {"clip_id": "l_ba_fatha", "kind": "letter_sound", "key": "بَ", "message_id": 181},
+        {"clip_id": "l_mim_fatha", "kind": "letter_sound", "key": "مَ", "message_id": 186},
+    ]
+    reject_events = [
+        {"event_type": "reply", "update_id": 10, "message_id": 210, "reply_to_message_id": 186,
+         "chat_id": reviewer, "from_id": reviewer, "date_iso": "2026-11-29", "text": "لا الحركة ممدودة"},
+        {"event_type": "reply", "update_id": 11, "message_id": 211, "reply_to_message_id": 186,
+         "chat_id": reviewer, "from_id": reviewer, "date_iso": "2026-11-29", "text": "لا ما زالت طويلة"},
+        {"event_type": "reply", "update_id": 12, "message_id": 212, "reply_to_message_id": 186,
+         "chat_id": reviewer, "from_id": reviewer, "date_iso": "2026-11-29", "text": "لا غير واضح"},
+    ]
+    sync_rej = kit.sync_decisions_from_telegram(
+        state, collector_events=reject_events, sent_clips=sent_clips, reviewer_chat_id=reviewer
+    )
+    assert len(sync_rej["rejected_now"]) == 3
+    r_mim = state["clips"]["l_mim_fatha"]
+    assert r_mim["status"] == "text_only"
+    assert r_mim["rejection_reasons"] == ["الحركة ممدودة", "ما زالت طويلة", "غير واضح"]
+    assert kit.can_generate_attempt(r_mim)[0] is False
     kit.save_state(state_p, state)
     assert json.loads(state_p.read_text(encoding="utf-8"))["text_only_list"] == ["l_mim_fatha"]
 
-    # Approving l_ba_fatha with card id + date promotes ONLY it and passes full verify()
-    kit.record_ear_decision(
-        state, "l_ba_fatha", decision="approve", approval_card_id="kg_tts_p01", approved_on="2026-11-29",
+    # Unclear / wrong-chat / wrong-reply-target messages MUST leave l_ba_fatha pending
+    noisy_events = [
+        {"event_type": "reply", "update_id": 20, "message_id": 220, "reply_to_message_id": 181,
+         "chat_id": "stranger-99", "from_id": "stranger-99", "date_iso": "2026-11-29", "text": "تمام"},
+        {"event_type": "reply", "update_id": 21, "message_id": 221, "reply_to_message_id": 999,
+         "chat_id": reviewer, "from_id": reviewer, "date_iso": "2026-11-29", "text": "تمام"},
+        {"event_type": "reply", "update_id": 22, "message_id": 222, "reply_to_message_id": 181,
+         "chat_id": reviewer, "from_id": reviewer, "date_iso": "2026-11-29", "text": "ممكن نعيده لاحقًا"},
+    ]
+    sync_noisy = kit.sync_decisions_from_telegram(
+        state, collector_events=noisy_events, sent_clips=sent_clips, reviewer_chat_id=reviewer
     )
+    assert sync_noisy["approved_now"] == []
+    assert state["clips"]["l_ba_fatha"]["status"] == "pending_ear_review"
+    assert len(sync_noisy["clarification_needed"]) == 1
+    assert sync_noisy["clarification_needed"][0]["reply_message_id"] == 222
+
+    # Forged state approval without a matching collector reply MUST be refused at registration time
+    forged_state = json.loads(json.dumps(state))
+    forged_state["clips"]["l_ba_fatha"].update({
+        "status": "approved", "ear_approved": True,
+        "approval_card_id": "299", "approved_on": "2026-11-29",
+    })
+    with pytest.raises(ValueError, match="سجل جامع تليجرام"):
+        kit.register_approved_into_manifest(
+            forged_state, manifest_path=manifest_p, app_root=tmp_path, source_root=tmp_path,
+            collector_events=noisy_events, sent_clips=sent_clips, reviewer_chat_id=reviewer, copy_files=True,
+        )
+
+    # Genuine reviewer reply «تمام» to clip message 181 -> approval_card_id=251, approved_on=2026-11-29
+    good_events = reject_events + noisy_events + [
+        {"event_type": "reply", "update_id": 25, "message_id": 251, "reply_to_message_id": 181,
+         "chat_id": reviewer, "from_id": reviewer, "date_iso": "2026-11-29", "text": "تمام"},
+    ]
+    sync_ok = kit.sync_decisions_from_telegram(
+        state, collector_events=good_events, sent_clips=sent_clips, reviewer_chat_id=reviewer
+    )
+    assert sync_ok["approved_now"] == ["l_ba_fatha"]
+    assert state["clips"]["l_ba_fatha"]["approval_card_id"] == "251"
+    assert state["clips"]["l_ba_fatha"]["approved_on"] == "2026-11-29"
+    assert sync_ok["clarification_needed"] == []
+
     res1 = kit.register_approved_into_manifest(
-        state, manifest_path=manifest_p, app_root=tmp_path, source_root=tmp_path, copy_files=True,
+        state, manifest_path=manifest_p, app_root=tmp_path, source_root=tmp_path,
+        collector_events=good_events, sent_clips=sent_clips, reviewer_chat_id=reviewer, copy_files=True,
     )
     assert res1["added"] == ["l_ba_fatha"] and res1["total_assets"] == 1
 
-    errs = kit.verify_registered_audio(manifest_path=manifest_p, app_root=tmp_path, check_loudness=True)
-    assert errs == [], errs
+    # Verify passes with matching collector log, and FAILS if collector log lacks the reply!
+    errs_ok = kit.verify_registered_audio(
+        manifest_path=manifest_p, app_root=tmp_path,
+        collector_events=good_events, sent_clips=sent_clips, reviewer_chat_id=reviewer, check_loudness=True,
+    )
+    assert errs_ok == [], errs_ok
+
+    errs_missing = kit.verify_registered_audio(
+        manifest_path=manifest_p, app_root=tmp_path,
+        collector_events=noisy_events, sent_clips=sent_clips, reviewer_chat_id=reviewer, check_loudness=False,
+    )
+    assert any("بلا رد مطابق" in e for e in errs_missing), errs_missing
+
+
+def test_inline_keyboard_callback_binds_to_clip_message_and_markup():
+    markup = kit.build_review_inline_markup("l_ba_fatha")
+    row = markup["inline_keyboard"][0]
+    assert row[0]["callback_data"] == "kg_aud:approve:l_ba_fatha"
+    assert row[1]["callback_data"] == "kg_aud:reject:l_ba_fatha"
+
+    reviewer = "reviewer-chat-77"
+    sent_clips = [{"clip_id": "l_ba_fatha", "kind": "letter_sound", "key": "بَ", "message_id": 310}]
+    state = {
+        "schema": "kg_home.audio_review_state/1",
+        "clips": {
+            "l_ba_fatha": {
+                "clip_id": "l_ba_fatha", "kind": "letter_sound", "key": "بَ",
+                "status": "pending_ear_review", "ear_approved": False, "attempt": 1, "rejections": 0,
+            }
+        },
+        "text_only_list": [],
+    }
+    # Callback with mismatched message_id MUST be ignored
+    bad_cb = [{"event_type": "callback", "update_id": 1, "callback_query_id": "q1",
+               "message_id": 999, "chat_id": reviewer, "from_id": reviewer,
+               "date_iso": "2026-11-29", "data": "kg_aud:approve:l_ba_fatha"}]
+    res_bad = kit.sync_decisions_from_telegram(
+        state, collector_events=bad_cb, sent_clips=sent_clips, reviewer_chat_id=reviewer
+    )
+    assert res_bad["approved_now"] == []
+    assert state["clips"]["l_ba_fatha"]["status"] == "pending_ear_review"
+
+    # Callback with exact clip message_id approves cleanly
+    good_cb = [{"event_type": "callback", "update_id": 2, "callback_query_id": "q2",
+                "message_id": 310, "chat_id": reviewer, "from_id": reviewer,
+                "date_iso": "2026-11-29", "data": "kg_aud:approve:l_ba_fatha"}]
+    res_good = kit.sync_decisions_from_telegram(
+        state, collector_events=good_cb, sent_clips=sent_clips, reviewer_chat_id=reviewer
+    )
+    assert res_good["approved_now"] == ["l_ba_fatha"]
+    assert state["clips"]["l_ba_fatha"]["approval_card_id"] == "cb:q2"
+    assert state["clips"]["l_ba_fatha"]["approved_on"] == "2026-11-29"
+    assert state["clips"]["l_ba_fatha"]["evidence_type"] == "callback"
