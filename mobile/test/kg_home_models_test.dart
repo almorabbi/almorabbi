@@ -316,7 +316,17 @@ void main() {
     test('outcomes with their sources, counts and state, by strand', () {
       final r = KgReadiness.fromJson(kgReadinessJson());
       expect(r.disclaimer, kKgDisclaimer);
-      expect(r.outcomes, hasLength(3));
+      expect(r.outcomes, hasLength(4));
+      expect(r.levels, [1]);
+      expect(r.summary.otherLevel, 1);
+      expect(r.outcomes.last.state, KgOutcomeState.otherLevel);
+      expect(r.outcomes.last.items.total, 0);
+      // «عن المعايير»: published standards once each; the programme's own
+      // goals are not a standard.
+      expect(r.standards.map((s) => s.label), [
+        'لغتي — الصف الأول',
+        'Common Core — القراءة التأسيسية للروضة',
+      ]);
       expect(r.summary.mostly, 1);
       expect(r.summary.inProgress, 1);
       expect(r.summary.unrated, 1);
@@ -339,7 +349,7 @@ void main() {
 
       final groups = r.byStrand;
       expect(groups.map((g) => g.$1), ['quran', 'arabic']);
-      expect(groups.last.$2.map((o) => o.id), ['A1', 'A2']);
+      expect(groups.last.$2.map((o) => o.id), ['A1', 'A2', 'A3']);
       expect(r.strandTitle('arabic'), 'العربية');
     });
 

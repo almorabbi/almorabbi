@@ -24,6 +24,7 @@ String kgOutcomeStateLabel(AppLocalizations l10n, KgOutcomeState state) =>
       KgOutcomeState.inProgress => l10n.kgHomeStateInProgress,
       KgOutcomeState.mostly => l10n.kgHomeStateMostly,
       KgOutcomeState.mastered => l10n.kgHomeStateMastered,
+      KgOutcomeState.otherLevel => l10n.kgHomeStateOtherLevel,
     };
 
 class KgReadinessScreen extends ConsumerWidget {
@@ -91,6 +92,8 @@ class _ReadinessBody extends StatelessWidget {
                   (KgOutcomeState.mostly, summary.mostly),
                   (KgOutcomeState.inProgress, summary.inProgress),
                   (KgOutcomeState.unrated, summary.unrated),
+                  if (summary.otherLevel > 0)
+                    (KgOutcomeState.otherLevel, summary.otherLevel),
                 ])
                   KgPill(
                     l10n.kgHomeCountLabel(
@@ -117,8 +120,42 @@ class _ReadinessBody extends StatelessWidget {
                 ],
               ),
             ),
+          if (r.standards.isNotEmpty) _AboutStandards(sources: r.standards),
         ],
       ],
+    );
+  }
+}
+
+/// «عن المعايير»: the published standards behind the outcomes, folded away.
+/// They are for the parent who asks where the outcomes came from — an
+/// outcome's own tile carries what the child does, not a citation.
+class _AboutStandards extends StatelessWidget {
+  const _AboutStandards({required this.sources});
+  final List<KgSource> sources;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final c = context.colors;
+    final small = TextStyle(color: c.textSecondary, fontSize: 12.5, height: 1.55);
+    return Theme(
+      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+      child: ExpansionTile(
+        key: const ValueKey('kg_readiness_standards'),
+        tilePadding: EdgeInsets.zero,
+        childrenPadding: const EdgeInsets.only(bottom: Dt.s12),
+        expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+        title: Text(
+          l10n.kgHomeAboutStandards,
+          style: TextStyle(color: c.ink, fontSize: 14, fontWeight: FontWeight.w800),
+        ),
+        children: [
+          Text(l10n.kgHomeAboutStandardsBody, style: small),
+          const SizedBox(height: 6),
+          for (final s in sources) ContentText('• ${s.label}', style: small),
+        ],
+      ),
     );
   }
 }
@@ -132,9 +169,7 @@ class _OutcomeTile extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final c = context.colors;
     final o = outcome;
-    final arabic = Localizations.localeOf(context).languageCode == 'ar';
     final small = TextStyle(color: c.textSecondary, fontSize: 12.5, height: 1.55);
-    final label = small.copyWith(fontWeight: FontWeight.w800);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -156,21 +191,6 @@ class _OutcomeTile extends StatelessWidget {
             style: small,
           ),
         ],
-        // A label, then the server's words on their own line: the two can be
-        // in different languages, and one line would tangle their directions.
-        if (o.benchmark != null) ...[
-          const SizedBox(height: 6),
-          Text(l10n.kgHomeBenchmark, style: label),
-          ContentText(o.benchmark!, style: small),
-        ],
-        if (o.sources.isNotEmpty) ...[
-          const SizedBox(height: 6),
-          Text(l10n.kgHomeSources, style: label),
-          ContentText(
-            o.sources.map((s) => s.label).join(arabic ? '، ' : ', '),
-            style: small,
-          ),
-        ],
       ],
     );
   }
@@ -189,11 +209,12 @@ class _StateChip extends StatelessWidget {
       KgOutcomeState.inProgress => Icons.timelapse,
       KgOutcomeState.mostly => Icons.check_circle_outline,
       KgOutcomeState.mastered => Icons.check_circle,
+      KgOutcomeState.otherLevel => Icons.skip_next_outlined,
     };
     return KgPill(
       kgOutcomeStateLabel(l10n, state),
       icon: icon,
-      strong: state != KgOutcomeState.unrated,
+      strong: state != KgOutcomeState.unrated && state != KgOutcomeState.otherLevel,
     );
   }
 }

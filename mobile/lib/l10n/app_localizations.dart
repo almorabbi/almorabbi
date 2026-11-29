@@ -12932,17 +12932,23 @@ abstract class AppLocalizations {
   /// **'البنود — أتقن: {mastered} · يحاول: {trying} · لم يبدأ: {notYet} · لم يُقيَّم بعد: {unrated}'**
   String kgHomeItemCounts(int mastered, int trying, int notYet, int unrated);
 
-  /// No description provided for @kgHomeBenchmark.
+  /// No description provided for @kgHomeStateOtherLevel.
   ///
   /// In ar, this message translates to:
-  /// **'المرجع'**
-  String get kgHomeBenchmark;
+  /// **'في مستوى آخر'**
+  String get kgHomeStateOtherLevel;
 
-  /// No description provided for @kgHomeSources.
+  /// No description provided for @kgHomeAboutStandards.
   ///
   /// In ar, this message translates to:
-  /// **'المصادر'**
-  String get kgHomeSources;
+  /// **'عن المعايير'**
+  String get kgHomeAboutStandards;
+
+  /// No description provided for @kgHomeAboutStandardsBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'صيغت مخرجات البرنامج بالرجوع إلى هذه المعايير والمراجع المنشورة. البرنامج غير رسمي ولا يمثّل أيًّا منها.'**
+  String get kgHomeAboutStandardsBody;
 
   /// No description provided for @kgHomeReadinessEmpty.
   ///

@@ -7720,10 +7720,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get kgHomeBenchmark => 'Benchmark';
+  String get kgHomeStateOtherLevel => 'In another level';
 
   @override
-  String get kgHomeSources => 'Sources';
+  String get kgHomeAboutStandards => 'About the standards';
+
+  @override
+  String get kgHomeAboutStandardsBody =>
+      'The outcomes were written with reference to these published standards and sources. The program is unofficial and represents none of them.';
 
   @override
   String get kgHomeReadinessEmpty => 'No skills to show right now.';

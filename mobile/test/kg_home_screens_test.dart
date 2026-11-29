@@ -765,7 +765,7 @@ void main() {
   });
 
   group('readiness', () {
-    testWidgets('outcomes by strand, each with its state, counts and sources', (tester) async {
+    testWidgets('outcomes by strand with state and counts; citations only behind «عن المعايير»', (tester) async {
       await pumpKg(tester, const KgReadinessScreen(childId: kChildId), client: FakeKgClient());
       await settle(tester);
       expect(find.text(ar.kgHomeReadinessTitle), findsOneWidget);
@@ -775,27 +775,38 @@ void main() {
       expect(find.text(ar.kgHomeCountLabel(ar.kgHomeStateUnrated, 1)), findsOneWidget);
       expect(find.text(ar.kgHomeCountLabel(ar.kgHomeStateMostly, 1)), findsOneWidget);
       expect(find.text(ar.kgHomeCountLabel(ar.kgHomeStateMastered, 0)), findsOneWidget);
+      expect(find.text(ar.kgHomeCountLabel(ar.kgHomeStateOtherLevel, 1)), findsOneWidget);
 
       final quran = find.byKey(const ValueKey('kg_readiness_strand_quran'));
       await scrollTo(tester, quran);
       expect(find.descendant(of: quran, matching: find.text('القرآن')), findsOneWidget);
       expect(find.descendant(of: quran, matching: find.text(ar.kgHomeStateInProgress)), findsOneWidget);
       await scrollTo(tester, find.text(ar.kgHomeItemCounts(3, 1, 0, 24)));
-      expect(find.descendant(of: quran, matching: find.text(ar.kgHomeSources)), findsOneWidget);
-      expect(find.text('منهج روضة البيت'), findsOneWidget);
+      // The parent sees what the child does — not a research note on the tile.
+      expect(find.text('منهج روضة البيت'), findsNothing);
 
       final arabic = find.byKey(const ValueKey('kg_readiness_strand_arabic'));
       await scrollTo(tester, find.text('يسمّي الحروف الثمانية والعشرين وينطق أصواتها.'));
       // Nobody rated it: it says so, in words.
       expect(find.descendant(of: arabic, matching: find.text(ar.kgHomeStateUnrated)), findsOneWidget);
-      await scrollTo(
-        tester,
-        find.text('لغتي — الصف الأول، Common Core — القراءة التأسيسية للروضة'),
-      );
-      expect(find.descendant(of: arabic, matching: find.text(ar.kgHomeBenchmark)), findsOneWidget);
-      expect(find.text('يطابق مؤشر نهاية الروضة في القراءة التأسيسية.'), findsOneWidget);
+      expect(find.text('يطابق مؤشر نهاية الروضة في القراءة التأسيسية.'), findsNothing);
       await scrollTo(tester, find.text('يذكر أول صوت في كلمة يسمعها.'));
       expect(find.descendant(of: arabic, matching: find.text(ar.kgHomeStateMostly)), findsOneWidget);
+      // An outcome taught in a level this family has not worked in: said so,
+      // with no «لم يُقيَّم بعد» count of items nobody asked them to rate.
+      await scrollTo(tester, find.text('يقرأ كلمات مشكولة فيها مدّ وسكون.'));
+      expect(find.descendant(of: arabic, matching: find.text(ar.kgHomeStateOtherLevel)), findsOneWidget);
+      expect(find.text(ar.kgHomeItemCounts(0, 0, 0, 0)), findsNothing);
+
+      // Where the outcomes came from sits folded at the end.
+      final about = find.byKey(const ValueKey('kg_readiness_standards'));
+      await scrollTo(tester, about);
+      expect(find.text('• لغتي — الصف الأول'), findsNothing);
+      await tester.tap(find.text(ar.kgHomeAboutStandards));
+      await settle(tester);
+      expect(find.text('• لغتي — الصف الأول'), findsOneWidget);
+      expect(find.text('• Common Core — القراءة التأسيسية للروضة'), findsOneWidget);
+      expect(find.text('• منهج روضة البيت'), findsNothing);
       expectNoVerdicts(tester);
       expect(tester.takeException(), isNull);
     });

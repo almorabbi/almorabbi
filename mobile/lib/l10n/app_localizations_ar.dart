@@ -7674,10 +7674,14 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get kgHomeBenchmark => 'المرجع';
+  String get kgHomeStateOtherLevel => 'في مستوى آخر';
 
   @override
-  String get kgHomeSources => 'المصادر';
+  String get kgHomeAboutStandards => 'عن المعايير';
+
+  @override
+  String get kgHomeAboutStandardsBody =>
+      'صيغت مخرجات البرنامج بالرجوع إلى هذه المعايير والمراجع المنشورة. البرنامج غير رسمي ولا يمثّل أيًّا منها.';
 
   @override
   String get kgHomeReadinessEmpty => 'لا مهارات لعرضها الآن.';

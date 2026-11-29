@@ -78,12 +78,17 @@ enum KgOutcomeState {
   unrated,
   inProgress,
   mostly,
-  mastered;
+  mastered,
+
+  /// Every check-list item of this outcome sits in a level the family has not
+  /// worked in: it is not counted, and it is not "not rated yet" either.
+  otherLevel;
 
   static KgOutcomeState fromWire(Object? v) => switch (v) {
     'in_progress' => inProgress,
     'mostly' => mostly,
     'mastered' => mastered,
+    'other_level' => otherLevel,
     _ => unrated,
   };
 }
@@ -713,19 +718,21 @@ class KgOutcome {
   ];
 }
 
-/// `{mastered, mostly, in_progress, unrated}` — outcomes per state.
+/// `{mastered, mostly, in_progress, unrated, other_level}` — outcomes per state.
 class KgReadinessSummary {
   const KgReadinessSummary({
     this.mastered = 0,
     this.mostly = 0,
     this.inProgress = 0,
     this.unrated = 0,
+    this.otherLevel = 0,
   });
 
   final int mastered;
   final int mostly;
   final int inProgress;
   final int unrated;
+  final int otherLevel;
 
   factory KgReadinessSummary.fromJson(Map<String, dynamic>? j) =>
       KgReadinessSummary(
@@ -733,6 +740,7 @@ class KgReadinessSummary {
         mostly: _int(j?['mostly']) ?? 0,
         inProgress: _int(j?['in_progress']) ?? 0,
         unrated: _int(j?['unrated']) ?? 0,
+        otherLevel: _int(j?['other_level']) ?? 0,
       );
 }
 
@@ -742,13 +750,31 @@ class KgReadiness {
     this.outcomes = const [],
     this.strands = const [],
     this.summary = const KgReadinessSummary(),
+    this.levels = const [],
     this.disclaimer,
   });
 
   final List<KgOutcome> outcomes;
   final List<KgStrandInfo> strands;
   final KgReadinessSummary summary;
+
+  /// The levels whose check-lists are counted here (the enrolled level, plus
+  /// any level that already holds a mark).
+  final List<int> levels;
   final String? disclaimer;
+
+  /// The published standards the outcomes were written against, each once, in
+  /// order of appearance. The programme's own goals (`status: own`) are not a
+  /// standard and are left out: this list sits behind «عن المعايير», never on
+  /// an outcome's own tile.
+  List<KgSource> get standards {
+    final seen = <String>{};
+    return [
+      for (final o in outcomes)
+        for (final s in o.sources)
+          if (s.status != 'own' && seen.add(s.label)) s,
+    ];
+  }
 
   /// The outcomes under each strand, in the server's strand order; a strand
   /// the `strands` list does not name comes after, in order of appearance.
@@ -777,6 +803,7 @@ class KgReadiness {
     outcomes: KgOutcome.listFrom(j['outcomes']),
     strands: KgStrandInfo.listFrom(j['strands']),
     summary: KgReadinessSummary.fromJson(_map(j['summary'])),
+    levels: _ints(j['levels']),
     disclaimer: _str(j['disclaimer']),
   );
 }

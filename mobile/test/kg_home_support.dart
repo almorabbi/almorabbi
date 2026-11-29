@@ -468,12 +468,22 @@ Map<String, dynamic> kgReadinessJson() => {
       'items': {'mastered': 2, 'trying': 0, 'not_yet': 0, 'unrated': 1},
       'state': 'mostly',
     },
+    {
+      // Its items all sit in level 2; this family has only worked in level 1.
+      'id': 'A3',
+      'strand': 'arabic',
+      'text': 'يقرأ كلمات مشكولة فيها مدّ وسكون.',
+      'sources': <Map<String, dynamic>>[],
+      'items': {'mastered': 0, 'trying': 0, 'not_yet': 0, 'unrated': 0},
+      'state': 'other_level',
+    },
   ],
+  'levels': [1],
   'strands': [
     {'id': 'quran', 'title': 'القرآن', 'priority': 1},
     {'id': 'arabic', 'title': 'العربية', 'priority': 2},
   ],
-  'summary': {'mastered': 0, 'mostly': 1, 'in_progress': 1, 'unrated': 1},
+  'summary': {'mastered': 0, 'mostly': 1, 'in_progress': 1, 'unrated': 1, 'other_level': 1},
   'disclaimer': kKgDisclaimer,
 };
 
