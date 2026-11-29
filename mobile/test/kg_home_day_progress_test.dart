@@ -17,6 +17,7 @@ import 'package:http/testing.dart';
 import 'package:almorabbi/api/tg_client.dart';
 import 'package:almorabbi/features/kg_home/data/kg_home_models.dart';
 import 'package:almorabbi/features/kg_home/screens/kg_day_screen.dart';
+import 'package:almorabbi/features/kg_home/screens/kg_week_screen.dart';
 
 import 'kg_home_support.dart';
 
@@ -385,6 +386,24 @@ void main() {
       expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('kg_day_mode_compact'))).selected, isTrue);
       expect(_cards(tester), 3);
       expect(find.text(ar.kgHomeStrandMath, skipOffstage: false), findsNothing);
+    });
+
+    testWidgets('the week list shows a compact day with the minutes it took', (tester) async {
+      // Found on the emulator: a day done in 16 minutes read «26 دقيقة» in the week.
+      final client = _Client(compact: _plan);
+      final progress = client.weeks[kKgWeekId]!['progress'] as Map;
+      progress['days_done'] = [1, 2];
+      progress['compact_days'] = [1];
+      final full = KgWeekView.fromJson(client.weeks[kKgWeekId]!).week;
+      await pumpKg(tester, const KgWeekScreen(childId: kChildId, weekId: kKgWeekId), client: client, phone: _tall);
+      await settle(tester);
+      final row1 = find.byKey(const ValueKey('kg_day_row_1'));
+      final row2 = find.byKey(const ValueKey('kg_day_row_2'));
+      expect(find.descendant(of: row1, matching: find.text(ar.kgHomeMinutes(16))), findsOneWidget);
+      expect(find.descendant(of: row1, matching: find.text(ar.kgHomeMinutes(full.dayOf(1)!.minutes!))), findsNothing);
+      // A day done in full keeps the card's own minutes.
+      expect(find.descendant(of: row2, matching: find.text(ar.kgHomeMinutes(full.dayOf(2)!.minutes!))), findsOneWidget);
+      _expectNoVerdicts(tester);
     });
 
     testWidgets('in English, at large text, the switch and its hint fit', (tester) async {

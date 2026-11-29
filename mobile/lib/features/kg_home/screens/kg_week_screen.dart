@@ -123,7 +123,7 @@ class _WeekBody extends ConsumerWidget {
                 for (final day in week.days)
                   _DayRow(
                     key: ValueKey('kg_day_row_${day.day}'),
-                    day: day,
+                    day: view.asDone(day),
                     done: view.daysDone.contains(day.day),
                     onTap: () => Navigator.of(
                       context,

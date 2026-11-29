@@ -645,6 +645,14 @@ class KgWeekView {
   /// day's card. Place-markers only: they say nothing about the day being done.
   final Map<int, List<int>> segmentsDone;
 
+  /// [day] as the family did it: its compact version when it was done as the
+  /// compact day (so a list of days shows the minutes they spent), else as is.
+  KgDay asDone(KgDay day) {
+    final plan = compact[day.day];
+    if (plan == null || !compactDays.contains(day.day)) return day;
+    return day.only(plan.segments, minutes: plan.minutes);
+  }
+
   /// Relative to the API host; null for a review week (nothing to print).
   final String? worksheetsUrl;
 
