@@ -177,3 +177,45 @@ def test_no_dictation_in_the_first_reading_unit():
                     text = kg_sheets._strip(" ".join([seg["title"], *seg["steps"], seg.get("say", ""), seg.get("tip", "")]))
                     assert not dictation.search(text), (wid, day["day"])
 
+
+def test_all_28_arabic_letter_trace_sheets_have_vector_strokes_and_arrows():
+    """Every Level-1 Arabic letter_trace worksheet must render Noto Naskh vector
+    outlines, hand-authored start dots, directional arrows, and stroke guidance
+    offline with zero scripts or external URLs."""
+    data = kg_sheets.letter_strokes_data()
+    letters = data.get("letters") or {}
+    assert len(letters) == 28
+    assert data.get("meta", {}).get("font_license") == "SIL Open Font License 1.1 (OFL-1.1)"
+
+    seen_letters = set()
+    for wid, w in _weeks().items():
+        for sh in w.get("worksheets") or []:
+            if sh.get("type") != "letter_trace":
+                continue
+            ch = sh["params"]["letter"]
+            seen_letters.add(ch)
+            assert ch in letters, (wid, ch)
+            spec = letters[ch]
+            assert spec["glyph_d"].startswith("M") and len(spec["glyph_d"]) > 20
+            assert spec["strokes"], ch
+
+            html_page = kg_sheets.page([sh], label=wid)
+            assert "<script" not in html_page.lower()
+            assert "http://" not in html_page and "https://" not in html_page
+            assert f'data-letter="{ch}"' in html_page
+            assert 'data-role="glyph"' in html_page
+            assert 'data-role="stroke"' in html_page
+            assert 'data-role="arrow"' in html_page
+            assert 'data-role="start-dot"' in html_page
+            assert 'class="lguide"' in html_page
+            assert kg_sheets.e(spec["table_line_ar"]) in html_page
+            # Model box + 4 practice boxes = 5 vector boxes per sheet
+            assert html_page.count('class="trace ltrace') == 5, ch
+            # Dots check: letters with dots get dot guides and a numbered dot step badge
+            if spec["dots"]:
+                assert 'data-role="dot-guide"' in html_page, ch
+                assert 'data-role="step-badge"' in html_page, ch
+
+    assert len(seen_letters) == 28
+
+
