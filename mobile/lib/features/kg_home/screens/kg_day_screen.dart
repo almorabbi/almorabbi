@@ -101,6 +101,24 @@ class _DayBodyState extends ConsumerState<_DayBody> {
     if (!identical(oldWidget.view, widget.view)) _daysDone = null;
   }
 
+  /// «يوم مضغوط»: null until the parent picks a mode on this screen.
+  bool? _compactChoice;
+
+  /// The day's compact version, when the server sent one that is shorter
+  /// than the card itself.
+  KgCompactDay? get _compactPlan {
+    final plan = widget.view.compact[widget.day.day];
+    if (plan == null || plan.segments.length >= widget.day.segments.length) {
+      return null;
+    }
+    return plan;
+  }
+
+  /// A day that was done compact opens compact; otherwise the full card.
+  bool get _compact =>
+      _compactPlan != null &&
+      (_compactChoice ?? widget.view.compactDays.contains(widget.day.day));
+
   Future<void> _setDone(bool done) async {
     if (_busy) return;
     final l10n = AppLocalizations.of(context);
@@ -113,11 +131,21 @@ class _DayBodyState extends ConsumerState<_DayBody> {
     final day = widget.day.day;
     setState(() => _busy = true);
     try {
-      final json = done
-          ? await client.markKgHomeDay(childId, weekId, day)
-          : await client.unmarkKgHomeDay(childId, weekId, day);
+      final compact = _compact;
+      final json = !done
+          ? await client.unmarkKgHomeDay(childId, weekId, day)
+          : compact
+          ? await client.markKgHomeDayCompact(childId, weekId, day)
+          : await client.markKgHomeDay(childId, weekId, day);
       unawaited(
-        Analytics.programAction('kg_home', done ? 'day_done' : 'day_undone'),
+        Analytics.programAction(
+          'kg_home',
+          !done
+              ? 'day_undone'
+              : compact
+              ? 'day_done_compact'
+              : 'day_done',
+        ),
       );
       final answered = json['days_done'] is List
           ? KgDayResult.fromJson(json).daysDone
@@ -141,7 +169,10 @@ class _DayBodyState extends ConsumerState<_DayBody> {
     final l10n = AppLocalizations.of(context);
     final c = context.colors;
     final week = widget.view.week;
-    final day = widget.day;
+    final plan = _compactPlan;
+    final day = _compact
+        ? widget.day.only(plan!.segments, minutes: plan.minutes)
+        : widget.day;
     final minutes = day.minutes ?? 0;
     final sheets = kgWorksheetsUri(ref, widget.view.worksheetsUrl);
 
@@ -163,6 +194,13 @@ class _DayBodyState extends ConsumerState<_DayBody> {
               alignment: AlignmentDirectional.centerStart,
               child: KgPill(l10n.kgHomeMinutes(minutes), icon: Icons.schedule),
             ),
+          ),
+        if (plan != null)
+          _DayModeSwitch(
+            compact: _compact,
+            onChanged: _busy
+                ? null
+                : (v) => setState(() => _compactChoice = v),
           ),
         for (var i = 0; i < day.segments.length; i++)
           _SegmentCard(
@@ -468,6 +506,59 @@ class _QuranLinks extends ConsumerWidget {
               ],
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// «اليوم كاملًا» or «يوم مضغوط». The compact day is three segments of this
+/// same card — it is offered as a way to keep the day, never as a lesser one.
+class _DayModeSwitch extends StatelessWidget {
+  const _DayModeSwitch({required this.compact, required this.onChanged});
+  final bool compact;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final c = context.colors;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Dt.s12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: Dt.s8,
+            runSpacing: Dt.s4,
+            children: [
+              ChoiceChip(
+                key: const ValueKey('kg_day_mode_full'),
+                label: Text(l10n.kgHomeDayFull),
+                selected: !compact,
+                onSelected: onChanged == null ? null : (_) => onChanged!(false),
+              ),
+              ChoiceChip(
+                key: const ValueKey('kg_day_mode_compact'),
+                label: Text(l10n.kgHomeDayCompact),
+                selected: compact,
+                onSelected: onChanged == null ? null : (_) => onChanged!(true),
+              ),
+            ],
+          ),
+          if (compact)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                l10n.kgHomeCompactHint,
+                key: const ValueKey('kg_day_compact_hint'),
+                style: TextStyle(
+                  color: c.textSecondary,
+                  fontSize: 13,
+                  height: 1.55,
+                ),
+              ),
+            ),
         ],
       ),
     );

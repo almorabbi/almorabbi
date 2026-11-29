@@ -201,7 +201,7 @@
 | PUT | `/api/children/{child_id}/kg-home/level` | جهاز + طفل | بدء البرنامج بمستوى أو تغييره |
 | DELETE | `/api/children/{child_id}/kg-home` | جهاز + طفل | ترك البرنامج وحذف سجل الطفل فيه |
 | GET | `/api/children/{child_id}/kg-home/weeks/{week_id}` | جهاز + طفل | أسبوع كامل: خمس بطاقات يوم، أوراق، تقييم، وتقدّم الطفل |
-| POST | `/api/children/{child_id}/kg-home/weeks/{week_id}/days/{day}` | جهاز + طفل | تعليم يوم منجز |
+| POST | `/api/children/{child_id}/kg-home/weeks/{week_id}/days/{day}` | جهاز + طفل | تعليم يوم منجز؛ `mode: compact` لليوم المضغوط (ثلاث فقرات من البطاقة نفسها، ويُحسب منجزًا) |
 | DELETE | `/api/children/{child_id}/kg-home/weeks/{week_id}/days/{day}` | جهاز + طفل | إلغاء التعليم |
 | PUT | `/api/children/{child_id}/kg-home/weeks/{week_id}/assessment` | جهاز + طفل | حفظ علامات تقييم الأسبوع (ما يعرّفه ملف الأسبوع فقط) |
 | GET | `/api/children/{child_id}/kg-home/readiness` | جهاز + طفل | «جاهزية الصف الأول»: المخرجات بمصادرها وحالتها، بعدّ بنود المستويات التي عمل فيها الوالد فقط (`levels`، وحالة `other_level`) |

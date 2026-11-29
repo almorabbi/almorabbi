@@ -7604,6 +7604,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get kgHomeUndo => 'تراجع عن الإتمام';
 
   @override
+  String get kgHomeDayFull => 'اليوم كاملًا';
+
+  @override
+  String get kgHomeDayCompact => 'يوم مضغوط';
+
+  @override
+  String get kgHomeCompactHint =>
+      'يوم مزدحم؟ هذه ثلاث فقرات من بطاقة اليوم نفسها، وتكفي ليُحسب اليوم.';
+
+  @override
   String get kgHomeErrorNotEnrolled =>
       'اختاروا المستوى أولًا لتسجيل ما أتممتم.';
 

@@ -1573,7 +1573,9 @@ Segment `strand` is one of `quran, faith, habit, arabic, math, science, english,
 
 ### 13.5 `POST /api/children/{child_id}/kg-home/weeks/{week_id}/days/{day}`
 
-Marks day 1–5 done (idempotent). Returns `{"week_id", "days_done": [1, 2], "complete": false}`.
+Marks day 1–5 done (idempotent). Optional body `{"mode": "full" | "compact"}`; no body means `full`, anything else is `422 invalid_mode`. Returns `{"week_id", "days_done": [1, 2], "complete": false, "compact_days": [2]}`.
+
+**«يوم مضغوط» (the compact day).** The week view (§13.4) carries a top-level `compact: {"<day>": {"segments": [0, 1, 2], "minutes": 16}}` for every day: positions in that day's own `segments` — the Qur'an, then the story or the habit (the check-list on a day with neither), then Arabic. Nothing is written for it; offer it as a second view of the same card, show only those segments, and mark the day with `mode: compact`. It counts as the day done exactly like a full day (`days_done`, `complete`); `progress.compact_days` lists the days done that way. Marking a done day again changes how it was done and keeps its first date. Never present a compact day as a lesser or unfinished one.
 
 ### 13.6 `DELETE /api/children/{child_id}/kg-home/weeks/{week_id}/days/{day}`
 

@@ -98,6 +98,51 @@ def enabled() -> bool:
 
 def ensure_tables(conn: sqlite3.Connection) -> None:
     conn.executescript(CREATE_TABLES)
+    ensure_day_mode(conn)
+
+
+# A day is done either in full or as «يوم مضغوط»: three segments of the same
+# card (Qur'an, the story or the habit, Arabic). Both count as the day done.
+DAY_MODES = ("full", "compact")
+
+
+def ensure_day_mode(conn: sqlite3.Connection) -> None:
+    """v41: `kg_home_days.mode` — how the day was done. Additive; a row from
+    before the column reads `full`."""
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(kg_home_days)")}
+    if cols and "mode" not in cols:
+        conn.execute("ALTER TABLE kg_home_days ADD COLUMN mode TEXT NOT NULL DEFAULT 'full'")
+
+
+def compact_segments(day: dict) -> list[int]:
+    """Which segments of a day card make its compact version, by position:
+    the Qur'an, then the story or the habit (the week's check-list on a day
+    that has neither), then Arabic. Nothing is written for it — the three are
+    taken from the card the parent already has."""
+    segs = day.get("segments", [])
+
+    def first(*strands: str) -> Optional[int]:
+        return next((i for i, s in enumerate(segs) if s.get("strand") in strands), None)
+
+    middle = first("faith", "habit")
+    picks = [first("quran"), middle if middle is not None else first("assessment"), first("arabic")]
+    return sorted(i for i in picks if i is not None)
+
+
+def compact_days(doc: dict) -> dict[str, dict]:
+    """`{day: {segments: [positions], minutes}}` for every day of a week."""
+    out = {}
+    for day in doc.get("days", []):
+        idx = compact_segments(day)
+        segs = day.get("segments", [])
+        out[str(day["day"])] = {"segments": idx, "minutes": sum(int(segs[i].get("minutes") or 0) for i in idx)}
+    return out
+
+
+def _compact_done(conn: sqlite3.Connection, device_id: str, child_id: int, week_id: str) -> list[int]:
+    return [r["day"] for r in conn.execute(
+        "SELECT day FROM kg_home_days WHERE child_id = ? AND device_id = ? AND week_id = ? AND mode = 'compact' "
+        "ORDER BY day", (child_id, device_id, week_id))]
 
 
 def _now() -> str:
@@ -270,38 +315,47 @@ def week_view(device_id: str, child_id: int, week_id: str, lang: Optional[str]) 
         ensure_tables(conn)
         done = _days(conn, device_id, child_id).get(week_id, [])
         marks = _marks(conn, device_id, child_id, None if doc.get("kind") == "review" else week_id)
+        compact_done = _compact_done(conn, device_id, child_id, week_id)
     finally:
         conn.close()
     item_ids = {it["id"] for it in doc.get("assessment", [])}
     return {
         "week": doc,
         "progress": {"days_done": done, "complete": len(done) >= 5,
-                     "assessment": {i: s for i, s in marks.items() if i in item_ids}},
+                     "assessment": {i: s for i, s in marks.items() if i in item_ids},
+                     "compact_days": compact_done},
         "worksheets_url": f"/print/kg/{week_id}" if doc.get("worksheets") else None,
+        "compact": compact_days(doc),
     }
 
 
-def mark_day(device_id: str, child_id: int, week_id: str, day: int, done: bool) -> dict:
+def mark_day(device_id: str, child_id: int, week_id: str, day: int, done: bool, mode: str = "full") -> dict:
     week_doc(week_id)  # 404 for a week that does not exist
     if day not in range(1, 6):
         raise KgHomeError(422, "invalid_day")
+    if mode not in DAY_MODES:
+        raise KgHomeError(422, "invalid_mode")
     conn = get_conn()
     try:
         ensure_tables(conn)
         if _enrolment(conn, device_id, child_id) is None:
             raise KgHomeError(409, "not_enrolled")
         if done:
+            # Marking again keeps the first `done_at` and records how it was done this time.
             conn.execute(
-                "INSERT OR IGNORE INTO kg_home_days (device_id, child_id, week_id, day, done_at) "
-                "VALUES (?, ?, ?, ?, ?)", (device_id, child_id, week_id, day, _now()))
+                "INSERT INTO kg_home_days (device_id, child_id, week_id, day, done_at, mode) "
+                "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(child_id, week_id, day) DO UPDATE SET "
+                "mode = excluded.mode, device_id = excluded.device_id",
+                (device_id, child_id, week_id, day, _now(), mode))
         else:
             conn.execute("DELETE FROM kg_home_days WHERE child_id = ? AND device_id = ? AND week_id = ? AND day = ?",
                          (child_id, device_id, week_id, day))
         conn.commit()
         days = _days(conn, device_id, child_id).get(week_id, [])
+        compact_done = _compact_done(conn, device_id, child_id, week_id)
     finally:
         conn.close()
-    return {"week_id": week_id, "days_done": days, "complete": len(days) >= 5}
+    return {"week_id": week_id, "days_done": days, "complete": len(days) >= 5, "compact_days": compact_done}
 
 
 def save_assessment(device_id: str, child_id: int, week_id: str, items: dict[str, Optional[str]]) -> dict:

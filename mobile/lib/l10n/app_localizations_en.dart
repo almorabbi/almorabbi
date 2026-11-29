@@ -7649,6 +7649,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get kgHomeUndo => 'Undo';
 
   @override
+  String get kgHomeDayFull => 'Full day';
+
+  @override
+  String get kgHomeDayCompact => 'Compact day';
+
+  @override
+  String get kgHomeCompactHint =>
+      'A busy day? These three activities from today\'s own card are enough for the day to count.';
+
+  @override
   String get kgHomeErrorNotEnrolled =>
       'Choose a level first to record what you\'ve done.';
 

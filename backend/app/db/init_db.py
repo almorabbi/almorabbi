@@ -266,9 +266,10 @@ CREATE INDEX IF NOT EXISTS ix_referrals_referrer
 # 38 = dual-parent family account (families + members + invites + deletion_requests),
 # 39 = ramadan_marks.origin_hash (shared parent-lantern harmony + fawazir/pledge tags),
 # 40 = «روضة البيت»: kg_home_enrolments + kg_home_days + kg_home_assessments.
+# 41 = kg_home_days.mode («يوم مضغوط»).
 # Every _ensure_* step runs unconditionally and the stamp only ever moves up,
 # so branches can land in any order: keep the highest number.
-SCHEMA_VERSION = 40
+SCHEMA_VERSION = 41
 
 
 def db_path() -> Path:
@@ -471,6 +472,7 @@ def init_db() -> None:
     _ensure_families_v38(conn)
     _ensure_ramadan_origin_v39(conn)
     _ensure_kg_home_v40(conn)
+    _ensure_kg_home_day_mode_v41(conn)
 
     row = conn.execute("SELECT version FROM schema_version LIMIT 1").fetchone()
     if row is None:
@@ -1570,6 +1572,13 @@ def _ensure_kg_home_v40(conn: sqlite3.Connection) -> None:
     Additive and idempotent; the service ensures them too on first use."""
     from app.services.kg_home import CREATE_TABLES
     conn.executescript(CREATE_TABLES)
+
+
+def _ensure_kg_home_day_mode_v41(conn: sqlite3.Connection) -> None:
+    """v41: `kg_home_days.mode` — whether a «روضة البيت» day was done in full
+    or as the compact day. Additive; existing rows read `full`."""
+    from app.services.kg_home import ensure_day_mode
+    ensure_day_mode(conn)
 
 
 def _ensure_erased_devices_v35(conn: sqlite3.Connection) -> None:

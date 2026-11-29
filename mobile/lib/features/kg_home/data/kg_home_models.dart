@@ -354,6 +354,7 @@ class KgSegment {
   const KgSegment({
     required this.strand,
     required this.strandId,
+    this.index = 0,
     this.mode,
     this.kind,
     this.title,
@@ -409,11 +410,17 @@ class KgSegment {
   bool get opensStory =>
       storyId != null && (kind == 'story' || kind == 'retell');
 
+  /// Where this segment sits in its day's card as the server lists it. The
+  /// compact day and the per-segment ticks name segments by this position, so
+  /// it survives showing only some of them.
+  final int index;
+
   static List<KgSegment> listFrom(Object? v) => [
-    for (final j in _maps(v))
+    for (final (i, j) in _maps(v).indexed)
       KgSegment(
         strand: KgStrand.fromWire(j['strand']),
         strandId: _str(j['strand']) ?? '',
+        index: i,
         mode: _str(j['mode']),
         kind: _str(j['kind']),
         title: _str(j['title']),
@@ -440,6 +447,17 @@ class KgDay {
   final int day;
   final int? minutes;
   final List<KgSegment> segments;
+
+  /// This day with only the segments at [positions] (their [KgSegment.index]),
+  /// in card order — «يوم مضغوط».
+  KgDay only(List<int> positions, {int? minutes}) => KgDay(
+    day: day,
+    minutes: minutes ?? this.minutes,
+    segments: [
+      for (final s in segments)
+        if (positions.contains(s.index)) s,
+    ],
+  );
 
   static List<KgDay> listFrom(Object? v) => [
     for (final j in _maps(v))
@@ -606,12 +624,21 @@ class KgWeekView {
     this.complete = false,
     this.marks = const {},
     this.worksheetsUrl,
+    this.compact = const {},
+    this.compactDays = const [],
   });
 
   final KgWeek week;
   final List<int> daysDone;
   final bool complete;
   final Map<String, KgMark> marks;
+
+  /// Day number → its compact version («يوم مضغوط»): which of the card's own
+  /// segments, and how long they take. Empty from a server that has none.
+  final Map<int, KgCompactDay> compact;
+
+  /// The days in [daysDone] that were done as the compact day.
+  final List<int> compactDays;
 
   /// Relative to the API host; null for a review week (nothing to print).
   final String? worksheetsUrl;
@@ -624,19 +651,50 @@ class KgWeekView {
       complete: progress?['complete'] == true,
       marks: kgMarksFrom(progress?['assessment']),
       worksheetsUrl: _str(j['worksheets_url']),
+      compact: KgCompactDay.byDay(j['compact']),
+      compactDays: _ints(progress?['compact_days']),
     );
+  }
+}
+
+/// `{segments: [positions], minutes}` — the compact version of one day card.
+class KgCompactDay {
+  const KgCompactDay({this.segments = const [], this.minutes = 0});
+
+  /// Positions in the day's `segments`, in card order.
+  final List<int> segments;
+  final int minutes;
+
+  static Map<int, KgCompactDay> byDay(Object? v) {
+    final out = <int, KgCompactDay>{};
+    if (v is! Map) return out;
+    v.forEach((key, value) {
+      final day = _int(key);
+      final j = _map(value);
+      if (day == null || j == null) return;
+      final segments = _ints(j['segments']);
+      if (segments.isEmpty) return;
+      out[day] = KgCompactDay(segments: segments, minutes: _int(j['minutes']) ?? 0);
+    });
+    return out;
   }
 }
 
 /// The answer to marking or un-marking a day (§13.5–13.6).
 class KgDayResult {
-  const KgDayResult({this.daysDone = const [], this.complete = false});
+  const KgDayResult({
+    this.daysDone = const [],
+    this.complete = false,
+    this.compactDays = const [],
+  });
   final List<int> daysDone;
   final bool complete;
+  final List<int> compactDays;
 
   factory KgDayResult.fromJson(Map<String, dynamic> j) => KgDayResult(
     daysDone: _ints(j['days_done']),
     complete: j['complete'] == true,
+    compactDays: _ints(j['compact_days']),
   );
 }
 

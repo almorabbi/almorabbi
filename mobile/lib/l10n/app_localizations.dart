@@ -12806,6 +12806,24 @@ abstract class AppLocalizations {
   /// **'تراجع عن الإتمام'**
   String get kgHomeUndo;
 
+  /// No description provided for @kgHomeDayFull.
+  ///
+  /// In ar, this message translates to:
+  /// **'اليوم كاملًا'**
+  String get kgHomeDayFull;
+
+  /// No description provided for @kgHomeDayCompact.
+  ///
+  /// In ar, this message translates to:
+  /// **'يوم مضغوط'**
+  String get kgHomeDayCompact;
+
+  /// No description provided for @kgHomeCompactHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'يوم مزدحم؟ هذه ثلاث فقرات من بطاقة اليوم نفسها، وتكفي ليُحسب اليوم.'**
+  String get kgHomeCompactHint;
+
   /// No description provided for @kgHomeErrorNotEnrolled.
   ///
   /// In ar, this message translates to:

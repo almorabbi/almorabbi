@@ -92,11 +92,16 @@ def kg_week(child_id: int, week_id: str, request: Request, lang: Optional[str] =
         raise _refuse(exc) from None
 
 
-@router.post("/children/{child_id}/kg-home/weeks/{week_id}/days/{day}", summary="Mark a day done")
-def kg_day_done(child_id: int, week_id: str, day: int, request: Request):
+class DayBody(BaseModel):
+    # «يوم مضغوط»: three segments of the same card. A build that sends no body means the full day.
+    mode: str = Field("full", max_length=16)
+
+
+@router.post("/children/{child_id}/kg-home/weeks/{week_id}/days/{day}", summary="Mark a day done (in full or compact)")
+def kg_day_done(child_id: int, week_id: str, day: int, request: Request, body: Optional[DayBody] = None):
     device_id, _ = _child(request, child_id)
     try:
-        return kg.mark_day(device_id, child_id, week_id, day, done=True)
+        return kg.mark_day(device_id, child_id, week_id, day, done=True, mode=body.mode if body else "full")
     except kg.KgHomeError as exc:
         raise _refuse(exc) from None
 

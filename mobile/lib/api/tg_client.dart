@@ -3331,6 +3331,13 @@ class TgClient {
           int childId, String weekId, int day) =>
       _kgHomeCall('POST', '${_kgWeekPath(childId, weekId)}/days/$day');
 
+  /// The same call for «يوم مضغوط» (§13.5, `mode: compact`): the parent did
+  /// the day's three compact segments. It counts as the day done.
+  Future<Map<String, dynamic>> markKgHomeDayCompact(
+          int childId, String weekId, int day) =>
+      _kgHomeCall('POST', '${_kgWeekPath(childId, weekId)}/days/$day',
+          body: const {'mode': 'compact'});
+
   /// `DELETE …/kg-home/weeks/{week_id}/days/{day}` — un-mark it (§13.6).
   Future<Map<String, dynamic>> unmarkKgHomeDay(
           int childId, String weekId, int day) =>
