@@ -135,6 +135,10 @@ TABLE_DISCLOSURE = {
     "prayer_journeys": "Prayer Journey",
     # نور والقناديل (v36): which steps of the weekly plan the family marked.
     "weekly_plan_marks": "weekly-plan marks",
+    # «روضة البيت» (v40): the level chosen, the days marked done, the check-list marks.
+    "kg_home_enrolments": "Home Kindergarten",
+    "kg_home_days": "Home Kindergarten",
+    "kg_home_assessments": "Home Kindergarten",
     "milestone_alerts": "milestone reminders we sent",
     # Erased-device tombstones (v35): no id, but derived from one — disclosed.
     "erased_devices": "one-way hash of a deleted phone's identifier",
