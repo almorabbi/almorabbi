@@ -445,11 +445,11 @@ def selftest(content: str, app: str) -> bool:
             "schema": kg_media.MANIFEST_SCHEMA,
             "assets": [
                 {"kind": "letter_sound", "key": snd, "file": "docs/kg_home/audio/letters/l1_sound.m4a",
-                 "sha256": h(f_sound), "source": "human_recording", "recorder": "قارئ اختبار بشري"},
+                 "sha256": h(f_sound), "source": "human_recording", "recorder": "reciter-01"},
                 {"kind": "letter_name", "key": let, "file": "docs/kg_home/audio/letters/l1_name.m4a",
-                 "sha256": h(f_name), "source": "تسجيل بشري", "recorder": "قارئ اختبار بشري"},
+                 "sha256": h(f_name), "source": "تسجيل بشري", "recorder": "reciter-01"},
                 {"kind": "word_audio", "key": word0, "file": "docs/kg_home/audio/words/w0.m4a",
-                 "sha256": h(f_waud), "source": "human_recording", "recorder": "قارئ اختبار بشري"},
+                 "sha256": h(f_waud), "source": "human_recording", "recorder": "reciter-02"},
                 {"kind": "word_image", "key": word0, "file": "docs/kg_home/words/w0.webp",
                  "sha256": h(f_wimg), "source": "paper_cut_illustration"},
                 {"kind": "letter_video_poster", "key": let, "file": "docs/kg_home/videos/l1_poster.webp",
@@ -512,6 +512,10 @@ def selftest(content: str, app: str) -> bool:
             setup_valid(w, c)
             c.manifest["assets"][2]["recorder"] = ""
 
+        def fault_personal_name_recorder(w, c):
+            setup_valid(w, c)
+            c.manifest["assets"][2]["recorder"] = "أحمد"
+
         def fault_video_undeclared_audio(w, c):
             setup_valid(w, c)
             # الفيديو ذو قناة الصوت الفعلية يدّعي أنه صامت (audio_sources=[])
@@ -527,7 +531,8 @@ def selftest(content: str, app: str) -> bool:
             "كلمة في بطاقة بتشكيل مخالف للبنك": (fault_card_word_diacritics, letter, "لا تطابق البنك حرفيًا بالتشكيل"),
             "كلمة في الـmanifest بتشكيل مخالف للبنك": (fault_manifest_word_diacritics, letter, "لا تطابق البنك حرفيًا بالتشكيل"),
             "ملف صوت بمصدر غير بشري": (fault_non_human_audio, letter, "مصدره ليس تسجيلًا بشريًا"),
-            "ملف صوت بلا اسم المسجِّل": (fault_missing_recorder, letter, "بلا اسم المسجِّل"),
+            "ملف صوت بلا كود المسجِّل": (fault_missing_recorder, letter, "كود مسجِّل محايد"),
+            "ملف صوت باسم شخص بدل كود محايد": (fault_personal_name_recorder, letter, "كود مسجِّل محايد"),
             "فيديو حرف فيه قناة صوت غير مصرَّح بها": (fault_video_undeclared_audio, letter, "قناة صوت غير مصرَّح بها"),
             "فيديو حرف بقناة صوت غير مسجَّلة في الـmanifest": (fault_video_unregistered_audio_source, letter, "ليست تسجيلًا بشريًا مسجَّلًا في الـmanifest"),
         }

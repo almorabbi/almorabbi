@@ -11,8 +11,9 @@ Reuses the exact same serving mechanism as lesson media (`lesson-assets` +
 - Missing, unverified, or disk-absent assets are **omitted completely** from
   every API payload: zero dead URLs, zero `null` placeholders.
 - Audio provenance is fail-closed: every audio file must declare a human
-  recording source (`human_recording` / `تسجيل بشري`) and a real recorder name.
-  No AI/TTS audio is ever accepted or served.
+  recording source (`human_recording` / `تسجيل بشري`) and a neutral recorder
+  code (`reciter-01`, never a real person's name — this manifest lives in a
+  public repo). No AI/TTS audio is ever accepted or served.
 - Letter video audio provenance is fail-closed: a video must either have 0
   audio streams (`audio_sources: []`, verified on disk with `ffprobe` or MP4
   box inspection) or declare `audio_sources` exclusively referencing registered
@@ -62,16 +63,9 @@ KIND_EXTS: dict[str, frozenset[str]] = {
     "letter_video": VIDEO_EXTS,
 }
 
-# Exact or token-level names that cannot pass as a human recorder.
-FORBIDDEN_RECORDER_EXACT = frozenset({
-    "tts", "ai", "bot", "gemini", "elevenlabs", "openai", "google", "notebooklm",
-    "whisper", "synthetic", "generated", "auto", "unknown", "tbd", "n/a", "none",
-    "null", "placeholder", "مولد", "مولّد", "ذكاء اصطناعي", "آلي", "غير معروف",
-})
-FORBIDDEN_RECORDER_TOKENS = frozenset({
-    "tts", "ai", "bot", "gemini", "elevenlabs", "openai", "notebooklm",
-    "synthetic", "generated", "مولد", "مولّد",
-})
+# Neutral recorder code only (e.g. "reciter-01"): the manifest lives in a public
+# repo, so real personal names are strictly forbidden.
+RECORDER_CODE_RE = re.compile(r"^reciter-[0-9]{2,3}$")
 
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 ARABIC_VOWELS = frozenset({"َ", "ُ", "ِ", "ْ"})
@@ -94,19 +88,8 @@ def is_safe_media_path(rel: Any) -> bool:
 
 
 def is_valid_human_recorder(recorder: Any) -> bool:
-    """True only for a non-empty human recorder name (rejects blank/AI/TTS labels)."""
-    if not isinstance(recorder, str):
-        return False
-    clean = " ".join(recorder.strip().split())
-    if len(clean) < 2:
-        return False
-    low = clean.lower()
-    if low in FORBIDDEN_RECORDER_EXACT:
-        return False
-    tokens = re.split(r"[\s_\-/.,:()]+", low)
-    if any(t in FORBIDDEN_RECORDER_TOKENS for t in tokens if t):
-        return False
-    return True
+    """True only for a neutral recorder code (`reciter-01`, never a real name)."""
+    return isinstance(recorder, str) and bool(RECORDER_CODE_RE.match(recorder))
 
 
 def is_valid_duration(val: Any) -> bool:
@@ -117,7 +100,7 @@ def is_valid_duration(val: Any) -> bool:
     )
 
 
-@lru_cache(maxsize=512)
+@lru_cache(maxsize=2048)
 def _cached_file_sha256(path_str: str, mtime_ns: int, size: int) -> str:  # noqa: ARG001
     h = hashlib.sha256()
     with open(path_str, "rb") as f:
@@ -221,17 +204,18 @@ def video_audio_streams(path: Path) -> Optional[int]:
 
 
 @lru_cache(maxsize=32)
-def _parse_manifest_cached(path_str: str, mtime_ns: int) -> dict:  # noqa: ARG001
+def _parse_manifest_cached(path_str: str, mtime_ns: int, size: int) -> dict:  # noqa: ARG001
     return json.loads(Path(path_str).read_text(encoding="utf-8"))
 
 
 def load_manifest(manifest_path: Optional[Path] = None) -> dict:
-    """Load `docs/kg_home/manifest.json` (mtime-cached). Empty manifest on miss."""
+    """Load `docs/kg_home/manifest.json` (mtime+size-cached). Empty manifest on miss."""
     path = manifest_path or (REPO_ROOT / MANIFEST_REL)
     if not path.is_file():
         return {"schema": MANIFEST_SCHEMA, "assets": []}
     try:
-        data = _parse_manifest_cached(str(path), path.stat().st_mtime_ns)
+        st = path.stat()
+        data = _parse_manifest_cached(str(path), st.st_mtime_ns, st.st_size)
     except (OSError, ValueError) as exc:
         logger.warning("kg_home media manifest unreadable: %s (%s)", path, exc)
         return {"schema": MANIFEST_SCHEMA, "assets": []}
@@ -286,11 +270,13 @@ def _usable_file(
         logger.warning("kg_home media: manifest references missing file %s", rel)
         return None
     disk_path = root / rel
-    if disk_path.is_file():
-        actual = file_sha256(disk_path)
-        if actual != expected_sha:
-            logger.warning("kg_home media: sha256 mismatch for %s (refusing to serve)", rel)
-            return None
+    if not disk_path.is_file():
+        logger.warning("kg_home media: file absent at expected path %s (refusing to serve)", disk_path)
+        return None
+    actual = file_sha256(disk_path)
+    if actual != expected_sha:
+        logger.warning("kg_home media: sha256 mismatch for %s (refusing to serve)", rel)
+        return None
     return rel
 
 
@@ -366,8 +352,13 @@ def enrich_week(
                     sent = by_file[sf]
                     if not _audio_entry_valid(sent):
                         return False
+                    if not exists(sf):
+                        return False
                     spath = base_root / sf
-                    if spath.is_file() and file_sha256(spath) != sent["sha256"]:
+                    if not spath.is_file():
+                        logger.warning("kg_home media: video audio source absent at %s (refusing)", spath)
+                        return False
+                    if file_sha256(spath) != sent["sha256"]:
                         return False
                     return True
                 srcs_ok = isinstance(audio_srcs, list) and all(_audio_src_ok(sf) for sf in audio_srcs)
@@ -375,8 +366,11 @@ def enrich_week(
                     vrel = _usable_file(vent, root=base_root, media_exists_fn=exists)
                     if vrel:
                         vpath = base_root / vrel
-                        streams_ok = True
-                        if vpath.is_file():
+                        if not vpath.is_file():
+                            logger.warning("kg_home media: video file absent at %s (refusing)", vpath)
+                            streams_ok = False
+                        else:
+                            streams_ok = True
                             n_audio = video_audio_streams(vpath)
                             if n_audio is None:
                                 streams_ok = False
@@ -535,7 +529,7 @@ def validate_manifest(
             if key not in letter_set:
                 errors.append(f"{where}: حرف غير معرَّف في التتابع «{key}»")
 
-        # Rule 3: every audio file must be a human recording with a real recorder name.
+        # Rule 3: every audio file must be a human recording with a neutral recorder code.
         is_audio = kind in AUDIO_KINDS or (is_safe_media_path(rel) and Path(rel).suffix.lower() in AUDIO_EXTS)
         if is_audio:
             rec = entry.get("recorder")
@@ -544,7 +538,7 @@ def validate_manifest(
                 errors.append(f"{where}: ملف صوت مصدره ليس تسجيلًا بشريًا ({src!r})")
                 entry_ok = False
             if not is_valid_human_recorder(rec):
-                errors.append(f"{where}: ملف صوت بلا اسم المسجِّل أو باسم غير صالح ({rec!r})")
+                errors.append(f"{where}: ملف صوت بلا كود مسجِّل محايد صالح مثل reciter-01 ({rec!r})")
                 entry_ok = False
             if entry_ok and hash_ok and kind in AUDIO_KINDS and is_safe_media_path(rel):
                 valid_human_audio_files.add(rel)
@@ -629,7 +623,7 @@ def validate_week_media(
             if ent.get("source") not in HUMAN_AUDIO_SOURCES:
                 errors.append(f"{where}: ملف صوت مصدره ليس تسجيلًا بشريًا ({rel})")
             if not is_valid_human_recorder(ent.get("recorder")):
-                errors.append(f"{where}: ملف صوت بلا اسم المسجِّل ({rel})")
+                errors.append(f"{where}: ملف صوت بلا كود مسجِّل محايد صالح مثل reciter-01 ({rel})")
         return ent
 
     # Never allow letter_video on days 2..5 segments.

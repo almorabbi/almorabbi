@@ -302,13 +302,13 @@ def test_available_media_is_attached_and_served_from_docs_mount(tmp_path, monkey
 
     mpath = _write_manifest(tmp_path, [
         {"kind": "letter_sound", "key": "بَ", "file": "docs/kg_home/audio/letters/ba_sound.m4a",
-         "sha256": _sha256(f_sound), "source": "human_recording", "recorder": "قارئ اختبار بشري"},
+         "sha256": _sha256(f_sound), "source": "human_recording", "recorder": "reciter-01"},
         {"kind": "letter_name", "key": "ب", "file": "docs/kg_home/audio/letters/ba_name.m4a",
-         "sha256": _sha256(f_name), "source": "تسجيل بشري", "recorder": "قارئ اختبار بشري"},
+         "sha256": _sha256(f_name), "source": "تسجيل بشري", "recorder": "reciter-01"},
         {"kind": "word_image", "key": "بَابْ", "file": "docs/kg_home/words/bab.webp",
          "sha256": _sha256(f_bab_img), "source": "paper_cut_illustration"},
         {"kind": "word_audio", "key": "بَابْ", "file": "docs/kg_home/audio/words/bab.m4a",
-         "sha256": _sha256(f_bab_aud), "source": "human_recording", "recorder": "قارئ اختبار بشري"},
+         "sha256": _sha256(f_bab_aud), "source": "human_recording", "recorder": "reciter-02"},
         {"kind": "word_image", "key": "بَيْتْ", "file": "docs/kg_home/words/bayt.webp",
          "sha256": _sha256(f_bayt_img), "source": "paper_cut_illustration"},
         {"kind": "letter_video_poster", "key": "ب", "file": "docs/kg_home/videos/ba_poster.webp",
@@ -372,9 +372,9 @@ def test_runtime_drops_missing_tampered_nonhuman_and_unauthorized_video_media(c,
 
     mpath = _write_manifest(tmp_path, [
         {"kind": "letter_sound", "key": "بَ", "file": "docs/kg_home/audio/letters/ba_tts.m4a",
-         "sha256": _sha256(f_tts), "source": "tts", "recorder": "قارئ اختبار بشري"},
+         "sha256": _sha256(f_tts), "source": "tts", "recorder": "reciter-01"},
         {"kind": "letter_name", "key": "ب", "file": "docs/kg_home/audio/letters/ba_norec.m4a",
-         "sha256": _sha256(f_norec), "source": "human_recording", "recorder": ""},
+         "sha256": _sha256(f_norec), "source": "human_recording", "recorder": "أحمد"},  # personal name forbidden
         {"kind": "word_image", "key": "بَابْ", "file": "docs/kg_home/words/bab.webp",
          "sha256": "0" * 64, "source": "paper_cut_illustration"},  # wrong hash
         {"kind": "word_image", "key": "بَيْتْ", "file": "docs/kg_home/words/ghost.webp",
@@ -405,9 +405,9 @@ def test_human_audio_backed_video_and_l2_word_audio_serve_cleanly(c, tmp_path, m
 
     mpath = _write_manifest(tmp_path, [
         {"kind": "letter_sound", "key": "بَ", "file": "docs/kg_home/audio/letters/ba_sound.m4a",
-         "sha256": _sha256(f_sound), "source": "human_recording", "recorder": "أبو عمر"},
+         "sha256": _sha256(f_sound), "source": "human_recording", "recorder": "reciter-01"},
         {"kind": "word_audio", "key": "كَتَبَ", "file": "docs/kg_home/audio/words/kataba.m4a",
-         "sha256": _sha256(f_l2word), "source": "human_recording", "recorder": "أبو عمر"},
+         "sha256": _sha256(f_l2word), "source": "human_recording", "recorder": "reciter-02"},
         {"kind": "letter_video", "key": "ب", "file": "docs/kg_home/videos/ba_human_audio.mp4",
          "sha256": _sha256(f_vid), "duration_s": 80, "source": "kg_home_video",
          "audio_sources": ["docs/kg_home/audio/letters/ba_sound.m4a"]},
@@ -424,3 +424,122 @@ def test_human_audio_backed_video_and_l2_word_audio_serve_cleanly(c, tmp_path, m
     assert ar2["word_cards"][0] == {"word": "كَتَبَ", "audio": "docs/kg_home/audio/words/kataba.m4a"}
     assert "image" not in ar2["word_cards"][0]
     assert ar2["word_cards"][1] == {"word": "ثَبَتَ"}
+
+
+def test_recorder_must_be_neutral_code_never_a_person_name():
+    assert kg_media.is_valid_human_recorder("reciter-01") is True
+    assert kg_media.is_valid_human_recorder("reciter-123") is True
+    for bad in ("", "أحمد", "أبو عمر", "reciter-1", "reciter_01", "RECITER-01", "tts", "reciter-01 ", None):
+        assert kg_media.is_valid_human_recorder(bad) is False, bad
+    assert kg_media._cached_file_sha256.cache_info().maxsize == 2048
+
+
+def test_fail_closed_site1_usable_file_refuses_when_absent_on_disk(tmp_path):
+    """Site 1 (_usable_file): even if media_exists_fn says True, a missing disk file is refused."""
+    mpath = _write_manifest(tmp_path, [
+        {"kind": "letter_sound", "key": "بَ", "file": "docs/kg_home/audio/letters/missing.m4a",
+         "sha256": "a" * 64, "source": "human_recording", "recorder": "reciter-01"},
+        {"kind": "word_image", "key": "بَابْ", "file": "docs/kg_home/words/missing.webp",
+         "sha256": "b" * 64, "source": "paper_cut_illustration"},
+    ])
+    enriched = kg_media.enrich_week(
+        kg.week_doc(WEEK),
+        root=tmp_path,
+        manifest_path=mpath,
+        media_exists_fn=lambda _p: True,
+    )
+    ar = enriched["focus"]["arabic"]
+    assert "letter_sound_audio" not in ar
+    assert "word_cards" not in ar
+
+
+def test_fail_closed_site2_video_stream_check_refuses_when_vpath_absent(tmp_path, monkeypatch):
+    """Site 2 (video stream check): if vpath is missing on disk, letter_video is refused fail-closed."""
+    mpath = _write_manifest(tmp_path, [
+        {"kind": "letter_video", "key": "ب", "file": "docs/kg_home/videos/missing_vid.mp4",
+         "sha256": "c" * 64, "duration_s": 70, "source": "kg_home_video", "audio_sources": []},
+    ])
+    # Bypass _usable_file specifically to prove the vpath guard itself fails closed.
+    monkeypatch.setattr(kg_media, "_usable_file", lambda ent, **_kw: ent["file"])
+    enriched = kg_media.enrich_week(
+        kg.week_doc(WEEK),
+        root=tmp_path,
+        manifest_path=mpath,
+        media_exists_fn=lambda _p: True,
+    )
+    assert "letter_video" not in enriched["focus"]["arabic"]
+
+
+def test_fail_closed_site3_video_audio_src_refuses_when_audio_file_absent(tmp_path):
+    """Site 3 (_audio_src_ok): if a declared audio_sources file is absent on disk, letter_video is refused."""
+    (tmp_path / "docs/kg_home/videos").mkdir(parents=True, exist_ok=True)
+    f_vid = tmp_path / "docs/kg_home/videos/ba_vid.mp4"
+    _make_mp4(f_vid, with_silent_audio=True)
+
+    mpath = _write_manifest(tmp_path, [
+        {"kind": "letter_sound", "key": "بَ", "file": "docs/kg_home/audio/letters/absent_src.m4a",
+         "sha256": "d" * 64, "source": "human_recording", "recorder": "reciter-01"},
+        {"kind": "letter_video", "key": "ب", "file": "docs/kg_home/videos/ba_vid.mp4",
+         "sha256": _sha256(f_vid), "duration_s": 75, "source": "kg_home_video",
+         "audio_sources": ["docs/kg_home/audio/letters/absent_src.m4a"]},
+    ])
+    enriched = kg_media.enrich_week(
+        kg.week_doc(WEEK),
+        root=tmp_path,
+        manifest_path=mpath,
+        media_exists_fn=lambda _p: True,
+    )
+    assert "letter_video" not in enriched["focus"]["arabic"]
+
+
+def test_video_audio_streams_fallback_without_ffprobe(tmp_path, monkeypatch):
+    """Production Docker image (python:3.11-slim) has no ffprobe; force fallback on real MP4s."""
+    for sub in ("audio/letters", "videos"):
+        (tmp_path / "docs/kg_home" / sub).mkdir(parents=True, exist_ok=True)
+
+    p_silent = tmp_path / "docs/kg_home/videos/silent.mp4"
+    p_audio = tmp_path / "docs/kg_home/videos/with_audio.mp4"
+    p_corrupt = tmp_path / "docs/kg_home/videos/corrupt.mp4"
+    f_sound = tmp_path / "docs/kg_home/audio/letters/ba_sound.m4a"
+    _make_mp4(p_silent, with_silent_audio=False)
+    _make_mp4(p_audio, with_silent_audio=True)
+    p_corrupt.write_bytes(b"not-a-valid-mp4")
+    f_sound.write_bytes(b"\x00" * 32)
+
+    kg_media._cached_video_audio_streams.cache_clear()
+    monkeypatch.setattr(kg_media.shutil, "which", lambda _cmd: None)
+
+    assert kg_media.video_audio_streams(p_silent) == 0
+    assert kg_media.video_audio_streams(p_audio) == 1
+    assert kg_media.video_audio_streams(p_corrupt) is None
+
+    # End-to-end enrich_week under fallback (no ffprobe):
+    # 1) Silent MP4 with audio_sources=[] passes.
+    m1 = tmp_path / "m1.json"
+    m1.write_text(json.dumps({"schema": kg_media.MANIFEST_SCHEMA, "assets": [
+        {"kind": "letter_video", "key": "ب", "file": "docs/kg_home/videos/silent.mp4",
+         "sha256": _sha256(p_silent), "duration_s": 70, "source": "kg_home_video", "audio_sources": []},
+    ]}), encoding="utf-8")
+    ar1 = kg_media.enrich_week(kg.week_doc(WEEK), root=tmp_path, manifest_path=m1)["focus"]["arabic"]
+    assert ar1["letter_video"] == {"file": "docs/kg_home/videos/silent.mp4", "duration_s": 70}
+
+    # 2) Audio-bearing MP4 claiming audio_sources=[] is rejected by fallback.
+    m2 = tmp_path / "m2.json"
+    m2.write_text(json.dumps({"schema": kg_media.MANIFEST_SCHEMA, "assets": [
+        {"kind": "letter_video", "key": "ب", "file": "docs/kg_home/videos/with_audio.mp4",
+         "sha256": _sha256(p_audio), "duration_s": 70, "source": "kg_home_video", "audio_sources": []},
+    ]}), encoding="utf-8")
+    ar2 = kg_media.enrich_week(kg.week_doc(WEEK), root=tmp_path, manifest_path=m2)["focus"]["arabic"]
+    assert "letter_video" not in ar2
+
+    # 3) Audio-bearing MP4 backed by registered human audio passes under fallback.
+    m3 = tmp_path / "m3.json"
+    m3.write_text(json.dumps({"schema": kg_media.MANIFEST_SCHEMA, "assets": [
+        {"kind": "letter_sound", "key": "بَ", "file": "docs/kg_home/audio/letters/ba_sound.m4a",
+         "sha256": _sha256(f_sound), "source": "human_recording", "recorder": "reciter-01"},
+        {"kind": "letter_video", "key": "ب", "file": "docs/kg_home/videos/with_audio.mp4",
+         "sha256": _sha256(p_audio), "duration_s": 75, "source": "kg_home_video",
+         "audio_sources": ["docs/kg_home/audio/letters/ba_sound.m4a"]},
+    ]}), encoding="utf-8")
+    ar3 = kg_media.enrich_week(kg.week_doc(WEEK), root=tmp_path, manifest_path=m3)["focus"]["arabic"]
+    assert ar3["letter_video"] == {"file": "docs/kg_home/videos/with_audio.mp4", "duration_s": 75}
