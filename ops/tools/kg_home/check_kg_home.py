@@ -54,6 +54,8 @@ class Checker:
         require_files: bool = False,
         collector_events: list[dict] | None = None,
         sent_clips: list[dict] | None = None,
+        video_events: list[dict] | None = None,
+        sent_videos: list[dict] | None = None,
         reviewer_chat_id: str | None = None,
     ):
         self.errors: list[str] = []
@@ -62,6 +64,8 @@ class Checker:
         self.require_files = require_files
         self.collector_events = collector_events
         self.sent_clips = sent_clips
+        self.video_events = video_events
+        self.sent_videos = sent_videos
         self.reviewer_chat_id = reviewer_chat_id
         self.program = load(os.path.join(content, "program.json"))
         self.weeks = {}
@@ -220,6 +224,8 @@ class Checker:
             require_files=self.require_files,
             collector_events=self.collector_events,
             sent_clips=self.sent_clips,
+            video_events=self.video_events,
+            sent_videos=self.sent_videos,
             reviewer_chat_id=self.reviewer_chat_id,
         )
 
@@ -444,6 +450,7 @@ def selftest(content: str, app: str) -> bool:
         f_poster = tmp_app / "docs/kg_home/videos/l1_poster.webp"
         f_vid_silent = tmp_app / "docs/kg_home/videos/l1_silent.mp4"
         f_vid_audio = tmp_app / "docs/kg_home/videos/l2_with_audio.mp4"
+        f_vid_rebuilt = tmp_app / "docs/kg_home/videos/l1_rebuilt.mp4"
 
         f_sound.write_bytes(b"\x00" * 64)
         f_name.write_bytes(b"\x00" * 48)
@@ -452,9 +459,15 @@ def selftest(content: str, app: str) -> bool:
         f_poster.write_bytes(b"RIFF\x00\x00\x00\x00WEBPposter")
         _write_test_mp4(f_vid_silent, with_silent_audio=False)
         _write_test_mp4(f_vid_audio, with_silent_audio=True)
+        # Rebuilt silent MP4 with distinct bytes & sha256 (append harmless free box)
+        f_vid_rebuilt.write_bytes(f_vid_silent.read_bytes() + _make_box(b"free", b"rebuild-v2"))
 
         def h(p: Path) -> str:
             return hashlib.sha256(p.read_bytes()).hexdigest()
+
+        sha_vid_silent = h(f_vid_silent)
+        sha_vid_audio = h(f_vid_audio)
+        sha_vid_rebuilt = h(f_vid_rebuilt)
 
         valid_reviewer = "reviewer-chat-01"
         valid_sent_clips = [
@@ -483,6 +496,36 @@ def selftest(content: str, app: str) -> bool:
                 "data": "kg_aud:approve:w0_clip",
             },
         ]
+        valid_sent_videos = [
+            {"slug": "l1_let", "letter": let, "message_id": 270, "sha256": sha_vid_silent},
+            {"slug": "l2_let", "letter": let2, "message_id": 271, "sha256": sha_vid_audio},
+        ]
+        valid_video_events = [
+            {
+                "event_type": "callback",
+                "update_id": 6001,
+                "callback_query_id": "9101",
+                "message_id": 270,
+                "chat_id": valid_reviewer,
+                "from_id": valid_reviewer,
+                "date_iso": "2026-11-29",
+                "slug": "l1_let",
+                "action": "approve",
+                "data": "kg_vid:approve:l1_let",
+            },
+            {
+                "event_type": "callback",
+                "update_id": 6002,
+                "callback_query_id": "9102",
+                "message_id": 271,
+                "chat_id": valid_reviewer,
+                "from_id": valid_reviewer,
+                "date_iso": "2026-11-29",
+                "slug": "l2_let",
+                "action": "approve",
+                "data": "kg_vid:approve:l2_let",
+            },
+        ]
 
         valid_manifest = {
             "schema": kg_media.MANIFEST_SCHEMA,
@@ -503,23 +546,29 @@ def selftest(content: str, app: str) -> bool:
                 {"kind": "letter_video_poster", "key": let, "file": "docs/kg_home/videos/l1_poster.webp",
                  "sha256": h(f_poster), "source": "kg_home_video_poster"},
                 {"kind": "letter_video", "key": let, "file": "docs/kg_home/videos/l1_silent.mp4",
-                 "sha256": h(f_vid_silent), "poster": "docs/kg_home/videos/l1_poster.webp",
-                 "duration_s": 70, "source": "kg_home_video", "audio_sources": []},
+                 "sha256": sha_vid_silent, "poster": "docs/kg_home/videos/l1_poster.webp",
+                 "duration_s": 70, "source": "kg_home_video", "audio_sources": [],
+                 "video_approved": True, "approval_card_id": "kg_vid:cb:9101",
+                 "approved_on": "2026-11-29", "approved_sha256": sha_vid_silent},
                 {"kind": "letter_video", "key": let2, "file": "docs/kg_home/videos/l2_with_audio.mp4",
-                 "sha256": h(f_vid_audio), "duration_s": 75, "source": "kg_home_video",
+                 "sha256": sha_vid_audio, "duration_s": 75, "source": "kg_home_video",
                  "audio_sources": [
                      "docs/kg_home/audio/letters/l1_sound.m4a",
                      "docs/kg_home/audio/letters/l1_name.m4a",
-                 ]},
+                 ],
+                 "video_approved": True, "approval_card_id": "kg_vid:cb:9102",
+                 "approved_on": "2026-11-29", "approved_sha256": sha_vid_audio},
             ],
         }
 
-        # شاهد إيجابي: manifest سليم مع وسائط كاملة وسجل تليجرام مطابق يجب أن يمرّ بصفر مخالفات
+        # شاهد إيجابي: manifest سليم مع وسائط كاملة وسجل تليجرام مطابق للصوت والفيديو يجب أن يمرّ بصفر مخالفات
         pos = Checker(
             content,
             app,
             collector_events=copy.deepcopy(valid_collector_events),
             sent_clips=copy.deepcopy(valid_sent_clips),
+            video_events=copy.deepcopy(valid_video_events),
+            sent_videos=copy.deepcopy(valid_sent_videos),
             reviewer_chat_id=valid_reviewer,
         )
         pos.app = tmp_app
@@ -537,12 +586,14 @@ def selftest(content: str, app: str) -> bool:
             ok = False
             print("  ✗ شاهد الوسائط السليم فشل:", pos_errs[:3])
         else:
-            print("  ✓ شاهد وسائط سليم (صوت بشري + TTS مربوط بردّ تليجرام + point_to_body + فيديو صامت وبمقاطع معتمدة)")
+            print("  ✓ شاهد وسائط سليم (صوت بشري + TTS مربوط بردّ تليجرام + point_to_body + فيديو بموافقة kg_vid على نفس البصمة)")
 
         def setup_valid(w, c):
             c.manifest = copy.deepcopy(valid_manifest)
             c.collector_events = copy.deepcopy(valid_collector_events)
             c.sent_clips = copy.deepcopy(valid_sent_clips)
+            c.video_events = copy.deepcopy(valid_video_events)
+            c.sent_videos = copy.deepcopy(valid_sent_videos)
             c.reviewer_chat_id = valid_reviewer
 
         def fault_unregistered_file(w, c):
@@ -642,6 +693,48 @@ def selftest(content: str, app: str) -> bool:
             setup_valid(w, c)
             c.manifest["point_to_body"] = [word0]
 
+        def fault_video_unapproved_false(w, c):
+            setup_valid(w, c)
+            c.manifest["assets"][5]["video_approved"] = False
+
+        def fault_video_non_kg_vid_card(w, c):
+            setup_valid(w, c)
+            c.manifest["assets"][5]["approval_card_id"] = "cb:9101"
+
+        def fault_video_approved_sha_mismatch(w, c):
+            setup_valid(w, c)
+            c.manifest["assets"][5]["approved_sha256"] = sha_vid_rebuilt
+
+        def fault_video_rebuilt_new_sha_without_new_kg_vid(w, c):
+            setup_valid(w, c)
+            # إعادة بناء الفيديو ببصمة جديدة وتحديث sha256 وapproved_sha256 مع بقاء ضغطة kg_vid القديمة على البصمة القديمة فقط
+            c.manifest["assets"][5]["file"] = "docs/kg_home/videos/l1_rebuilt.mp4"
+            c.manifest["assets"][5]["sha256"] = sha_vid_rebuilt
+            c.manifest["assets"][5]["approved_sha256"] = sha_vid_rebuilt
+
+        def fault_video_missing_kg_vid_event(w, c):
+            setup_valid(w, c)
+            c.video_events = [c.video_events[1]]
+
+        def fault_video_kg_vid_wrong_chat(w, c):
+            setup_valid(w, c)
+            c.video_events[0]["from_id"] = "stranger-999"
+
+        def fault_video_kg_vid_rejected(w, c):
+            setup_valid(w, c)
+            c.video_events.append({
+                "event_type": "callback",
+                "update_id": 6099,
+                "callback_query_id": "9199",
+                "message_id": 270,
+                "chat_id": valid_reviewer,
+                "from_id": valid_reviewer,
+                "date_iso": "2026-11-29",
+                "slug": "l1_let",
+                "action": "reject",
+                "data": "kg_vid:reject:l1_let",
+            })
+
         media_cases = {
             "ملف وسائط غير مسجَّل في الـmanifest": (fault_unregistered_file, letter, "غير مسجَّل في الـmanifest"),
             "بصمة ملف وسائط لا تطابق القرص": (fault_bad_sha, letter, "بصمة sha256 لا تطابق الملف"),
@@ -663,6 +756,13 @@ def selftest(content: str, app: str) -> bool:
             "موافقة TTS من محادثة غير محادثة المراجع": (fault_tts_reply_wrong_chat, letter, "بلا رد مطابق من المراجع في سجل جامع تليجرام"),
             "كلمة في point_to_body بتشكيل مخالف للبنك": (fault_point_to_body_bad_word, letter, "لا تطابق البنك حرفيًا بالتشكيل"),
             "كلمة في point_to_body معها صورة word_image": (fault_point_to_body_with_image, letter, "مصنَّفة point_to_body ويُمنع إرفاق صورة"),
+            "فيديو حرف بلا موافقة صريحة (video_approved=false)": (fault_video_unapproved_false, letter, "بلا موافقة صريحة"),
+            "فيديو حرف بمعرّف موافقة ليس kg_vid": (fault_video_non_kg_vid_card, letter, "بلا معرّف موافقة kg_vid صالح"),
+            "فيديو حرف ببصمة approved_sha256 لا تطابق sha256": (fault_video_approved_sha_mismatch, letter, "لا تطابق بصمة الفيديو الحالية sha256"),
+            "فيديو حرف أُعيد بناؤه ببصمة جديدة بلا مراجعة kg_vid جديدة": (fault_video_rebuilt_new_sha_without_new_kg_vid, letter, "بلا ضغطة kg_vid مطابقة من المراجع على نفس بصمة sha256"),
+            "فيديو حرف بلا ضغطة kg_vid في سجل جامع تليجرام": (fault_video_missing_kg_vid_event, letter, "بلا ضغطة kg_vid مطابقة من المراجع على نفس بصمة sha256"),
+            "فيديو حرف بضغطة kg_vid من غير محادثة المراجع": (fault_video_kg_vid_wrong_chat, letter, "بلا ضغطة kg_vid مطابقة من المراجع على نفس بصمة sha256"),
+            "فيديو حرف رُفض لاحقًا بضغطة kg_vid:reject": (fault_video_kg_vid_rejected, letter, "بلا ضغطة kg_vid مطابقة من المراجع على نفس بصمة sha256"),
             "فيديو حرف فيه قناة صوت غير مصرَّح بها": (fault_video_undeclared_audio, letter, "قناة صوت غير مصرَّح بها"),
             "فيديو حرف بقناة صوت غير مسجَّلة في الـmanifest": (fault_video_unregistered_audio_source, letter, "ليست مقطعًا صوتيًا معتمدًا"),
             "فيديو حرف بقناة صوت TTS غير معتمد": (fault_video_unapproved_tts_audio_source, letter, "ليست مقطعًا صوتيًا معتمدًا"),
@@ -682,6 +782,8 @@ def main() -> None:
     ap.add_argument("--manifest", default=None)
     ap.add_argument("--approval-log", default=None)
     ap.add_argument("--sent-map", default=None)
+    ap.add_argument("--video-approval-log", default=None)
+    ap.add_argument("--video-sent-map", default=None)
     ap.add_argument("--reviewer-chat-id", default=None)
     ap.add_argument("--require-files", action="store_true")
     ap.add_argument("--selftest", action="store_true")
@@ -690,6 +792,8 @@ def main() -> None:
         sys.exit(0 if selftest(a.content, a.app) else 2)
     collector_events = None
     sent_clips = None
+    video_events = None
+    sent_videos = None
     if a.approval_log:
         raw_log = Path(a.approval_log).read_text(encoding="utf-8").strip()
         collector_events = (
@@ -700,6 +804,16 @@ def main() -> None:
     if a.sent_map:
         raw_sent = json.loads(Path(a.sent_map).read_text(encoding="utf-8"))
         sent_clips = raw_sent.get("clips") if isinstance(raw_sent, dict) else raw_sent
+    if a.video_approval_log:
+        raw_vlog = Path(a.video_approval_log).read_text(encoding="utf-8").strip()
+        video_events = (
+            json.loads(raw_vlog)
+            if raw_vlog.startswith("[")
+            else [json.loads(ln) for ln in raw_vlog.splitlines() if ln.strip()]
+        )
+    if a.video_sent_map:
+        raw_vsent = json.loads(Path(a.video_sent_map).read_text(encoding="utf-8"))
+        sent_videos = raw_vsent.get("videos") if isinstance(raw_vsent, dict) else raw_vsent
     c = Checker(
         a.content,
         a.app,
@@ -707,6 +821,8 @@ def main() -> None:
         require_files=a.require_files,
         collector_events=collector_events,
         sent_clips=sent_clips,
+        video_events=video_events,
+        sent_videos=sent_videos,
         reviewer_chat_id=a.reviewer_chat_id or os.environ.get("KG_REVIEWER_CHAT_ID"),
     )
     errors = c.run()

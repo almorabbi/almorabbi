@@ -17,10 +17,14 @@ Reuses the exact same serving mechanism as lesson media (`lesson-assets` +
   Any TTS clip without explicit ear approval is refused in both the service
   and the guard. Qur'an recitation NEVER uses TTS — Qur'an segments hold
   references only and play real human reciters via the existing reader.
-- Letter video audio provenance is fail-closed (Rule 4): a video must either
-  have 0 audio streams (`audio_sources: []`, verified on disk with `ffprobe`
-  or MP4 box inspection) or declare `audio_sources` exclusively referencing
-  approved audio entries registered in the same manifest.
+- Letter video provenance & approval are fail-closed (Rule 4): every video must
+  carry explicit `kg_vid` approval bound to its exact `sha256` (`video_approved:
+  true`, `approval_card_id` prefixed `kg_vid:`, `approved_on` YYYY-MM-DD, and
+  `approved_sha256 == sha256` — any rebuild yields a new `sha256` and requires a
+  new `kg_vid` review), AND must either have 0 audio streams (`audio_sources: []`,
+  verified on disk with `ffprobe` or MP4 box inspection) or declare
+  `audio_sources` exclusively referencing approved audio entries registered in
+  the same manifest.
 
 This module has zero FastAPI/SQLite dependencies so `ops/tools/kg_home/` can
 load it directly via `paths.load_media()` (the same pattern as `kg_sheets.py`).
@@ -75,6 +79,7 @@ RECORDER_CODE_RE = re.compile(r"^reciter-[0-9]{2,3}$")
 TTS_MODEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{1,80}$")
 TTS_VOICE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{1,64}$")
 APPROVAL_CARD_RE = re.compile(r"^(?:[0-9]{1,20}|[A-Za-z0-9][A-Za-z0-9._:-]{1,80})$")
+VIDEO_APPROVAL_CARD_RE = re.compile(r"^kg_vid:[A-Za-z0-9][A-Za-z0-9._:-]{1,73}$")
 ISO_DATE_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -114,6 +119,10 @@ def is_valid_approval_card_id(card_id: Any) -> bool:
     return isinstance(card_id, str) and bool(APPROVAL_CARD_RE.match(card_id))
 
 
+def is_valid_video_approval_card_id(card_id: Any) -> bool:
+    return isinstance(card_id, str) and bool(VIDEO_APPROVAL_CARD_RE.match(card_id))
+
+
 def is_valid_iso_date(val: Any) -> bool:
     if not isinstance(val, str) or not ISO_DATE_RE.match(val):
         return False
@@ -122,6 +131,37 @@ def is_valid_iso_date(val: Any) -> bool:
     except ValueError:
         return False
     return True
+
+
+def video_approval_errors(entry: dict, where: str = "video") -> list[str]:
+    """Fail-closed Rule 4 video approval check bound strictly to exact `sha256`.
+
+    A reviewer's `kg_vid` approval applies ONLY to the exact `sha256` of that
+    build. Any rebuild yields a new `sha256` and requires a new `kg_vid` review.
+    """
+    errs: list[str] = []
+    if entry.get("video_approved") is not True:
+        errs.append(f"{where}: فيديو الحرف بلا موافقة صريحة (video_approved: true)")
+    if not is_valid_video_approval_card_id(entry.get("approval_card_id")):
+        errs.append(
+            f"{where}: فيديو الحرف بلا معرّف موافقة kg_vid صالح "
+            f"(approval_card_id={entry.get('approval_card_id')!r})"
+        )
+    if not is_valid_iso_date(entry.get("approved_on")):
+        errs.append(
+            f"{where}: فيديو الحرف بلا تاريخ موافقة صالح بصيغة YYYY-MM-DD "
+            f"(approved_on={entry.get('approved_on')!r})"
+        )
+    approved_sha = entry.get("approved_sha256")
+    entry_sha = entry.get("sha256")
+    if not isinstance(approved_sha, str) or not SHA256_RE.match(approved_sha):
+        errs.append(f"{where}: فيديو الحرف بلا بصمة موافقة صالحة (approved_sha256={approved_sha!r})")
+    elif isinstance(entry_sha, str) and SHA256_RE.match(entry_sha) and approved_sha != entry_sha:
+        errs.append(
+            f"{where}: بصمة الموافقة approved_sha256 لا تطابق بصمة الفيديو الحالية sha256 "
+            f"(أي إعادة بناء تتطلب مراجعة kg_vid جديدة)"
+        )
+    return errs
 
 
 def audio_provenance_errors(entry: dict, where: str = "audio") -> list[str]:
@@ -332,6 +372,137 @@ def match_telegram_decisions(
         "decisions_by_kind_key": decisions_by_kind_key,
         "history_by_clip": history_by_clip,
         "clarification_needed": pending_clarifications,
+        "ignored_events": ignored_events,
+    }
+
+
+def match_telegram_video_decisions(
+    video_events: list[dict],
+    sent_videos: list[dict],
+    *,
+    reviewer_chat_id: str,
+) -> dict[str, Any]:
+    """Bind Telegram `kg_vid` inline-button callbacks strictly to exact sent video `sha256`.
+
+    Only `kg_vid:approve:<slug>` / `kg_vid:reject:<slug>` callbacks originating
+    from `reviewer_chat_id` (both `chat_id` and `from_id`) and targeting the
+    exact `message_id` in `sent_videos` (with matching `slug` and valid 64-hex
+    `sha256`) are trusted. Decisions are keyed by `(letter, sha256)` so a
+    rebuilt video with a new `sha256` NEVER inherits an earlier approval.
+    """
+    reviewer = str(reviewer_chat_id or "").strip()
+    by_msg_id: dict[int, dict] = {}
+    ambiguous_msg_ids: set[int] = set()
+    for vid in sent_videos or ():
+        if not isinstance(vid, dict):
+            continue
+        slug = vid.get("slug")
+        letter = vid.get("letter")
+        mid = vid.get("message_id")
+        sha_val = vid.get("sha256")
+        if (
+            isinstance(slug, str)
+            and slug
+            and isinstance(letter, str)
+            and letter
+            and isinstance(mid, int)
+            and not isinstance(mid, bool)
+            and mid > 0
+            and isinstance(sha_val, str)
+            and SHA256_RE.match(sha_val)
+        ):
+            if mid in ambiguous_msg_ids:
+                continue
+            prev = by_msg_id.get(mid)
+            if prev is not None and (
+                prev.get("slug") != slug
+                or prev.get("letter") != letter
+                or prev.get("sha256") != sha_val
+            ):
+                by_msg_id.pop(mid, None)
+                ambiguous_msg_ids.add(mid)
+                continue
+            by_msg_id[mid] = vid
+
+    decisions_by_letter_sha: dict[tuple[str, str], dict] = {}
+    decisions_by_sha: dict[str, dict] = {}
+    history_by_sha: dict[str, list[dict]] = {}
+    ignored_events = 0
+
+    if not reviewer:
+        return {
+            "decisions_by_letter_sha": decisions_by_letter_sha,
+            "decisions_by_sha": decisions_by_sha,
+            "history_by_sha": history_by_sha,
+            "ignored_events": len(video_events or ()),
+        }
+
+    for ev in video_events or ():
+        if not isinstance(ev, dict):
+            ignored_events += 1
+            continue
+        ev_chat = str(ev.get("chat_id") or "").strip()
+        ev_from = str(ev.get("from_id") or "").strip()
+        if ev_chat != reviewer or ev_from != reviewer:
+            ignored_events += 1
+            continue
+
+        date_iso = _event_iso_date(ev)
+        if not date_iso:
+            ignored_events += 1
+            continue
+
+        ev_type = ev.get("event_type")
+        if ev_type not in ("callback", None):
+            ignored_events += 1
+            continue
+
+        data = str(ev.get("data") or "")
+        parts = data.split(":", 2)
+        cb_mid = ev.get("message_id")
+        if len(parts) != 3 or parts[0] != "kg_vid" or parts[1] not in ("approve", "reject"):
+            ignored_events += 1
+            continue
+        _, action, slug = parts
+        if not isinstance(cb_mid, int) or isinstance(cb_mid, bool) or cb_mid not in by_msg_id:
+            ignored_events += 1
+            continue
+        sent = by_msg_id[cb_mid]
+        if sent["slug"] != slug:
+            ignored_events += 1
+            continue
+
+        cb_qid = str(ev.get("callback_query_id") or "").strip()
+        upd = ev.get("update_id")
+        card_id = (
+            f"kg_vid:cb:{cb_qid}"
+            if cb_qid
+            else (f"kg_vid:cb:{upd}" if upd is not None else f"kg_vid:msg:{cb_mid}")
+        )
+        if not is_valid_video_approval_card_id(card_id):
+            ignored_events += 1
+            continue
+
+        rec = {
+            "decision": action,
+            "approval_card_id": card_id,
+            "approved_on": date_iso,
+            "approved_sha256": sent["sha256"],
+            "sha256": sent["sha256"],
+            "slug": sent["slug"],
+            "letter": sent["letter"],
+            "video_message_id": sent["message_id"],
+            "evidence_type": "callback",
+            "evidence_id": f"kg_vid:cb:{upd if upd is not None else cb_qid or cb_mid}",
+        }
+        history_by_sha.setdefault(sent["sha256"], []).append(rec)
+        decisions_by_sha[sent["sha256"]] = rec
+        decisions_by_letter_sha[(sent["letter"], sent["sha256"])] = rec
+
+    return {
+        "decisions_by_letter_sha": decisions_by_letter_sha,
+        "decisions_by_sha": decisions_by_sha,
+        "history_by_sha": history_by_sha,
         "ignored_events": ignored_events,
     }
 
@@ -590,7 +761,12 @@ def enrich_week(
                     arabic["letter_name_audio"] = rel
 
             vent = by_kind_key.get(("letter_video", letter))
-            if vent and is_valid_duration(vent.get("duration_s")):
+            if (
+                vent
+                and Path(vent["file"]).suffix.lower() in VIDEO_EXTS
+                and not video_approval_errors(vent)
+                and is_valid_duration(vent.get("duration_s"))
+            ):
                 audio_srcs = vent.get("audio_sources")
                 def _audio_src_ok(sf: Any) -> bool:
                     if not isinstance(sf, str) or sf not in by_file:
@@ -688,6 +864,8 @@ def validate_manifest(
     require_files: bool = False,
     collector_events: Optional[list[dict]] = None,
     sent_clips: Optional[list[dict]] = None,
+    video_events: Optional[list[dict]] = None,
+    sent_videos: Optional[list[dict]] = None,
     reviewer_chat_id: Optional[str] = None,
 ) -> list[str]:
     """Validate `docs/kg_home/manifest.json` against all media, point_to_body, and Telegram-approval rules."""
@@ -736,6 +914,17 @@ def validate_manifest(
                 collector_events, sent_clips, reviewer_chat_id=str(reviewer_chat_id)
             )
             tg_verified = matched["decisions_by_kind_key"]
+
+    check_tg_video_evidence = video_events is not None or sent_videos is not None
+    tg_vid_verified: dict[tuple[str, str], dict] = {}
+    if check_tg_video_evidence:
+        if video_events is None or sent_videos is None or not str(reviewer_chat_id or "").strip():
+            errors.append("manifest: التحقق من موافقة فيديوهات تليجرام يتطلب video_events و sent_videos و reviewer_chat_id")
+        else:
+            vmatched = match_telegram_video_decisions(
+                video_events, sent_videos, reviewer_chat_id=str(reviewer_chat_id)
+            )
+            tg_vid_verified = vmatched["decisions_by_letter_sha"]
 
     seen_files: set[str] = set()
     seen_kind_key: set[tuple[str, str]] = set()
@@ -836,12 +1025,31 @@ def validate_manifest(
             if not prov_errs and hash_ok and kind in AUDIO_KINDS and is_safe_media_path(rel):
                 valid_approved_audio_files.add(rel)
 
-    # Pass 2: Rule 4 — letter video audio channel & poster references.
+    # Pass 2: Rule 4 — letter video sha256-bound kg_vid approval, audio channel & poster references.
     for idx, entry in enumerate(assets):
         if not isinstance(entry, dict) or entry.get("kind") != "letter_video":
             continue
         rel = entry.get("file")
         where = f"manifest[{rel or idx}]"
+
+        vprov_errs = video_approval_errors(entry, where=where)
+        if check_tg_video_evidence and not vprov_errs:
+            tg_vrec = tg_vid_verified.get((str(entry.get("key")), str(entry.get("sha256"))))
+            if (
+                tg_vrec is None
+                or tg_vrec.get("decision") != "approve"
+                or tg_vrec.get("sha256") != entry.get("sha256")
+                or tg_vrec.get("approved_sha256") != entry.get("approved_sha256")
+                or tg_vrec.get("approval_card_id") != entry.get("approval_card_id")
+                or tg_vrec.get("approved_on") != entry.get("approved_on")
+            ):
+                vprov_errs.append(
+                    f"{where}: موافقة فيديو الحرف بلا ضغطة kg_vid مطابقة من المراجع على نفس بصمة sha256 في سجل جامع تليجرام "
+                    f"(sha256={entry.get('sha256')!r}, approval_card_id={entry.get('approval_card_id')!r}, "
+                    f"approved_on={entry.get('approved_on')!r})"
+                )
+        errors.extend(vprov_errs)
+
         if not is_valid_duration(entry.get("duration_s")):
             errors.append(f"{where}: مدة فيديو الحرف (duration_s) مفقودة أو خارج النطاق (1–{MAX_VIDEO_DURATION_S}ث)")
 
@@ -918,6 +1126,8 @@ def validate_week_media(
                     errors.append(f"{where}: بصمة sha256 لا تطابق الملف على القرص ({rel})")
         if expected_kind in AUDIO_KINDS:
             errors.extend(audio_provenance_errors(ent, where=where))
+        elif expected_kind in VIDEO_KINDS:
+            errors.extend(video_approval_errors(ent, where=where))
         return ent
 
     # Never allow letter_video on days 2..5 segments.

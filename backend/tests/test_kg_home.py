@@ -260,6 +260,15 @@ def _sha256(path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def _vid_approval(sha_hex: str, card_id: str = "kg_vid:cb:9101", approved_on: str = "2026-11-29") -> dict:
+    return {
+        "video_approved": True,
+        "approval_card_id": card_id,
+        "approved_on": approved_on,
+        "approved_sha256": sha_hex,
+    }
+
+
 def _write_manifest(root, assets):
     mpath = root / "docs" / "kg_home" / "manifest.json"
     mpath.parent.mkdir(parents=True, exist_ok=True)
@@ -317,7 +326,8 @@ def test_available_media_is_attached_and_served_from_docs_mount(tmp_path, monkey
          "sha256": _sha256(f_poster), "source": "kg_home_video_poster"},
         {"kind": "letter_video", "key": "ب", "file": "docs/kg_home/videos/ba_letter.mp4",
          "sha256": _sha256(f_video), "poster": "docs/kg_home/videos/ba_poster.webp",
-         "duration_s": 72, "source": "kg_home_video", "audio_sources": []},
+         "duration_s": 72, "source": "kg_home_video", "audio_sources": [],
+         **_vid_approval(_sha256(f_video))},
     ])
     monkeypatch.setattr(kg, "MEDIA_ROOT", tmp_path)
     monkeypatch.setattr(kg, "MEDIA_MANIFEST", mpath)
@@ -384,7 +394,8 @@ def test_runtime_drops_missing_tampered_nonhuman_and_unauthorized_video_media(c,
         {"kind": "word_image", "key": "بَيْتْ", "file": "docs/kg_home/words/ghost.webp",
          "sha256": "a" * 64, "source": "paper_cut_illustration"},  # missing on disk
         {"kind": "letter_video", "key": "ب", "file": "docs/kg_home/videos/ba_sneaky.mp4",
-         "sha256": _sha256(f_badvid), "duration_s": 70, "source": "kg_home_video", "audio_sources": []},
+         "sha256": _sha256(f_badvid), "duration_s": 70, "source": "kg_home_video", "audio_sources": [],
+         **_vid_approval(_sha256(f_badvid))},
     ])
     monkeypatch.setattr(kg, "MEDIA_ROOT", tmp_path)
     monkeypatch.setattr(kg, "MEDIA_MANIFEST", mpath)
@@ -416,7 +427,8 @@ def test_human_audio_backed_video_and_l2_word_audio_serve_cleanly(c, tmp_path, m
          "approval_card_id": "kg_tts_l2_01", "approved_on": "2026-11-29"},
         {"kind": "letter_video", "key": "ب", "file": "docs/kg_home/videos/ba_human_audio.mp4",
          "sha256": _sha256(f_vid), "duration_s": 80, "source": "kg_home_video",
-         "audio_sources": ["docs/kg_home/audio/letters/ba_sound.m4a"]},
+         "audio_sources": ["docs/kg_home/audio/letters/ba_sound.m4a"],
+         **_vid_approval(_sha256(f_vid))},
     ])
     monkeypatch.setattr(kg, "MEDIA_ROOT", tmp_path)
     monkeypatch.setattr(kg, "MEDIA_MANIFEST", mpath)
@@ -463,7 +475,8 @@ def test_fail_closed_site2_video_stream_check_refuses_when_vpath_absent(tmp_path
     """Site 2 (video stream check): if vpath is missing on disk, letter_video is refused fail-closed."""
     mpath = _write_manifest(tmp_path, [
         {"kind": "letter_video", "key": "ب", "file": "docs/kg_home/videos/missing_vid.mp4",
-         "sha256": "c" * 64, "duration_s": 70, "source": "kg_home_video", "audio_sources": []},
+         "sha256": "c" * 64, "duration_s": 70, "source": "kg_home_video", "audio_sources": [],
+         **_vid_approval("c" * 64)},
     ])
     # Bypass _usable_file specifically to prove the vpath guard itself fails closed.
     monkeypatch.setattr(kg_media, "_usable_file", lambda ent, **_kw: ent["file"])
@@ -487,7 +500,8 @@ def test_fail_closed_site3_video_audio_src_refuses_when_audio_file_absent(tmp_pa
          "sha256": "d" * 64, "source": "human", "recorder": "reciter-01"},
         {"kind": "letter_video", "key": "ب", "file": "docs/kg_home/videos/ba_vid.mp4",
          "sha256": _sha256(f_vid), "duration_s": 75, "source": "kg_home_video",
-         "audio_sources": ["docs/kg_home/audio/letters/absent_src.m4a"]},
+         "audio_sources": ["docs/kg_home/audio/letters/absent_src.m4a"],
+         **_vid_approval(_sha256(f_vid))},
     ])
     enriched = kg_media.enrich_week(
         kg.week_doc(WEEK),
@@ -524,7 +538,8 @@ def test_video_audio_streams_fallback_without_ffprobe(tmp_path, monkeypatch):
     m1 = tmp_path / "m1.json"
     m1.write_text(json.dumps({"schema": kg_media.MANIFEST_SCHEMA, "assets": [
         {"kind": "letter_video", "key": "ب", "file": "docs/kg_home/videos/silent.mp4",
-         "sha256": _sha256(p_silent), "duration_s": 70, "source": "kg_home_video", "audio_sources": []},
+         "sha256": _sha256(p_silent), "duration_s": 70, "source": "kg_home_video", "audio_sources": [],
+         **_vid_approval(_sha256(p_silent))},
     ]}), encoding="utf-8")
     ar1 = kg_media.enrich_week(kg.week_doc(WEEK), root=tmp_path, manifest_path=m1)["focus"]["arabic"]
     assert ar1["letter_video"] == {"file": "docs/kg_home/videos/silent.mp4", "duration_s": 70}
@@ -533,7 +548,8 @@ def test_video_audio_streams_fallback_without_ffprobe(tmp_path, monkeypatch):
     m2 = tmp_path / "m2.json"
     m2.write_text(json.dumps({"schema": kg_media.MANIFEST_SCHEMA, "assets": [
         {"kind": "letter_video", "key": "ب", "file": "docs/kg_home/videos/with_audio.mp4",
-         "sha256": _sha256(p_audio), "duration_s": 70, "source": "kg_home_video", "audio_sources": []},
+         "sha256": _sha256(p_audio), "duration_s": 70, "source": "kg_home_video", "audio_sources": [],
+         **_vid_approval(_sha256(p_audio))},
     ]}), encoding="utf-8")
     ar2 = kg_media.enrich_week(kg.week_doc(WEEK), root=tmp_path, manifest_path=m2)["focus"]["arabic"]
     assert "letter_video" not in ar2
@@ -545,7 +561,8 @@ def test_video_audio_streams_fallback_without_ffprobe(tmp_path, monkeypatch):
          "sha256": _sha256(f_sound), "source": "human", "recorder": "reciter-01"},
         {"kind": "letter_video", "key": "ب", "file": "docs/kg_home/videos/with_audio.mp4",
          "sha256": _sha256(p_audio), "duration_s": 75, "source": "kg_home_video",
-         "audio_sources": ["docs/kg_home/audio/letters/ba_sound.m4a"]},
+         "audio_sources": ["docs/kg_home/audio/letters/ba_sound.m4a"],
+         **_vid_approval(_sha256(p_audio))},
     ]}), encoding="utf-8")
     ar3 = kg_media.enrich_week(kg.week_doc(WEEK), root=tmp_path, manifest_path=m3)["focus"]["arabic"]
     assert ar3["letter_video"] == {"file": "docs/kg_home/videos/with_audio.mp4", "duration_s": 75}
@@ -580,6 +597,7 @@ def test_tts_audio_requires_every_ear_approval_field_and_blocks_video_too(tmp_pa
         "duration_s": 72,
         "source": "kg_home_video",
         "audio_sources": ["docs/kg_home/audio/letters/ba_tts.m4a"],
+        **_vid_approval(_sha256(f_vid)),
     }
 
     # Control: valid ear-approved TTS serves both audio and the video referencing it.
@@ -661,5 +679,200 @@ def test_point_to_body_ten_words_vs_text_only_person_words(c, tmp_path):
     ar_mix = kg_media.enrich_week(kg.week_doc("kg1-w03"), root=tmp_path, manifest_path=m_mix)["focus"]["arabic"]
     anf_card = next(x for x in ar_mix["word_cards"] if x["word"] == "أَنْفْ")
     assert anf_card == {"word": "أَنْفْ", "point_to_body": True}
+
+
+def test_video_requires_sha256_bound_kg_vid_approval_at_runtime(tmp_path):
+    """Runtime service refuses any letter_video lacking sha256-bound kg_vid approval or rebuilt on disk."""
+    (tmp_path / "docs/kg_home/videos").mkdir(parents=True, exist_ok=True)
+    f_vid = tmp_path / "docs/kg_home/videos/ba_letter.mp4"
+    _make_mp4(f_vid, with_silent_audio=False)
+    sha_v1 = _sha256(f_vid)
+
+    base_vid = {
+        "kind": "letter_video",
+        "key": "ب",
+        "file": "docs/kg_home/videos/ba_letter.mp4",
+        "sha256": sha_v1,
+        "duration_s": 76,
+        "source": "kg_home_video",
+        "audio_sources": [],
+        **_vid_approval(sha_v1, card_id="kg_vid:cb:4201"),
+    }
+
+    # Control: valid sha256-bound approval serves cleanly.
+    m_ok = _write_manifest(tmp_path, [base_vid])
+    ar_ok = kg_media.enrich_week(kg.week_doc(WEEK), root=tmp_path, manifest_path=m_ok)["focus"]["arabic"]
+    assert ar_ok["letter_video"] == {"file": "docs/kg_home/videos/ba_letter.mp4", "duration_s": 76}
+
+    # Every broken approval variant MUST be refused fail-closed at runtime.
+    bad_mutations = [
+        {"video_approved": False},
+        {"video_approved": None},
+        {"video_approved": "true"},
+        {"video_approved": 1},
+        {"approval_card_id": ""},
+        {"approval_card_id": None},
+        {"approval_card_id": "cb:4201"},  # audio card prefix — NOT kg_vid:
+        {"approval_card_id": "kg_aud:cb:4201"},
+        {"approved_on": ""},
+        {"approved_on": "2026-13-45"},
+        {"approved_sha256": None},
+        {"approved_sha256": "not-a-hash"},
+        {"approved_sha256": "0" * 64},  # stale hash from prior build
+    ]
+    for i, patch in enumerate(bad_mutations):
+        bad_ent = dict(base_vid)
+        for k, v in patch.items():
+            if v is None:
+                bad_ent.pop(k, None)
+            else:
+                bad_ent[k] = v
+        m_bad = tmp_path / f"bad_vid_{i}.json"
+        m_bad.write_text(json.dumps({"schema": kg_media.MANIFEST_SCHEMA, "assets": [bad_ent]}), encoding="utf-8")
+        ar_bad = kg_media.enrich_week(kg.week_doc(WEEK), root=tmp_path, manifest_path=m_bad)["focus"]["arabic"]
+        assert "letter_video" not in ar_bad, f"leaked unapproved/mismatched video for {patch}"
+
+    # Rebuilding the video file on disk invalidates the previous approval immediately.
+    f_vid.write_bytes(f_vid.read_bytes() + struct.pack(">I4s", 16, b"free") + b"rebuilt!")
+    sha_v2 = _sha256(f_vid)
+    assert sha_v2 != sha_v1
+    # 1) Old manifest untouched -> disk sha256 mismatch refused.
+    ar_rebuilt_1 = kg_media.enrich_week(kg.week_doc(WEEK), root=tmp_path, manifest_path=m_ok)["focus"]["arabic"]
+    assert "letter_video" not in ar_rebuilt_1
+    # 2) Manifest sha256 updated to v2 while approved_sha256 stays v1 -> refused.
+    m_stale = tmp_path / "stale_vid.json"
+    m_stale.write_text(
+        json.dumps({"schema": kg_media.MANIFEST_SCHEMA, "assets": [{**base_vid, "sha256": sha_v2}]}),
+        encoding="utf-8",
+    )
+    ar_rebuilt_2 = kg_media.enrich_week(kg.week_doc(WEEK), root=tmp_path, manifest_path=m_stale)["focus"]["arabic"]
+    assert "letter_video" not in ar_rebuilt_2
+
+
+def test_validate_manifest_binds_kg_vid_approval_to_exact_sha256_and_rejects_rebuild(tmp_path):
+    """Guard binds kg_vid Telegram callbacks strictly to exact (letter, sha256): rebuild requires new review."""
+    (tmp_path / "docs/kg_home/videos").mkdir(parents=True, exist_ok=True)
+    f_v1 = tmp_path / "docs/kg_home/videos/ba_v1.mp4"
+    f_v2 = tmp_path / "docs/kg_home/videos/ba_v2.mp4"
+    _make_mp4(f_v1, with_silent_audio=False)
+    f_v2.write_bytes(f_v1.read_bytes() + struct.pack(">I4s", 18, b"free") + b"rebuild-v2")
+    sha_v1 = _sha256(f_v1)
+    sha_v2 = _sha256(f_v2)
+    assert sha_v1 != sha_v2
+
+    reviewer = "reviewer-chat-01"
+    sent_v1 = [{"slug": "ba", "letter": "ب", "message_id": 270, "sha256": sha_v1}]
+    ev_v1_approve = [{
+        "event_type": "callback",
+        "update_id": 7001,
+        "callback_query_id": "5501",
+        "message_id": 270,
+        "chat_id": reviewer,
+        "from_id": reviewer,
+        "date_iso": "2026-11-29",
+        "slug": "ba",
+        "action": "approve",
+        "data": "kg_vid:approve:ba",
+    }]
+
+    def _check(manifest_dict, video_events, sent_videos, rev=reviewer):
+        return kg_media.validate_manifest(
+            manifest_dict,
+            app_root=tmp_path,
+            l1_words={"ب": ["بَابْ"]},
+            l2_reading={},
+            letters=["ب"],
+            require_files=True,
+            video_events=video_events,
+            sent_videos=sent_videos,
+            reviewer_chat_id=rev,
+        )
+
+    man_v1 = {"schema": kg_media.MANIFEST_SCHEMA, "assets": [{
+        "kind": "letter_video",
+        "key": "ب",
+        "file": "docs/kg_home/videos/ba_v1.mp4",
+        "sha256": sha_v1,
+        "duration_s": 76,
+        "source": "kg_home_video",
+        "audio_sources": [],
+        **_vid_approval(sha_v1, card_id="kg_vid:cb:5501"),
+    }]}
+    assert _check(man_v1, ev_v1_approve, sent_v1) == []
+
+    # Rebuild (v2) trying to carry over v1's kg_vid approval (even if approved_sha256 is forged to sha_v2): REFUSED.
+    man_v2_forged = {"schema": kg_media.MANIFEST_SCHEMA, "assets": [{
+        "kind": "letter_video",
+        "key": "ب",
+        "file": "docs/kg_home/videos/ba_v2.mp4",
+        "sha256": sha_v2,
+        "duration_s": 76,
+        "source": "kg_home_video",
+        "audio_sources": [],
+        **_vid_approval(sha_v2, card_id="kg_vid:cb:5501"),
+    }]}
+    errs_rebuild_unsent = _check(man_v2_forged, ev_v1_approve, sent_v1)
+    assert any("بلا ضغطة kg_vid مطابقة" in e for e in errs_rebuild_unsent), errs_rebuild_unsent
+
+    # Rebuild (v2) sent on Telegram as msg 310, NOT clicked yet (only v1 msg 270 clicked): STILL REFUSED.
+    sent_v1_v2 = [*sent_v1, {"slug": "ba", "letter": "ب", "message_id": 310, "sha256": sha_v2}]
+    errs_rebuild_unclicked = _check(man_v2_forged, ev_v1_approve, sent_v1_v2)
+    assert any("بلا ضغطة kg_vid مطابقة" in e for e in errs_rebuild_unclicked), errs_rebuild_unclicked
+
+    # Reviewer clicks kg_vid:approve:ba on the NEW msg 310 -> now v2 passes with its NEW card_id.
+    ev_v2_approve = [*ev_v1_approve, {
+        "event_type": "callback",
+        "update_id": 7002,
+        "callback_query_id": "5502",
+        "message_id": 310,
+        "chat_id": reviewer,
+        "from_id": reviewer,
+        "date_iso": "2026-11-30",
+        "slug": "ba",
+        "action": "approve",
+        "data": "kg_vid:approve:ba",
+    }]
+    man_v2_ok = {"schema": kg_media.MANIFEST_SCHEMA, "assets": [{
+        "kind": "letter_video",
+        "key": "ب",
+        "file": "docs/kg_home/videos/ba_v2.mp4",
+        "sha256": sha_v2,
+        "duration_s": 76,
+        "source": "kg_home_video",
+        "audio_sources": [],
+        **_vid_approval(sha_v2, card_id="kg_vid:cb:5502", approved_on="2026-11-30"),
+    }]}
+    assert _check(man_v2_ok, ev_v2_approve, sent_v1_v2) == []
+
+    # Later kg_vid:reject:ba on msg 310 revokes v2 approval -> REFUSED.
+    ev_v2_revoked = [*ev_v2_approve, {
+        "event_type": "callback",
+        "update_id": 7003,
+        "callback_query_id": "5503",
+        "message_id": 310,
+        "chat_id": reviewer,
+        "from_id": reviewer,
+        "date_iso": "2026-11-30",
+        "slug": "ba",
+        "action": "reject",
+        "data": "kg_vid:reject:ba",
+    }]
+    errs_revoked = _check(man_v2_ok, ev_v2_revoked, sent_v1_v2)
+    assert any("بلا ضغطة kg_vid مطابقة" in e for e in errs_revoked), errs_revoked
+
+    # Non-reviewer, kg_aud prefix, slug mismatch, or ambiguous duplicate message_id -> ALL REFUSED.
+    for bad_ev in (
+        [{**ev_v1_approve[0], "from_id": "other-user"}],
+        [{**ev_v1_approve[0], "chat_id": "other-chat"}],
+        [{**ev_v1_approve[0], "data": "kg_aud:approve:ba"}],
+        [{**ev_v1_approve[0], "data": "kg_vid:approve:mim"}],
+    ):
+        errs = _check(man_v1, bad_ev, sent_v1)
+        assert any("بلا ضغطة kg_vid مطابقة" in e for e in errs), (bad_ev, errs)
+
+    ambiguous_sent = [*sent_v1, {"slug": "ba", "letter": "ب", "message_id": 270, "sha256": sha_v2}]
+    errs_ambig = _check(man_v1, ev_v1_approve, ambiguous_sent)
+    assert any("بلا ضغطة kg_vid مطابقة" in e for e in errs_ambig), errs_ambig
+
 
 
