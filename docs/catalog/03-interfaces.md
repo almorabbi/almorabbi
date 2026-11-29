@@ -203,6 +203,8 @@
 | GET | `/api/children/{child_id}/kg-home/weeks/{week_id}` | جهاز + طفل | أسبوع كامل: خمس بطاقات يوم، أوراق، تقييم، وتقدّم الطفل |
 | POST | `/api/children/{child_id}/kg-home/weeks/{week_id}/days/{day}` | جهاز + طفل | تعليم يوم منجز؛ `mode: compact` لليوم المضغوط (ثلاث فقرات من البطاقة نفسها، ويُحسب منجزًا) |
 | DELETE | `/api/children/{child_id}/kg-home/weeks/{week_id}/days/{day}` | جهاز + طفل | إلغاء التعليم |
+| POST | `/api/children/{child_id}/kg-home/weeks/{week_id}/days/{day}/segments/{seg}` | جهاز + طفل | تعليم فقرة من بطاقة اليوم (موضع توقّف الوالد؛ لا يحسب اليوم منجزًا ولا يشترطه «أتممنا») |
+| DELETE | `/api/children/{child_id}/kg-home/weeks/{week_id}/days/{day}/segments/{seg}` | جهاز + طفل | إلغاء تعليم الفقرة |
 | PUT | `/api/children/{child_id}/kg-home/weeks/{week_id}/assessment` | جهاز + طفل | حفظ علامات تقييم الأسبوع (ما يعرّفه ملف الأسبوع فقط) |
 | GET | `/api/children/{child_id}/kg-home/readiness` | جهاز + طفل | «جاهزية الصف الأول»: المخرجات بمصادرها وحالتها، بعدّ بنود المستويات التي عمل فيها الوالد فقط (`levels`، وحالة `other_level`) |
 | GET | `/print/kg/{week_id}` | عام (خارج `/api` وخارج المخطط) | أوراق عمل الأسبوع A4 (`services/kg_sheets.py`)، بلا سكربت ولا بيانات أسرة |

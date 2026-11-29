@@ -38,6 +38,35 @@ class _Client extends FakeKgClient {
     _progress['compact_days'] = compact;
     return {'week_id': weekId, 'days_done': days, 'complete': days.length >= 5, 'compact_days': compact};
   }
+
+  /// Thrown by a tick / an un-tick.
+  Object? tickError;
+
+  Map<String, dynamic> _tick(String weekId, int day, int segment, bool on) {
+    if (tickError != null) throw tickError!;
+    final all = Map<String, dynamic>.from((_progress['segments_done'] as Map?) ?? const {});
+    final ticked = {...((all['$day'] as List?) ?? const []).cast<int>()};
+    on ? ticked.add(segment) : ticked.remove(segment);
+    final sorted = ticked.toList()..sort();
+    all['$day'] = sorted;
+    _progress['segments_done'] = all;
+    // A fresh map, as a real re-read would give: the screen tells "the week
+    // came back" by identity.
+    weeks[weekId] = Map<String, dynamic>.from(weeks[weekId]!);
+    return {'week_id': weekId, 'day': day, 'segments_done': sorted};
+  }
+
+  @override
+  Future<Map<String, dynamic>> tickKgHomeSegment(int childId, String weekId, int day, int segment) async {
+    calls.add('kg:tick:$weekId:$day:$segment');
+    return _tick(weekId, day, segment, true);
+  }
+
+  @override
+  Future<Map<String, dynamic>> untickKgHomeSegment(int childId, String weekId, int day, int segment) async {
+    calls.add('kg:untick:$weekId:$day:$segment');
+    return _tick(weekId, day, segment, false);
+  }
 }
 
 /// Day 1 of the fixture week is quran, faith, arabic, math and one more.
@@ -140,6 +169,132 @@ void main() {
       expect(jsonDecode(sent[0].body), {'mode': 'compact'});
       expect(sent[1].body, isEmpty); // the full day is what it always was
       expect(sent[0].headers['Authorization'], 'Bearer token-1');
+    });
+  });
+
+  group('a tick per segment — wire and model', () {
+    test('the week brings back what was ticked, by day and position', () {
+      final json = kgWeekJson();
+      (json['progress'] as Map)['segments_done'] = {'1': [0, 2], '3': [1], 'x': [0], '4': <int>[], '5': 'all'};
+      final v = KgWeekView.fromJson(json);
+      expect(v.segmentsDone, {1: [0, 2], 3: [1]});
+      expect(KgWeekView.fromJson(kgWeekJson()).segmentsDone, isEmpty); // an older server
+    });
+
+    test('tick and un-tick: method and path', () async {
+      final sent = <http.Request>[];
+      final client = TgClient.forTesting(
+        baseUrl: 'http://api.test',
+        httpClient: MockClient((req) async {
+          sent.add(req);
+          return http.Response(jsonEncode({'segments_done': [2]}), 200, headers: {'content-type': 'application/json'});
+        }),
+        storage: _Storage(),
+      );
+      await client.tickKgHomeSegment(7, 'kg1-w04', 3, 2);
+      await client.untickKgHomeSegment(7, 'kg1-w04', 3, 2);
+      expect([for (final r in sent) '${r.method} ${r.url.path}'], [
+        'POST /api/children/7/kg-home/weeks/kg1-w04/days/3/segments/2',
+        'DELETE /api/children/7/kg-home/weeks/kg1-w04/days/3/segments/2',
+      ]);
+      expect(sent.every((r) => r.headers['Authorization'] == 'Bearer token-1'), isTrue);
+    });
+  });
+
+  group('a tick per segment — the day card', () {
+    bool ticked(WidgetTester tester, int i) =>
+        tester.widget<CheckboxListTile>(find.byKey(ValueKey('kg_tick_$i'))).value ?? false;
+
+    testWidgets('every segment has its tick; what the server remembers is shown', (tester) async {
+      final client = _Client();
+      (client.weeks[kKgWeekId]!['progress'] as Map)['segments_done'] = {'1': [0, 1]};
+      (client.weeks[kKgWeekId]!['progress'] as Map)['days_done'] = <int>[];
+      await pumpKg(tester, const KgDayScreen(childId: kChildId, weekId: kKgWeekId, day: 1), client: client, phone: _tall);
+      await settle(tester);
+      expect([for (var i = 0; i < 5; i++) ticked(tester, i)], [true, true, false, false, false]);
+      expect(find.text(ar.kgHomeSegmentDone), findsNWidgets(5));
+      // Two of five ticked: the day is simply not marked yet — nothing grades it.
+      expect(find.byKey(const ValueKey('kg_day_done')), findsOneWidget);
+      expect(find.byKey(const ValueKey('kg_day_done_line')), findsNothing);
+      _expectNoVerdicts(tester);
+    });
+
+    testWidgets('ticking tells the server which segment, and never marks the day', (tester) async {
+      final client = _Client();
+      (client.weeks[kKgWeekId]!['progress'] as Map)['days_done'] = <int>[];
+      await pumpKg(tester, const KgDayScreen(childId: kChildId, weekId: kKgWeekId, day: 1), client: client, phone: _tall);
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('kg_tick_2')));
+      await settle(tester);
+      expect(ticked(tester, 2), isTrue);
+      await tester.tap(find.byKey(const ValueKey('kg_tick_0')));
+      await settle(tester);
+      expect([for (var i = 0; i < 5; i++) ticked(tester, i)], [true, false, true, false, false]);
+      await tester.tap(find.byKey(const ValueKey('kg_tick_2')));
+      await settle(tester);
+      expect(ticked(tester, 2), isFalse);
+      expect(client.kgCalls.where((c) => c.contains('tick')), [
+        'kg:tick:$kKgWeekId:1:2',
+        'kg:tick:$kKgWeekId:1:0',
+        'kg:untick:$kKgWeekId:1:2',
+      ]);
+      expect(client.kgCalls.where((c) => c.startsWith('kg:day_')), isEmpty);
+      expect(find.byKey(const ValueKey('kg_day_done')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('«أتممنا جلسة اليوم» works with two ticks, or none', (tester) async {
+      final client = _Client();
+      (client.weeks[kKgWeekId]!['progress'] as Map)['days_done'] = <int>[];
+      (client.weeks[kKgWeekId]!['progress'] as Map)['segments_done'] = {'1': [0, 1]};
+      await pumpKg(tester, const KgDayScreen(childId: kChildId, weekId: kKgWeekId, day: 1), client: client, phone: _tall);
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('kg_day_done')));
+      await settle(tester);
+      expect(client.kgCalls.where((c) => c.startsWith('kg:day_done')), ['kg:day_done:$kKgWeekId:1']);
+      expect(find.text(ar.kgHomeDoneLine), findsOneWidget);
+      // The ticks are still what they were.
+      expect([for (var i = 0; i < 5; i++) ticked(tester, i)], [true, true, false, false, false]);
+      _expectNoVerdicts(tester);
+    });
+
+    testWidgets('a refused tick goes back to what it was, and says why', (tester) async {
+      final client = _Client()..tickError = const TgApiError(409, 'x', code: 'not_enrolled');
+      await pumpKg(tester, const KgDayScreen(childId: kChildId, weekId: kKgWeekId, day: 1), client: client, phone: _tall);
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('kg_tick_1')));
+      await settle(tester);
+      expect(ticked(tester, 1), isFalse);
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('on the compact day a tick still names the segment by its place in the full card', (tester) async {
+      final client = _Client(compact: const {
+        '1': {'segments': [0, 2, 4], 'minutes': 14},
+      });
+      await pumpKg(tester, const KgDayScreen(childId: kChildId, weekId: kKgWeekId, day: 1), client: client, phone: _tall);
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('kg_day_mode_compact')));
+      await settle(tester);
+      expect(_cards(tester), 3);
+      expect(find.byKey(const ValueKey('kg_tick_1')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('kg_tick_4')));
+      await settle(tester);
+      expect(client.kgCalls.where((c) => c.contains('tick')), ['kg:tick:$kKgWeekId:1:4']);
+      // Back on the full card the same segment is the one ticked.
+      await tester.tap(find.byKey(const ValueKey('kg_day_mode_full')));
+      await settle(tester);
+      expect([for (var i = 0; i < 5; i++) ticked(tester, i)], [false, false, false, false, true]);
+    });
+
+    testWidgets('in English, at large text, on a small phone', (tester) async {
+      await pumpKg(tester, const KgDayScreen(childId: kChildId, weekId: kKgWeekId, day: 1),
+          client: _Client(), locale: const Locale('en'), textScale: 2.0, phone: const Size(320, 640));
+      await settle(tester);
+      await scrollTo(tester, find.byKey(const ValueKey('kg_tick_0')));
+      expect(find.text(en.kgHomeSegmentDone), findsWidgets);
+      expect(tester.takeException(), isNull);
     });
   });
 

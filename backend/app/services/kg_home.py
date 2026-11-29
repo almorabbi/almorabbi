@@ -96,9 +96,28 @@ def enabled() -> bool:
     return os.environ.get("KG_HOME_ENABLED", "0").strip().lower() in ("1", "true", "yes", "on")
 
 
+# v42: one row per segment of a day card the parent ticked. A day with two of
+# its segments ticked is a day they started — it says nothing about the day
+# being done («أتممنا جلسة اليوم» is its own mark, in kg_home_days).
+CREATE_SEGMENTS = """
+CREATE TABLE IF NOT EXISTS kg_home_segments (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    device_id   TEXT    NOT NULL,
+    child_id    INTEGER NOT NULL,
+    week_id     TEXT    NOT NULL,
+    day         INTEGER NOT NULL,
+    seg         INTEGER NOT NULL,
+    done_at     TEXT    NOT NULL,
+    UNIQUE (child_id, week_id, day, seg)
+);
+CREATE INDEX IF NOT EXISTS ix_kg_home_segments_device ON kg_home_segments (device_id, child_id);
+"""
+
+
 def ensure_tables(conn: sqlite3.Connection) -> None:
     conn.executescript(CREATE_TABLES)
     ensure_day_mode(conn)
+    conn.executescript(CREATE_SEGMENTS)
 
 
 # A day is done either in full or as «يوم مضغوط»: three segments of the same
@@ -137,6 +156,44 @@ def compact_days(doc: dict) -> dict[str, dict]:
         segs = day.get("segments", [])
         out[str(day["day"])] = {"segments": idx, "minutes": sum(int(segs[i].get("minutes") or 0) for i in idx)}
     return out
+
+
+def _segments_done(conn: sqlite3.Connection, device_id: str, child_id: int, week_id: str) -> dict[str, list[int]]:
+    out: dict[str, list[int]] = {}
+    for r in conn.execute(
+            "SELECT day, seg FROM kg_home_segments WHERE child_id = ? AND device_id = ? AND week_id = ? "
+            "ORDER BY day, seg", (child_id, device_id, week_id)):
+        out.setdefault(str(r["day"]), []).append(r["seg"])
+    return out
+
+
+def mark_segment(device_id: str, child_id: int, week_id: str, day: int, seg: int, done: bool) -> dict:
+    """Tick (or un-tick) one segment of a day card. Only a position the week
+    file has is accepted. It never marks the day done and never un-marks it."""
+    doc = week_doc(week_id)  # 404 for a week that does not exist
+    card = next((d for d in doc.get("days", []) if d.get("day") == day), None)
+    if card is None:
+        raise KgHomeError(422, "invalid_day")
+    if not 0 <= seg < len(card.get("segments", [])):
+        raise KgHomeError(422, "invalid_segment")
+    conn = get_conn()
+    try:
+        ensure_tables(conn)
+        if _enrolment(conn, device_id, child_id) is None:
+            raise KgHomeError(409, "not_enrolled")
+        if done:
+            conn.execute(
+                "INSERT OR IGNORE INTO kg_home_segments (device_id, child_id, week_id, day, seg, done_at) "
+                "VALUES (?, ?, ?, ?, ?, ?)", (device_id, child_id, week_id, day, seg, _now()))
+        else:
+            conn.execute(
+                "DELETE FROM kg_home_segments WHERE child_id = ? AND device_id = ? AND week_id = ? AND day = ? AND seg = ?",
+                (child_id, device_id, week_id, day, seg))
+        conn.commit()
+        ticked = _segments_done(conn, device_id, child_id, week_id).get(str(day), [])
+    finally:
+        conn.close()
+    return {"week_id": week_id, "day": day, "segments_done": ticked}
 
 
 def _compact_done(conn: sqlite3.Connection, device_id: str, child_id: int, week_id: str) -> list[int]:
@@ -299,7 +356,7 @@ def leave(device_id: str, child_id: int) -> dict:
     try:
         ensure_tables(conn)
         n = 0
-        for table in ("kg_home_enrolments", "kg_home_days", "kg_home_assessments"):
+        for table in ("kg_home_enrolments", "kg_home_days", "kg_home_assessments", "kg_home_segments"):
             n += conn.execute(f"DELETE FROM {table} WHERE child_id = ? AND device_id = ?",
                               (child_id, device_id)).rowcount
         conn.commit()
@@ -316,6 +373,7 @@ def week_view(device_id: str, child_id: int, week_id: str, lang: Optional[str]) 
         done = _days(conn, device_id, child_id).get(week_id, [])
         marks = _marks(conn, device_id, child_id, None if doc.get("kind") == "review" else week_id)
         compact_done = _compact_done(conn, device_id, child_id, week_id)
+        ticked = _segments_done(conn, device_id, child_id, week_id)
     finally:
         conn.close()
     item_ids = {it["id"] for it in doc.get("assessment", [])}
@@ -323,7 +381,7 @@ def week_view(device_id: str, child_id: int, week_id: str, lang: Optional[str]) 
         "week": doc,
         "progress": {"days_done": done, "complete": len(done) >= 5,
                      "assessment": {i: s for i, s in marks.items() if i in item_ids},
-                     "compact_days": compact_done},
+                     "compact_days": compact_done, "segments_done": ticked},
         "worksheets_url": f"/print/kg/{week_id}" if doc.get("worksheets") else None,
         "compact": compact_days(doc),
     }

@@ -99,6 +99,44 @@ class _DayBodyState extends ConsumerState<_DayBody> {
   void didUpdateWidget(covariant _DayBody oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.view, widget.view)) _daysDone = null;
+    if (!identical(oldWidget.view, widget.view)) _ticked = null;
+  }
+
+  /// The segments ticked on this screen, shown at once; dropped when the week
+  /// comes back refreshed with the server's own list.
+  Set<int>? _ticked;
+
+  Set<int> get _ticks =>
+      _ticked ?? {...?widget.view.segmentsDone[widget.day.day]};
+
+  /// A tick is where the parent stopped — it never marks the day done.
+  Future<void> _setTick(int segment, bool ticked) async {
+    final l10n = AppLocalizations.of(context);
+    final container = kgHomeContainerOf(context);
+    final client = ref.read(tgClientProvider);
+    final childId = widget.childId;
+    final weekId = widget.weekId;
+    final day = widget.day.day;
+    final before = _ticks;
+    setState(() {
+      _ticked = {...before};
+      ticked ? _ticked!.add(segment) : _ticked!.remove(segment);
+    });
+    try {
+      final json = ticked
+          ? await client.tickKgHomeSegment(childId, weekId, day, segment)
+          : await client.untickKgHomeSegment(childId, weekId, day, segment);
+      final answered = json['segments_done'];
+      if (mounted && answered is List) {
+        setState(() => _ticked = {...answered.whereType<int>()});
+      }
+      // The week screen keeps this week alive: let it re-read the ticks.
+      container.invalidate(kgHomeWeekProvider((childId, weekId)));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _ticked = before);
+      showProgramSnack(context, kgChangeError(l10n, e));
+    }
   }
 
   /// «يوم مضغوط»: null until the parent picks a mode on this screen.
@@ -165,7 +203,13 @@ class _DayBodyState extends ConsumerState<_DayBody> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _DayTicks(
+    ticked: _ticks,
+    onChanged: _setTick,
+    child: Builder(builder: _card),
+  );
+
+  Widget _card(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final c = context.colors;
     final week = widget.view.week;
@@ -393,6 +437,7 @@ class _SegmentCard extends ConsumerWidget {
               ),
             ),
           if (s.tip != null) KgTip(s.tip!),
+          _SegmentTick(segment: s),
         ],
       ),
     );
@@ -564,3 +609,59 @@ class _DayModeSwitch extends StatelessWidget {
     );
   }
 }
+
+/// The day's ticks, handed down to each segment card: which positions are
+/// ticked and how to change one. Cards outside a day (none today) get nothing.
+class _DayTicks extends InheritedWidget {
+  const _DayTicks({
+    required this.ticked,
+    required this.onChanged,
+    required super.child,
+  });
+
+  final Set<int> ticked;
+  final Future<void> Function(int segment, bool ticked) onChanged;
+
+  static _DayTicks? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_DayTicks>();
+
+  @override
+  bool updateShouldNotify(_DayTicks old) =>
+      old.ticked.length != ticked.length || !old.ticked.containsAll(ticked);
+}
+
+/// «أنهينا هذه الفقرة» — a place-marker under each segment, so a parent who
+/// stops after two finds them where they left off. It grades nothing.
+class _SegmentTick extends StatelessWidget {
+  const _SegmentTick({required this.segment});
+  final KgSegment segment;
+
+  @override
+  Widget build(BuildContext context) {
+    final ticks = _DayTicks.maybeOf(context);
+    if (ticks == null) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    final c = context.colors;
+    final done = ticks.ticked.contains(segment.index);
+    return Padding(
+      padding: const EdgeInsets.only(top: Dt.s4),
+      child: CheckboxListTile(
+        key: ValueKey('kg_tick_${segment.index}'),
+        value: done,
+        onChanged: (v) => ticks.onChanged(segment.index, v ?? false),
+        dense: true,
+        contentPadding: EdgeInsets.zero,
+        controlAffinity: ListTileControlAffinity.leading,
+        title: Text(
+          l10n.kgHomeSegmentDone,
+          style: TextStyle(
+            color: done ? c.ink : c.textSecondary,
+            fontWeight: done ? FontWeight.w700 : FontWeight.w500,
+            fontSize: 13.5,
+          ),
+        ),
+      ),
+    );
+  }
+}
+

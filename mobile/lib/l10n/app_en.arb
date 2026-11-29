@@ -2545,6 +2545,7 @@
   "kgHomeDayFull": "Full day",
   "kgHomeDayCompact": "Compact day",
   "kgHomeCompactHint": "A busy day? These three activities from today's own card are enough for the day to count.",
+  "kgHomeSegmentDone": "We did this one",
   "kgHomeErrorNotEnrolled": "Choose a level first to record what you've done.",
   "kgHomeWeekNotFound": "This week isn't available yet.",
   "kgHomeDayNotFound": "This day isn't part of this week.",

@@ -7659,6 +7659,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'A busy day? These three activities from today\'s own card are enough for the day to count.';
 
   @override
+  String get kgHomeSegmentDone => 'We did this one';
+
+  @override
   String get kgHomeErrorNotEnrolled =>
       'Choose a level first to record what you\'ve done.';
 

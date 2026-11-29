@@ -1604,3 +1604,13 @@ Body `{"items": {"<item id>": "mastered" | "trying" | "not_yet" | null}}` (`null
 ### 13.9 `GET /print/kg/{week_id}` (public HTML)
 
 The week's worksheets as printable A4 pages (generated shapes and text; no images, no scripts, no family data). Each sheet prints its computed answer key for the parent.
+
+### 13.10 `POST /api/children/{child_id}/kg-home/weeks/{week_id}/days/{day}/segments/{seg}`
+
+Ticks one segment of a day card: `seg` is its position in that day's `segments` (0-based, as the week view lists them — the same positions `compact` uses). Idempotent. Returns `{"week_id", "day": 2, "segments_done": [0, 2]}`. `422 invalid_segment` for a position the card does not have, `422 invalid_day`, `409 not_enrolled`.
+
+The week view (§13.4) returns every tick as `progress.segments_done: {"<day>": [positions]}` (a day with none is absent). A tick is a place-marker for the parent — where they stopped — and nothing more: it never marks the day done, «أتممنا جلسة اليوم» (§13.5) never requires any, and un-marking the day keeps them. Do not show a day with some segments ticked as failed, missed or incomplete.
+
+### 13.11 `DELETE /api/children/{child_id}/kg-home/weeks/{week_id}/days/{day}/segments/{seg}`
+
+Un-ticks it. Same response. Leaving the programme (§13.3) and deleting the child delete the ticks too.

@@ -548,6 +548,8 @@ _add(
     GET /api/children/{child_id}/kg-home/weeks/{week_id} kg_week
     POST /api/children/{child_id}/kg-home/weeks/{week_id}/days/{day} kg_day_done
     DELETE /api/children/{child_id}/kg-home/weeks/{week_id}/days/{day} kg_day_undo
+    POST /api/children/{child_id}/kg-home/weeks/{week_id}/days/{day}/segments/{seg} kg_segment_done
+    DELETE /api/children/{child_id}/kg-home/weeks/{week_id}/days/{day}/segments/{seg} kg_segment_undo
     PUT /api/children/{child_id}/kg-home/weeks/{week_id}/assessment kg_assessment
     GET /api/children/{child_id}/kg-home/readiness kg_readiness
 """,

@@ -626,6 +626,7 @@ class KgWeekView {
     this.worksheetsUrl,
     this.compact = const {},
     this.compactDays = const [],
+    this.segmentsDone = const {},
   });
 
   final KgWeek week;
@@ -640,6 +641,10 @@ class KgWeekView {
   /// The days in [daysDone] that were done as the compact day.
   final List<int> compactDays;
 
+  /// Day number → the positions of the segments the parent ticked on that
+  /// day's card. Place-markers only: they say nothing about the day being done.
+  final Map<int, List<int>> segmentsDone;
+
   /// Relative to the API host; null for a review week (nothing to print).
   final String? worksheetsUrl;
 
@@ -653,8 +658,21 @@ class KgWeekView {
       worksheetsUrl: _str(j['worksheets_url']),
       compact: KgCompactDay.byDay(j['compact']),
       compactDays: _ints(progress?['compact_days']),
+      segmentsDone: kgSegmentsDoneFrom(progress?['segments_done']),
     );
   }
+}
+
+/// `{"<day>": [positions]}` → day number → positions; anything else is dropped.
+Map<int, List<int>> kgSegmentsDoneFrom(Object? v) {
+  final out = <int, List<int>>{};
+  if (v is! Map) return out;
+  v.forEach((key, value) {
+    final day = _int(key);
+    final ticked = _ints(value);
+    if (day != null && ticked.isNotEmpty) out[day] = ticked;
+  });
+  return out;
 }
 
 /// `{segments: [positions], minutes}` — the compact version of one day card.

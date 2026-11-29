@@ -267,9 +267,10 @@ CREATE INDEX IF NOT EXISTS ix_referrals_referrer
 # 39 = ramadan_marks.origin_hash (shared parent-lantern harmony + fawazir/pledge tags),
 # 40 = «روضة البيت»: kg_home_enrolments + kg_home_days + kg_home_assessments.
 # 41 = kg_home_days.mode («يوم مضغوط»).
+# 42 = kg_home_segments (per-segment ticks of a day card).
 # Every _ensure_* step runs unconditionally and the stamp only ever moves up,
 # so branches can land in any order: keep the highest number.
-SCHEMA_VERSION = 41
+SCHEMA_VERSION = 42
 
 
 def db_path() -> Path:
@@ -473,6 +474,7 @@ def init_db() -> None:
     _ensure_ramadan_origin_v39(conn)
     _ensure_kg_home_v40(conn)
     _ensure_kg_home_day_mode_v41(conn)
+    _ensure_kg_home_segments_v42(conn)
 
     row = conn.execute("SELECT version FROM schema_version LIMIT 1").fetchone()
     if row is None:
@@ -1579,6 +1581,14 @@ def _ensure_kg_home_day_mode_v41(conn: sqlite3.Connection) -> None:
     or as the compact day. Additive; existing rows read `full`."""
     from app.services.kg_home import ensure_day_mode
     ensure_day_mode(conn)
+
+
+def _ensure_kg_home_segments_v42(conn: sqlite3.Connection) -> None:
+    """v42: `kg_home_segments` — which segments of a «روضة البيت» day card the
+    parent ticked. device_id and child_id, so the delete paths reach it by
+    discovery. Additive and idempotent."""
+    from app.services.kg_home import CREATE_SEGMENTS
+    conn.executescript(CREATE_SEGMENTS)
 
 
 def _ensure_erased_devices_v35(conn: sqlite3.Connection) -> None:

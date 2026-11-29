@@ -57,7 +57,7 @@
   حدّدته أنت (يغيّر إرشادات الصيام)؛ ومسار **رحلة الصلاة** ومرحلتها والصلوات التي يسجّلها طفلك
   (مع المهام اليومية)؛ وسجلًّا بـ**تذكيرات المراحل** التي أرسلناها؛ و**علامات خطتك الأسبوعية**
   التي تضعها على خطواتها؛ وفي برنامج **روضة البيت**: المستوى الذي اخترته لطفلك وتاريخ
-  بدئه، والأيام التي علّمت عليها «أنجزنا»، وعلاماتك في قائمة المتابعة («أتقن»، «يحاول»،
+  بدئه، والأيام والفقرات التي علّمت عليها «أنجزنا»، وعلاماتك في قائمة المتابعة («أتقن»، «يحاول»،
   «لم يبدأ»)؛ و**فرق التوقيت** في هاتفك
   ولغة التطبيق وتاريخ بداية رمضان الذي اخترته لأسرتك، ليصل التذكير مساءً وبلغتك. الغرض: أن
   تعمل البرامج لعمر طفلك وتقويمك. وبطاقة «رمضان عائلتنا» التي تشاركها لا تحمل اسمًا ولا
@@ -280,7 +280,7 @@ to your phone's random identifier:
   daily missions); a log of the **milestone reminders we sent**; the **weekly-plan
   marks** you tick on your family's weekly plan; in the **Home Kindergarten**
   programme («روضة البيت»), the level you chose for your child and when you
-  started, the days you marked done, and your check-list marks (mastered, trying,
+  started, the days and activities you marked done, and your check-list marks (mastered, trying,
   not started); and your phone's
   **time-zone offset**, app language and the Ramadan start you chose for your
   family, so a reminder arrives in your evening and in your language. Purpose:

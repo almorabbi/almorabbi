@@ -72,7 +72,7 @@ WAL + `busy_timeout` على الكل. لا تفتح الحيّة بأدوات ك
 | `milestone_alerts` | alert_key, milestone_key, status, claimed_at, sent_at |
 
 
-**«روضة البيت» (v40، `services/kg_home.py`):** `kg_home_enrolments` (مستوى الطفل، صف لكل طفل) · `kg_home_days` (يوم منجز: `week_id`+`day`، و`mode` من v41: `full` أو `compact` لليوم المضغوط) · `kg_home_assessments` (علامة بند: `mastered`/`trying`/`not_yet`). الثلاثة بـ`device_id` و`child_id` فتطالها مسارات الحذف بالاكتشاف؛ بلا CHECK (التحقق في الخدمة). المحتوى ملفات لا جداول: `knowledge_base/curriculum/kg_home/` (`program.json` + ملف لكل أسبوع).
+**«روضة البيت» (v40، `services/kg_home.py`):** `kg_home_enrolments` (مستوى الطفل، صف لكل طفل) · `kg_home_days` (يوم منجز: `week_id`+`day`، و`mode` من v41: `full` أو `compact` لليوم المضغوط) · `kg_home_segments` (v42: فقرة علّم عليها الوالد: `week_id`+`day`+`seg`) · `kg_home_assessments` (علامة بند: `mastered`/`trying`/`not_yet`). الثلاثة بـ`device_id` و`child_id` فتطالها مسارات الحذف بالاكتشاف؛ بلا CHECK (التحقق في الخدمة). المحتوى ملفات لا جداول: `knowledge_base/curriculum/kg_home/` (`program.json` + ملف لكل أسبوع).
 
 ### النمو والدعم
 | الجدول | الأعمدة | الغرض |

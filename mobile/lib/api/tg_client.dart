@@ -3338,6 +3338,20 @@ class TgClient {
       _kgHomeCall('POST', '${_kgWeekPath(childId, weekId)}/days/$day',
           body: const {'mode': 'compact'});
 
+  /// `POST …/days/{day}/segments/{seg}` — the parent ticks one segment of the
+  /// day card, by its position in the card (§13.10, idempotent). A tick is a
+  /// place-marker; it never marks the day done.
+  Future<Map<String, dynamic>> tickKgHomeSegment(
+          int childId, String weekId, int day, int segment) =>
+      _kgHomeCall('POST',
+          '${_kgWeekPath(childId, weekId)}/days/$day/segments/$segment');
+
+  /// `DELETE …/days/{day}/segments/{seg}` — un-tick it (§13.11).
+  Future<Map<String, dynamic>> untickKgHomeSegment(
+          int childId, String weekId, int day, int segment) =>
+      _kgHomeCall('DELETE',
+          '${_kgWeekPath(childId, weekId)}/days/$day/segments/$segment');
+
   /// `DELETE …/kg-home/weeks/{week_id}/days/{day}` — un-mark it (§13.6).
   Future<Map<String, dynamic>> unmarkKgHomeDay(
           int childId, String weekId, int day) =>

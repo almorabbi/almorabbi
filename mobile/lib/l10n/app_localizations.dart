@@ -12824,6 +12824,12 @@ abstract class AppLocalizations {
   /// **'يوم مزدحم؟ هذه ثلاث فقرات من بطاقة اليوم نفسها، وتكفي ليُحسب اليوم.'**
   String get kgHomeCompactHint;
 
+  /// No description provided for @kgHomeSegmentDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنهينا هذه الفقرة'**
+  String get kgHomeSegmentDone;
+
   /// No description provided for @kgHomeErrorNotEnrolled.
   ///
   /// In ar, this message translates to:

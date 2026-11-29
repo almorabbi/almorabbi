@@ -130,3 +130,111 @@ def test_a_store_from_before_the_column_gets_it_and_its_rows_read_full():
     kg.ensure_day_mode(conn)  # idempotent
     assert conn.execute("SELECT mode FROM kg_home_days").fetchone()["mode"] == "full"
     conn.close()
+
+
+# ── a tick per segment ──────────────────────────────────────────────────────
+
+def _seg(cid: int, week: str, day: int, seg: int) -> str:
+    return f"/api/children/{cid}/kg-home/weeks/{week}/days/{day}/segments/{seg}"
+
+
+def _ticks(cid: int) -> list[tuple]:
+    conn = get_conn()
+    try:
+        return [tuple(r) for r in conn.execute(
+            "SELECT week_id, day, seg FROM kg_home_segments WHERE child_id = ? ORDER BY week_id, day, seg", (cid,))]
+    finally:
+        conn.close()
+
+
+def test_ticking_a_segment_is_remembered_and_comes_back_with_the_week(c):
+    cid = _enrolled(c)
+    r = c.post(_seg(cid, WEEK, 1, 0))
+    assert r.status_code == 200 and r.json() == {"week_id": WEEK, "day": 1, "segments_done": [0]}
+    assert c.post(_seg(cid, WEEK, 1, 2)).json()["segments_done"] == [0, 2]
+    assert c.post(_seg(cid, WEEK, 1, 2)).json()["segments_done"] == [0, 2]  # idempotent
+    assert c.post(_seg(cid, WEEK, 3, 1)).json() == {"week_id": WEEK, "day": 3, "segments_done": [1]}
+    progress = c.get(f"/api/children/{cid}/kg-home/weeks/{WEEK}").json()["progress"]
+    assert progress["segments_done"] == {"1": [0, 2], "3": [1]}
+    assert _ticks(cid) == [(WEEK, 1, 0), (WEEK, 1, 2), (WEEK, 3, 1)]
+    assert c.delete(_seg(cid, WEEK, 1, 0)).json()["segments_done"] == [2]
+    assert c.delete(_seg(cid, WEEK, 1, 0)).json()["segments_done"] == [2]  # un-ticking twice is fine
+
+
+def test_two_segments_of_three_is_not_a_verdict_and_the_day_mark_is_its_own(c):
+    """Ticks never mark the day done, the day mark never needs them, and no
+    response grades a part-done day."""
+    cid = _enrolled(c)
+    c.post(_seg(cid, WEEK, 2, 0))
+    c.post(_seg(cid, WEEK, 2, 1))
+    view = c.get(f"/api/children/{cid}/kg-home/weeks/{WEEK}").json()
+    assert view["progress"]["days_done"] == [] and view["progress"]["complete"] is False
+    assert set(view["progress"]) == {"days_done", "complete", "assessment", "compact_days", "segments_done"}
+    # «أتممنا جلسة اليوم» with only two ticks: accepted as it always was
+    assert c.post(f"/api/children/{cid}/kg-home/weeks/{WEEK}/days/2").json()["days_done"] == [2]
+    assert _ticks(cid) == [(WEEK, 2, 0), (WEEK, 2, 1)]
+    # un-marking the day keeps what was ticked
+    assert c.delete(f"/api/children/{cid}/kg-home/weeks/{WEEK}/days/2").json()["days_done"] == []
+    assert _ticks(cid) == [(WEEK, 2, 0), (WEEK, 2, 1)]
+    # a day done with no ticks at all is just as done
+    assert c.post(f"/api/children/{cid}/kg-home/weeks/{WEEK}/days/4").json()["days_done"] == [4]
+
+
+def test_only_a_segment_the_card_has_can_be_ticked(c):
+    cid = _enrolled(c)
+    card = c.get(f"/api/children/{cid}/kg-home/weeks/{WEEK}").json()["week"]["days"][0]
+    n = len(card["segments"])
+    assert c.post(_seg(cid, WEEK, 1, n - 1)).status_code == 200
+    for bad in (n, 99, -1):
+        r = c.post(_seg(cid, WEEK, 1, bad))
+        assert r.status_code == 422 and r.json()["detail"]["error"] == "invalid_segment", bad
+    assert c.post(_seg(cid, WEEK, 6, 0)).json()["detail"]["error"] == "invalid_day"
+    assert c.post(_seg(cid, "kg1-w99", 1, 0)).status_code in (404, 422)
+    assert c.post(_seg(cid, WEEK, 1, 0) + "x").status_code == 422  # not a number
+    assert _ticks(cid) == [(WEEK, 1, n - 1)]
+
+
+def test_ticks_need_enrolment_and_belong_to_the_family(c):
+    cid = add_child(c, age_group="4-6")
+    r = c.post(_seg(cid, WEEK, 1, 0))
+    assert r.status_code == 409 and r.json()["detail"]["error"] == "not_enrolled"
+    c.put(f"/api/children/{cid}/kg-home/level", json={"level": 1})
+    other = {"X-Test-Device": OTHER}
+    assert c.post(_seg(cid, WEEK, 1, 0), headers=other).status_code in (403, 404)
+    assert c.delete(_seg(cid, WEEK, 1, 0), headers=other).status_code in (403, 404)
+    assert _ticks(cid) == []
+
+
+def test_tick_routes_are_404_with_the_flag_off(c, monkeypatch):
+    cid = _enrolled(c)
+    monkeypatch.setenv("KG_HOME_ENABLED", "0")
+    for call in (c.post, c.delete):
+        r = call(_seg(cid, WEEK, 1, 0))
+        assert r.status_code == 404 and r.json()["detail"]["error"] == "kg_home_disabled"
+    assert _ticks(cid) == []
+
+
+def test_leaving_and_deleting_the_child_forget_the_ticks(c):
+    from app.routers import privacy
+    from tests.programs_support import DEVICE
+    cid = _enrolled(c)
+    c.post(_seg(cid, WEEK, 1, 0))
+    c.post(_seg(cid, WEEK, 1, 1))
+    assert c.delete(f"/api/children/{cid}/kg-home").json() == {"deleted": 3}  # the enrolment and two ticks
+    assert _ticks(cid) == []
+    c.put(f"/api/children/{cid}/kg-home/level", json={"level": 1})
+    c.post(_seg(cid, WEEK, 2, 0))
+    assert _ticks(cid) == [(WEEK, 2, 0)]
+    privacy.erase_child(DEVICE, cid)  # the discovery-based delete path
+    assert _ticks(cid) == []
+
+
+def test_a_store_from_before_the_table_gets_it():
+    assert SCHEMA_VERSION >= 42
+    conn = sqlite3.connect(":memory:")
+    conn.executescript(kg.CREATE_TABLES)
+    kg.ensure_tables(conn)
+    kg.ensure_tables(conn)  # idempotent
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(kg_home_segments)")}
+    assert {"device_id", "child_id", "week_id", "day", "seg", "done_at"} <= cols
+    conn.close()

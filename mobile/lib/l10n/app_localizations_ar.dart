@@ -7614,6 +7614,9 @@ class AppLocalizationsAr extends AppLocalizations {
       'يوم مزدحم؟ هذه ثلاث فقرات من بطاقة اليوم نفسها، وتكفي ليُحسب اليوم.';
 
   @override
+  String get kgHomeSegmentDone => 'أنهينا هذه الفقرة';
+
+  @override
   String get kgHomeErrorNotEnrolled =>
       'اختاروا المستوى أولًا لتسجيل ما أتممتم.';
 

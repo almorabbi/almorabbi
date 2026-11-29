@@ -106,6 +106,26 @@ def kg_day_done(child_id: int, week_id: str, day: int, request: Request, body: O
         raise _refuse(exc) from None
 
 
+@router.post("/children/{child_id}/kg-home/weeks/{week_id}/days/{day}/segments/{seg}",
+             summary="Tick one segment of a day card")
+def kg_segment_done(child_id: int, week_id: str, day: int, seg: int, request: Request):
+    device_id, _ = _child(request, child_id)
+    try:
+        return kg.mark_segment(device_id, child_id, week_id, day, seg, done=True)
+    except kg.KgHomeError as exc:
+        raise _refuse(exc) from None
+
+
+@router.delete("/children/{child_id}/kg-home/weeks/{week_id}/days/{day}/segments/{seg}",
+               summary="Un-tick a segment")
+def kg_segment_undo(child_id: int, week_id: str, day: int, seg: int, request: Request):
+    device_id, _ = _child(request, child_id)
+    try:
+        return kg.mark_segment(device_id, child_id, week_id, day, seg, done=False)
+    except kg.KgHomeError as exc:
+        raise _refuse(exc) from None
+
+
 @router.delete("/children/{child_id}/kg-home/weeks/{week_id}/days/{day}", summary="Un-mark a day")
 def kg_day_undo(child_id: int, week_id: str, day: int, request: Request):
     device_id, _ = _child(request, child_id)
