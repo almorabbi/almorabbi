@@ -199,6 +199,7 @@ def test_all_28_arabic_letter_trace_sheets_have_vector_strokes_and_arrows():
             assert spec["glyph_d"].startswith("M") and len(spec["glyph_d"]) > 20
             assert spec["strokes"], ch
             assert "جرّة ١" not in spec["summary_badge"], (ch, spec["summary_badge"])
+            assert "U+" not in spec["table_line_ar"], (ch, spec["table_line_ar"])
 
             html_page = kg_sheets.page([sh], label=wid)
             assert "<script" not in html_page.lower()
