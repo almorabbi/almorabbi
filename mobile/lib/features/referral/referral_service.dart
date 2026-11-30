@@ -18,6 +18,8 @@ import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import '../../api/tg_client.dart';
 import '../../core/analytics.dart';
 import '../coins/coins_service.dart';
+import '../kg_home/providers/kg_home_providers.dart'
+    show isKgHomeReferrerRaw, kKgHomePendingOpenKey;
 
 class ReferralInfo {
   const ReferralInfo({
@@ -62,6 +64,9 @@ class ReferralService {
     try {
       final details = await PlayInstallReferrer.installReferrer;
       final raw = (details.installReferrer ?? '').toUpperCase();
+      if (isKgHomeReferrerRaw(raw)) {
+        await p.setBool(kKgHomePendingOpenKey, true);
+      }
       final match = _codeRe.firstMatch(raw);
       if (match != null) {
         await claimManual(match.group(1)!);

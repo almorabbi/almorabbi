@@ -27,8 +27,17 @@ import '../../screens/chat_screen.dart';
 import '../../screens/home_screen.dart';
 import '../home/widgets/today_focus_card.dart' show todayFocusOpenProvider;
 import '../hub/screens/hub_screen.dart';
+import '../kg_home/providers/kg_home_providers.dart'
+    show
+        kKgHomePendingOpenKey,
+        kgHomeAutoOpenProvider,
+        kgHomeEntryVisibleProvider,
+        pendingKgHomeOpenProvider,
+        setPendingKgHomeOpen;
 import '../onboarding/providers/onboarding_providers.dart';
+import '../program/providers/progress_providers.dart' show activeChildIdProvider;
 import '../program/screens/paths_screen.dart';
+import '../routine/providers/child_mode_providers.dart' show childModeProvider;
 import '../tour/tour_controller.dart';
 import '../tour/tour_overlay.dart';
 import '../tour/tour_step.dart';
@@ -71,6 +80,9 @@ class _RootScaffoldState extends ConsumerState<RootScaffold> with RouteAware {
   /// (Without it Today's list would share the route's with every other tab.)
   final ScrollController _todayScroll = ScrollController();
 
+  bool _kgAutoOpenedSession = false;
+  bool _openingKgHome = false;
+
   @override
   void initState() {
     super.initState();
@@ -83,8 +95,51 @@ class _RootScaffoldState extends ConsumerState<RootScaffold> with RouteAware {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final pending = takePendingRootTab(ref);
       if (pending != null) _onSelect(pending);
+      _maybeOpenKgHome();
       _maybeStartTour();
     });
+  }
+
+  void _maybeOpenKgHome() {
+    if (!mounted || _openingKgHome) return;
+    if (!ref.read(onboardingCompletedProvider)) return;
+    if (ref.read(childModeProvider).active) return;
+    if (!ref.read(kgHomeEntryVisibleProvider)) return;
+
+    final prefs = ref.read(sharedPreferencesProvider).valueOrNull;
+    final pending =
+        ref.read(pendingKgHomeOpenProvider) ||
+        (prefs?.getBool(kKgHomePendingOpenKey) ?? false);
+    if (pending) {
+      _openingKgHome = true;
+      _kgAutoOpenedSession = true;
+      final container = ProviderScope.containerOf(context, listen: false);
+      unawaited(setPendingKgHomeOpen(container, false));
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _openingKgHome = false;
+        if (!mounted) return;
+        final nav = Navigator.of(context);
+        nav.popUntil((r) => r.isFirst);
+        nav.push(AppRoutes.kgHome());
+      });
+      return;
+    }
+
+    if (_kgAutoOpenedSession) return;
+    if (kTourEnabled && tourIsDue(ref.read(tourVersionProvider))) return;
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return;
+
+    final childId = ref.read(activeChildIdProvider);
+    if (childId != null && ref.read(kgHomeAutoOpenProvider(childId))) {
+      _openingKgHome = true;
+      _kgAutoOpenedSession = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _openingKgHome = false;
+        if (!mounted) return;
+        Navigator.of(context).push(AppRoutes.kgHome());
+      });
+    }
   }
 
   @override
@@ -207,6 +262,12 @@ class _RootScaffoldState extends ConsumerState<RootScaffold> with RouteAware {
       final tab = takePendingRootTab(ref);
       if (tab != null) _onSelect(tab);
     });
+
+    ref.listen<bool>(kgHomeEntryVisibleProvider, (_, _) => _maybeOpenKgHome());
+    ref.listen<bool>(pendingKgHomeOpenProvider, (_, next) {
+      if (next) _maybeOpenKgHome();
+    });
+    ref.listen<int?>(activeChildIdProvider, (_, _) => _maybeOpenKgHome());
 
     return Scaffold(
       body: IndexedStack(

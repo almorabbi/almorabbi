@@ -2907,5 +2907,18 @@
   "kgHomeWeekWords": "كلمات الأسبوع",
   "kgHomeWeekSentences": "جمل للقراءة",
   "kgHomeWeekText": "نصّ القراءة",
-  "kgHomeWeekTextQuestions": "أسئلة الفهم"
+  "kgHomeWeekTextQuestions": "أسئلة الفهم",
+  "kgHomeBrandTag": "من المربّي",
+  "kgHomeBackToAlmorabbi": "العودة للمربّي",
+  "kgHomeTodayCardTitle": "روضة البيت",
+  "kgHomeTodayOpenDay": "افتح جلسة اليوم",
+  "kgHomeTodayInviteTitle": "روضة البيت — تأسيس منزلي لسن ٤–٦",
+  "kgHomeTodayInviteSubtitle": "خمسة أيام في الأسبوع تقودها أنت أو الأم، والطفل بعيد عن الشاشة. مجاني بالكامل.",
+  "kgHomeTodayExplore": "ابدأ روضة البيت",
+  "kgHomeAutoOpenTitle": "فتح التطبيق على «روضة البيت» مباشرةً",
+  "kgHomeAutoOpenSubtitle": "يفتح جلسة هذا الطفل عند تشغيل التطبيق، ويمكنك العودة للمربّي في أي وقت.",
+  "kgHomePinShortcutTitle": "إضافة أيقونة «روضة البيت» للشاشة الرئيسية",
+  "kgHomePinShortcutSubtitle": "أيقونة مستقلة على هاتفك تفتح روضة البيت بلمسة واحدة.",
+  "kgHomePinShortcutSent": "أُرسل طلب تثبيت الأيقونة إلى الشاشة الرئيسية.",
+  "kgHomePinShortcutUnsupported": "مشغّل الهاتف لا يدعم إضافة أيقونات مختصرة هنا."
 }

@@ -57,6 +57,7 @@ import 'sky_band.dart';
 import 'today_ask_block.dart';
 import 'today_child_block.dart';
 import 'today_focus_card.dart';
+import 'today_kg_home_card.dart';
 import 'today_rituals_row.dart';
 import 'today_section.dart';
 
@@ -243,6 +244,7 @@ class ChildWeeklyHome extends ConsumerWidget {
               ageGroup: ageGroup,
               summaryCollapsed: true,
             ),
+          if (profile != null) TodayKgHomeLoopRow(childId: profile.id),
 
           // Station 2: Shared family time (mission, puzzles, Safe Child Corner).
           const SizedBox(height: 22),
@@ -292,6 +294,7 @@ class ChildWeeklyHome extends ConsumerWidget {
           ],
           const SizedBox(height: 12),
           const ShabanWelcomeCard(),
+          const TodayKgHomeCard(),
           const ProgramsHomeCard(),
 
           // Quiet footer: optional system cards, daily rituals, child journey.

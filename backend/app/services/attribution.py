@@ -85,6 +85,8 @@ CAMPAIGN_CHANNELS: dict[str, tuple[str, str]] = {
     "MA": ("facebook", "paid"),        # Meta ads (destination /go, never Play) — MA01…
     "SV": ("short_video", "social"),   # caption link on TikTok / Shorts / Reels / FB — SV01…
     "PR": ("printable", "print"),     # QR at the foot of a printable sheet (/print/…) — PR01…
+    "KG": ("kg_home", "social"),       # «روضة البيت» Arabic launch — KG01…
+    "KE": ("kg_home_en", "social"),    # «KG at Home» English launch — KE01…
 }
 # Exactly four characters. Personal codes are six, so no typo of one can land
 # here (see the module docstring). ASCII digits only: \d would also match «٠».
@@ -171,6 +173,8 @@ def attribution_utm(code: str | None, params: Mapping[str, str]) -> dict[str, st
     if is_campaign_code(code):
         source, medium = CAMPAIGN_CHANNELS[code[:2]]
         utm = {"utm_source": source, "utm_medium": medium, "utm_campaign": code}
+    if (code and code[:2] in ("KG", "KE")) or params.get("dest") == "kg_home":
+        utm["utm_content"] = "kg_home"
     utm.update(clean_utm(params))
     return utm
 

@@ -50,7 +50,7 @@ _LANDING_LANGS = ("ar", "en")
 # that code's language. English: EN01… preachers and educators in English,
 # CM01… English community groups (attribution.CAMPAIGN_CHANNELS); every other
 # campaign code is Arabic.
-_EN_CAMPAIGN_PREFIXES = ("EN", "CM")
+_EN_CAMPAIGN_PREFIXES = ("EN", "CM", "KE")
 # Single English codes under an Arabic prefix — docs/marketing/campaign_codes.md:
 # WA02 is the English WhatsApp channel (WA01 the Arabic one, WA03+ groups).
 _EN_CAMPAIGN_CODES = frozenset({"WA02"})
@@ -371,6 +371,8 @@ def _toggle_url(request: Request, lang: str) -> str:
     code = normalize_code(query_code(request.query_params))
     if code:
         params.append(("ref", code))
+    if request.query_params.get("dest") == "kg_home":
+        params.append(("dest", "kg_home"))
     params += list(clean_utm(request.query_params).items())
     return "/go?" + urlencode(params)
 
@@ -431,10 +433,76 @@ def path_page(path_id: str, request: Request):
                  lang=lang)
 
 
+@router.get("/kg", response_class=HTMLResponse)
+def kg_landing(request: Request) -> HTMLResponse:
+    """Public landing page for «روضة البيت — من المربّي» (ages 4–6 home programme)."""
+    lang = landing_language(request)
+    en = lang == "en"
+    install_url = attribute_visit(request, hl="en" if en else None)
+    if en:
+        eyebrow = "KG at Home — by Al-Morabbi"
+        title = "KG at Home — Calm Parent-Led Early Learning"
+        desc = (
+            "A structured 72-week home programme for ages 4–6, led by parents "
+            "in 25–40 calm minutes a day while your child stays off the screen."
+        )
+        cards = (
+            ("🔤", "Arabic & Phonics"),
+            ("🌱", "Manners & Habits"),
+            ("🔢", "Numbers & Shapes"),
+            ("📖", "Short Surahs & Stories"),
+        )
+        notes = (
+            "<p>The parent reads the daily card on their own phone and leads the "
+            "session face to face with printable tracing sheets, audio prompts, and paper craft.</p>"
+            "<p>Unofficial home companion — does not replace school. "
+            "100% free with zero ads and zero subscriptions.</p>"
+        )
+    else:
+        eyebrow = "روضة البيت — من المربّي"
+        title = "روضة البيت — تأسيس منزلي هادئ مع المربّي"
+        desc = (
+            "منهج منزلي متدرّج في 72 أسبوعًا لسن 4 إلى 6 سنوات، يقوده الوالدان "
+            "في 25 إلى 40 دقيقة يوميًا… والطفل بعيد عن الشاشة."
+        )
+        cards = (
+            ("🔤", "العربية والحروف"),
+            ("🌱", "الآداب والعادات"),
+            ("🔢", "الأعداد والأشكال"),
+            ("📖", "قصار السور والقصص"),
+        )
+        notes = (
+            "<p>تقرأ الأم أو الأب بطاقة اليوم على هاتفهما ويقودان الجلسة وجهًا لوجه مع الطفل "
+            "مع أوراق طباعة ومقاطع صوتية إرشادية وأنشطة يدوية دافئة.</p>"
+            "<p>برنامج منزلي غير رسمي لا يغني عن المدرسة النظامية. "
+            "مجاني بالكامل لوجه الله بلا إعلانات ولا اشتراكات.</p>"
+        )
+    grid = "".join(
+        f'<div class="feature-card"><div class="icon">{icon}</div>'
+        f'<div class="label">{_esc(label)}</div></div>'
+        for icon, label in cards
+    )
+    body = (
+        f'<span class="eyebrow">{_esc(eyebrow)}</span>'
+        f'<h1>{_esc(title)}</h1>'
+        f'<p class="subtitle">{_esc(desc)}</p>'
+        f'<div class="feature-grid">{grid}</div>'
+        f'<div class="content">{notes}</div>'
+    )
+    return _page(
+        title=title,
+        desc=desc,
+        body=body,
+        install_url=install_url,
+        canonical=_canonical(request),
+        lang=lang,
+    )
+
+
 @router.get("/sitemap.xml")
 def sitemap(request: Request) -> Response:
     base = f"{request.url.scheme}://{request.url.netloc}"
-    urls = [f"{base}/go"]
+    urls = [f"{base}/go", f"{base}/kg"]
     for p in cl.get_paths():
         urls.append(f"{base}/p/{p.get('id')}")
         for ls in cl.get_lessons_for_path(p.get("id")):

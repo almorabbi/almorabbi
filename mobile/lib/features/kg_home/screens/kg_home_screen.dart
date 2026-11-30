@@ -11,12 +11,14 @@
 library;
 
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/analytics.dart';
 import '../../../core/app_routes.dart';
+import '../../../core/kg_home_shortcut.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../state/chat_notifier.dart' show tgClientProvider;
 import '../../../theme/app_colors.dart';
@@ -65,10 +67,32 @@ class KgHomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final c = context.colors;
     final overview = ref.watch(kgHomeOverviewProvider(childId));
+    final title = overview.valueOrNull?.program.title ?? l10n.kgHomeTitle;
+    final canPop = Navigator.of(context).canPop();
     return Scaffold(
       appBar: AppBar(
-        title: Text(overview.valueOrNull?.program.title ?? l10n.kgHomeTitle),
+        leading: canPop
+            ? Tooltip(
+                message: l10n.kgHomeBackToAlmorabbi,
+                child: const BackButton(key: ValueKey('kg_back_to_almorabbi')),
+              )
+            : null,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(title),
+            Text(
+              l10n.kgHomeBrandTag,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: c.primary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
       ),
       body: overview.when(
         loading: () => const LoadingView(count: 3),
@@ -209,6 +233,25 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
     Navigator.of(context).push(AppRoutes.kgWeek(_childId, week.id));
   }
 
+  Future<void> _pinShortcut() async {
+    final l10n = AppLocalizations.of(context);
+    final accepted = await requestPinKgHomeShortcut(
+      shortLabel: o.program.title ?? l10n.kgHomeTodayCardTitle,
+      longLabel: l10n.kgHomeTitle,
+    );
+    if (!mounted) return;
+    unawaited(
+      Analytics.programAction(
+        'kg_home',
+        accepted ? 'pin_shortcut' : 'pin_shortcut_unsupported',
+      ),
+    );
+    showProgramSnack(
+      context,
+      accepted ? l10n.kgHomePinShortcutSent : l10n.kgHomePinShortcutUnsupported,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -250,13 +293,56 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
           if (o.enrolled) _today(context),
           ..._weeks(context),
           ProgramSection(
-            child: ProgramLinkRow(
-              key: const ValueKey('kg_readiness'),
-              emoji: '🎒',
-              label: l10n.kgHomeReadinessTitle,
-              subtitle: l10n.kgHomeReadinessSubtitle,
-              onTap: () =>
-                  Navigator.of(context).push(AppRoutes.kgReadiness(_childId)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ProgramLinkRow(
+                  key: const ValueKey('kg_readiness'),
+                  emoji: '🎒',
+                  label: l10n.kgHomeReadinessTitle,
+                  subtitle: l10n.kgHomeReadinessSubtitle,
+                  onTap: () => Navigator.of(
+                    context,
+                  ).push(AppRoutes.kgReadiness(_childId)),
+                ),
+                if (o.enrolled) ...[
+                  const Divider(height: 16),
+                  SwitchListTile(
+                    key: const ValueKey('kg_auto_open_toggle'),
+                    contentPadding: EdgeInsets.zero,
+                    value: ref.watch(kgHomeAutoOpenProvider(_childId)),
+                    onChanged: _busy
+                        ? null
+                        : (v) => setKgHomeAutoOpen(ref, _childId, v),
+                    title: Text(
+                      l10n.kgHomeAutoOpenTitle,
+                      style: TextStyle(
+                        color: c.ink,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                      ),
+                    ),
+                    subtitle: Text(
+                      l10n.kgHomeAutoOpenSubtitle,
+                      style: TextStyle(
+                        color: c.textSecondary,
+                        fontSize: 12.5,
+                        height: 1.45,
+                      ),
+                    ),
+                  ),
+                ],
+                if (Platform.isAndroid) ...[
+                  const Divider(height: 16),
+                  ProgramLinkRow(
+                    key: const ValueKey('kg_pin_shortcut'),
+                    emoji: '📌',
+                    label: l10n.kgHomePinShortcutTitle,
+                    subtitle: l10n.kgHomePinShortcutSubtitle,
+                    onTap: _pinShortcut,
+                  ),
+                ],
+              ],
             ),
           ),
           if (o.enrolled)

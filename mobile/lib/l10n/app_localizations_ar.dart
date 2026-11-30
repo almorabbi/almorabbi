@@ -7743,4 +7743,49 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get kgHomeWeekTextQuestions => 'أسئلة الفهم';
+
+  @override
+  String get kgHomeBrandTag => 'من المربّي';
+
+  @override
+  String get kgHomeBackToAlmorabbi => 'العودة للمربّي';
+
+  @override
+  String get kgHomeTodayCardTitle => 'روضة البيت';
+
+  @override
+  String get kgHomeTodayOpenDay => 'افتح جلسة اليوم';
+
+  @override
+  String get kgHomeTodayInviteTitle => 'روضة البيت — تأسيس منزلي لسن ٤–٦';
+
+  @override
+  String get kgHomeTodayInviteSubtitle =>
+      'خمسة أيام في الأسبوع تقودها أنت أو الأم، والطفل بعيد عن الشاشة. مجاني بالكامل.';
+
+  @override
+  String get kgHomeTodayExplore => 'ابدأ روضة البيت';
+
+  @override
+  String get kgHomeAutoOpenTitle => 'فتح التطبيق على «روضة البيت» مباشرةً';
+
+  @override
+  String get kgHomeAutoOpenSubtitle =>
+      'يفتح جلسة هذا الطفل عند تشغيل التطبيق، ويمكنك العودة للمربّي في أي وقت.';
+
+  @override
+  String get kgHomePinShortcutTitle =>
+      'إضافة أيقونة «روضة البيت» للشاشة الرئيسية';
+
+  @override
+  String get kgHomePinShortcutSubtitle =>
+      'أيقونة مستقلة على هاتفك تفتح روضة البيت بلمسة واحدة.';
+
+  @override
+  String get kgHomePinShortcutSent =>
+      'أُرسل طلب تثبيت الأيقونة إلى الشاشة الرئيسية.';
+
+  @override
+  String get kgHomePinShortcutUnsupported =>
+      'مشغّل الهاتف لا يدعم إضافة أيقونات مختصرة هنا.';
 }

@@ -15,6 +15,10 @@ import '../../api/tg_client.dart';
 import '../../core/app_routes.dart';
 import '../../features/referral/referral_service.dart';
 import '../child_memory/widgets/followup_sheet.dart';
+import '../kg_home/providers/kg_home_providers.dart'
+    show kgHomeEntryVisibleProvider, setPendingKgHomeOpen;
+import '../onboarding/providers/onboarding_providers.dart'
+    show onboardingCompletedProvider;
 import '../routine/providers/child_mode_providers.dart';
 
 class DeepLinkHandler {
@@ -112,35 +116,62 @@ class DeepLinkHandler {
     if (context == null) return;
     final childMode = _childModeActive(context);
 
-    // Referral landing: /go?ref=XXXX → save code + home. The code is saved
-    // whatever is on screen — it is the install's attribution, not a parent
-    // screen; only the unwinding waits for the parent app.
-    if (path == '/go' || path.startsWith('/go/')) {
+    final isKgDest = path == '/kg' ||
+        path.startsWith('/kg/') ||
+        ((path == '/go' || path.startsWith('/go/')) &&
+            uri.queryParameters['dest'] == 'kg_home');
+
+    // Referral landing: /go?ref=XXXX (or /kg?ref=KG01) → save code first.
+    if (path == '/go' || path.startsWith('/go/') || isKgDest) {
       final code = uri.queryParameters['ref'] ?? '';
       if (code.isNotEmpty) {
-        unawaited(TgClient.shared.ensureSession().then((_) async {
-          await ReferralService.instance.claimManual(code);
-        }));
+        unawaited(() async {
+          try {
+            await TgClient.shared.ensureSession();
+            await ReferralService.instance.claimManual(code);
+          } catch (_) {
+            // Offline or unreachable backend: never leave an unhandled Future error.
+          }
+        }());
       }
-      // The root route is already a RootScaffold built by _AppBootstrapper.
-      // Pushing another one would bypass the onboarding / child-mode /
-      // force-update gates and reset every tab's state, so just unwind back
-      // to it.
-      if (!childMode) Navigator.of(context).popUntil((route) => route.isFirst);
-      return;
+      if (!isKgDest) {
+        if (!childMode) Navigator.of(context).popUntil((route) => route.isFirst);
+        return;
+      }
     }
 
     // While a child holds the phone, no other link opens anything: every one
     // below is the parent's. /missions would put the evening confirmation —
     // the parent's own session — over the child surface, where a child could
-    // confirm their own claims; /license, /inbox, a lesson, a milestone are
-    // parent screens too. The link is kept and opens when child mode ends.
+    // confirm their own claims; /license, /inbox, a lesson, a milestone, /kg
+    // are parent screens too. The link is kept and opens when child mode ends.
     if (childMode) {
       _holdUntilChildModeEnds(context, uri, key);
       return;
     }
 
     final navigator = Navigator.of(context);
+
+    // Dedicated «روضة البيت» entry: /kg or /go?dest=kg_home.
+    if (isKgDest) {
+      ProviderContainer? container;
+      var readyNow = false;
+      try {
+        container = ProviderScope.containerOf(context, listen: false);
+        readyNow = container.read(onboardingCompletedProvider) &&
+            container.read(kgHomeEntryVisibleProvider);
+      } catch (_) {
+        readyNow = false;
+      }
+      if (readyNow) {
+        unawaited(setPendingKgHomeOpen(container, false));
+        navigator.popUntil((route) => route.isFirst);
+        navigator.push(AppRoutes.kgHome());
+      } else {
+        unawaited(setPendingKgHomeOpen(container, true));
+      }
+      return;
+    }
 
     // Feedback reply: /inbox — sent as `data.link` on the push that fires when
     // The maintainer answers a piece of feedback. The replies render at the top of the

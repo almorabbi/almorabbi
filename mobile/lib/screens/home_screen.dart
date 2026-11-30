@@ -47,6 +47,7 @@ import '../features/home/widgets/home_stats_row.dart';
 import '../features/home/widgets/today_focus_card.dart';
 import '../features/home/widgets/today_ask_block.dart';
 import '../features/home/widgets/today_child_block.dart';
+import '../features/home/widgets/today_kg_home_card.dart';
 import '../features/home/widgets/today_loop_cards.dart';
 import '../features/home/widgets/today_rituals_row.dart';
 import '../features/family_road/providers/family_road_providers.dart';
@@ -347,6 +348,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               padding: const EdgeInsets.only(bottom: 16),
               child: HorizonStrip(gate: horizon),
             ),
+          const TodayKgHomeCard(),
           const ProgramsHomeCard(),
 
           // ── Everything else. Every destination below is also in «المزيد». ──

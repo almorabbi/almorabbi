@@ -485,3 +485,32 @@ def test_the_route_walk_reads_fastapi_0_141_nested_routers():
                              IncludedRouter(Route("/seo/{slug}", {"GET"}))),
               Route("/api/x", {"POST"})]
     assert [r.path for r in _routes(nested)] == ["/go", "/seo/{slug}", "/api/x"]
+
+
+def test_kg_campaign_codes_and_public_landing(client):
+    from app.services.attribution import is_campaign_code, landing_attribution, normalize_code
+
+    assert is_campaign_code(normalize_code("kg-01"))
+    assert is_campaign_code(normalize_code("ke01"))
+
+    play_ar, code_ar = landing_attribution({"ref": "kg-01"})
+    assert code_ar == "KG01"
+    ref_qs_ar = parse_qs((parse_qs(urlsplit(play_ar).query).get("referrer") or [""])[0])
+    assert ref_qs_ar.get("utm_content") == ["kg_home"]
+
+    play_go, _ = landing_attribution({"ref": "DA01", "dest": "kg_home"})
+    ref_qs_go = parse_qs((parse_qs(urlsplit(play_go).query).get("referrer") or [""])[0])
+    assert ref_qs_go.get("utm_content") == ["kg_home"]
+
+    r_ar = client.get("/kg", params={"ref": "KG01"}, headers={"cf-connecting-ip": "203.0.113.120"})
+    assert r_ar.status_code == 200 and 'lang="ar"' in r_ar.text
+    assert "روضة البيت" in r_ar.text
+    assert "referrer=ref_KG01" in _html.unescape(r_ar.text)
+
+    r_en = client.get("/kg", params={"ref": "KE01"}, headers={"cf-connecting-ip": "203.0.113.121"})
+    assert r_en.status_code == 200 and 'lang="en"' in r_en.text
+    assert "KG at Home" in r_en.text
+    assert "referrer=ref_KE01" in _html.unescape(r_en.text)
+
+    sm = client.get("/sitemap.xml")
+    assert sm.status_code == 200 and "/kg</loc>" in sm.text
