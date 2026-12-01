@@ -102,7 +102,7 @@ def fetch_analytics_rows(
     end_date = now.strftime("%Y-%m-%d")
 
     analytics_by_vid: dict[str, dict[str, Any]] = {}
-    for cohort_filter in ("creatorContentType==SHORTS", "creatorContentType==VIDEO_ON_DEMAND"):
+    for cohort_filter in ("creatorContentType==shorts", "creatorContentType==videoOnDemand"):
         try:
             ares = yta.reports().query(
                 ids="channel==MINE",
@@ -212,7 +212,7 @@ def render_scorecard_markdown(
         "",
     ]
 
-    for title, cohort in (("## Shorts Cohort (`creatorContentType==SHORTS`)", shorts), ("## 16:9 VOD Cohort (`creatorContentType==VIDEO_ON_DEMAND`)", vods)):
+    for title, cohort in (("## Shorts Cohort (`creatorContentType==shorts`)", shorts), ("## 16:9 VOD Cohort (`creatorContentType==videoOnDemand`)", vods)):
         lines.extend([
             title,
             "",

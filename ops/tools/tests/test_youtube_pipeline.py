@@ -183,11 +183,51 @@ class UploadLifecycleAndScorecardTests(unittest.TestCase):
         self.assertIsNone(kpis[1]["engaged_ratio"])
 
         md = scorecard.render_scorecard_markdown(kpis, go_clicks={"SV02": 14, "VD17": 3}, now_utc=now)
-        self.assertIn("creatorContentType==SHORTS", md)
-        self.assertIn("creatorContentType==VIDEO_ON_DEMAND", md)
+        self.assertIn("creatorContentType==shorts", md)
+        self.assertIn("creatorContentType==videoOnDemand", md)
         self.assertIn("42.0%", md)
         self.assertIn("not measured", md)
         self.assertIn("`SV02`: 14 clicks", md)
+
+    def test_fetch_analytics_rows_uses_camelcase_creator_content_type_filters(self):
+        seen_filters = []
+        yt = MagicMock()
+        yt.videos.return_value.list.return_value.execute.return_value = {
+            "items": [{
+                "id": "vid_short_1",
+                "snippet": {"publishedAt": "2026-12-01T11:00:00Z"},
+                "status": {"privacyStatus": "private", "publishAt": "2026-12-02T11:00:00Z"},
+                "statistics": {},
+            }]
+        }
+
+        class FakeReports:
+            def query(self, **kwargs):
+                seen_filters.append(kwargs.get("filters"))
+                if kwargs.get("filters") in ("creatorContentType==SHORTS", "creatorContentType==VIDEO_ON_DEMAND"):
+                    raise ValueError(f"invalid uppercase filter {kwargs.get('filters')}")
+                req = MagicMock()
+                req.execute.return_value = {"columnHeaders": [], "rows": []}
+                return req
+
+        yta = MagicMock()
+        yta.reports.return_value = FakeReports()
+
+        ledger = {
+            "uploads": {
+                "pp_01_prayer_joy": {
+                    "video_id": "vid_short_1",
+                    "content_type": "short",
+                    "video_ref": "VD17",
+                    "desc_ref": "SV02",
+                    "publish_at": "2026-12-02T11:00:00Z",
+                }
+            }
+        }
+        rows = scorecard.fetch_analytics_rows(yt, yta, ledger, now_utc=datetime(2026, 12, 1, 14, 0, tzinfo=timezone.utc))
+        self.assertEqual(seen_filters, ["creatorContentType==shorts", "creatorContentType==videoOnDemand"])
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["video_id"], "vid_short_1")
 
     def test_cmd_run_quota_stop_preserves_partial_ledger_and_returns_zero(self):
         with tempfile.TemporaryDirectory() as tmp:
