@@ -21,13 +21,20 @@ from ops.youtube import scorecard
 
 class CatalogValidationTests(unittest.TestCase):
     def test_full_catalog_passes_metadata_and_unique_clip_groups(self):
-        items = catalog.build_video_catalog()
-        self.assertGreaterEqual(len(items), 20)
-        for item in items:
+        all_items = catalog.build_video_catalog(include_held=True)
+        self.assertGreaterEqual(len(all_items), 23)
+        for item in all_items:
             errs = catalog.validate_metadata(item)
             self.assertEqual(errs, [], f"{item.slug} failed metadata checks: {errs}")
-        shorts = [i for i in items if i.content_type == "short"]
-        self.assertEqual(catalog.check_unique_clip_groups(shorts), [])
+        shorts_all = [i for i in all_items if i.content_type == "short"]
+        self.assertEqual(catalog.check_unique_clip_groups(shorts_all), [])
+
+        active = catalog.build_video_catalog()
+        self.assertEqual(len(active), 17)
+        self.assertTrue(all(i.content_type == "short" for i in active))
+        self.assertEqual([i.video_ref for i in active[:7]], [f"VD{n}" for n in range(17, 24)])
+        self.assertEqual([i for i in active if i.video_ref in catalog.HELD_VIDEO_REFS], [])
+        self.assertEqual([i for i in active if i.kg_disclaimer], [])
 
     def test_rejects_angle_brackets_play_url_and_deprecated_paths(self):
         bad = catalog.VideoAsset(
@@ -239,6 +246,115 @@ class UploadLifecycleAndScorecardTests(unittest.TestCase):
             saved = pub.load_ledger(lp)
             self.assertIn(items[0].slug, saved["uploads"])
             self.assertNotIn(items[1].slug, saved["uploads"])
+
+    def test_upload_video_does_not_pass_num_retries_to_insert(self):
+        item = catalog.build_video_catalog()[0]
+
+        class StrictRequest:
+            def __init__(self):
+                self.next_chunk_calls = []
+
+            def next_chunk(self, num_retries=0):
+                self.next_chunk_calls.append(num_retries)
+                return None, {"id": "vid_fixed_123"}
+
+        req = StrictRequest()
+
+        class StrictVideosResource:
+            def insert(self, *, part, body, media_body):
+                self.seen = (part, body, media_body)
+                return req
+
+        videos_res = StrictVideosResource()
+
+        class StrictYT:
+            def videos(self):
+                return videos_res
+
+        fake_googleapiclient_http = MagicMock()
+        with tempfile.TemporaryDirectory() as tmp:
+            media = Path(tmp) / "clip.mp4"
+            media.write_bytes(b"mp4bytes")
+            with unittest.mock.patch.dict(sys.modules, {"googleapiclient.http": fake_googleapiclient_http}):
+                vid = pub.upload_video(
+                    StrictYT(),
+                    item,
+                    media_path=media,
+                    publish_at_utc=datetime(2026, 12, 2, 11, 0, tzinfo=timezone.utc),
+                    num_retries=4,
+                )
+        self.assertEqual(vid, "vid_fixed_123")
+        self.assertEqual(req.next_chunk_calls, [4])
+
+    def test_held_kg_home_items_excluded_from_plan_and_blocked_from_upload(self):
+        all_by_slug = {i.slug: i for i in catalog.build_video_catalog(include_held=True)}
+        held_short = all_by_slug["kg_reel_01_ar_concept"]
+        held_vod = all_by_slug["kg_parent_podcast_ar_vod"]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            media_root = Path(tmp) / "scratch"
+            for item in all_by_slug.values():
+                p = item.resolve_path(media_root)
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_bytes(b"x" * 60_000)
+
+            fake_specs = {
+                "duration": 22.0,
+                "size": 60_000,
+                "width": 1080,
+                "height": 1920,
+                "video_codec": "h264",
+                "pix_fmt": "yuv420p",
+                "has_audio": True,
+                "audio_codec": "aac",
+                "sha256": "abc",
+            }
+            with unittest.mock.patch.object(catalog, "validate_video_file", return_value=([], fake_specs)):
+                planned, errors = pub.validate_catalog_and_plan(
+                    media_root=media_root,
+                    ledger={"uploads": {}},
+                    require_all_files=True,
+                )
+            self.assertEqual(errors, [])
+            planned_refs = {p["item"].video_ref for p in planned}
+            self.assertEqual(planned_refs & catalog.HELD_VIDEO_REFS, set())
+            self.assertEqual(len(planned), 17)
+
+            for held in (held_short, held_vod):
+                with self.assertRaises(PermissionError):
+                    pub.upload_video(
+                        MagicMock(),
+                        held,
+                        media_path=held.resolve_path(media_root),
+                        publish_at_utc=datetime(2026, 12, 2, 11, 0, tzinfo=timezone.utc),
+                    )
+
+            for synthetic_ref in ("VD39", "VD40"):
+                synthetic_item = catalog.VideoAsset(
+                    slug=f"synthetic_{synthetic_ref.lower()}",
+                    content_type="short",
+                    category="cat3_flow",
+                    lang="ar",
+                    rel_path="launch/kg_home_ultra_pack/reels/kg_reel_01_ar_concept.mp4",
+                    clip_group=f"grp_{synthetic_ref.lower()}",
+                    video_ref=synthetic_ref,
+                    desc_ref="SV02",
+                    title="عنوان اختباري",
+                    hook="h",
+                    summary="ملخص",
+                    question="سؤال؟",
+                    tags=("المربّي",),
+                    priority=99,
+                    hold_reason=None,
+                )
+                self.assertTrue(catalog.is_item_held(synthetic_item))
+                with self.assertRaises(PermissionError):
+                    pub.upload_video(
+                        MagicMock(),
+                        synthetic_item,
+                        media_path=held_short.resolve_path(media_root),
+                        publish_at_utc=datetime(2026, 12, 2, 11, 0, tzinfo=timezone.utc),
+                    )
 
 
 class patch_env:

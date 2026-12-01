@@ -1,9 +1,14 @@
 """Regression tests for Buffer allowlist, brand guard, /go attribution, and clean captions."""
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
+import json
+import os
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
@@ -114,6 +119,75 @@ class AutoposterIsolationTests(unittest.TestCase):
             poster.requests, "post", return_value=empty_id_resp
         ):
             self.assertFalse(poster.post_to_buffer([FB_CH], "text", "", False))
+
+    def test_telegram_only_flag_and_env_skip_buffer_completely(self):
+        fake_tips = [{"id": "tip_0-3_001", "category": "رضّع (0-3)", "text": "نصيحة اختبارية", "image": None}]
+        for mode in ("cli", "env"):
+            with tempfile.TemporaryDirectory() as tmp:
+                state_path = Path(tmp) / "autoposter_state.json"
+                state_path.write_text(json.dumps({"last_posted_id": 14, "history": []}), encoding="utf-8")
+                argv = ["social_media_autoposter.py", "--post-next"]
+                env_updates = {"AUTOPOSTER_STATE_FILE": str(state_path)}
+                if mode == "cli":
+                    argv.append("--telegram-only")
+                    env_updates["AUTOPOSTER_DISABLE_BUFFER"] = ""
+                else:
+                    env_updates["AUTOPOSTER_DISABLE_BUFFER"] = "1"
+
+                with patch.dict(os.environ, env_updates), \
+                     patch.object(poster, "STATE_FILE", state_path), \
+                     patch.object(poster, "BUFFER_TOKEN", "active_tok"), \
+                     patch.object(poster, "parse_tips", return_value=fake_tips), \
+                     patch.object(poster, "post_to_telegram", return_value=True) as mock_tg, \
+                     patch.object(poster, "get_buffer_profiles", side_effect=AssertionError("must not query Buffer")) as mock_prof, \
+                     patch.object(poster, "post_to_buffer", side_effect=AssertionError("must not post to Buffer")) as mock_buf, \
+                     patch.object(sys, "argv", argv):
+                    poster.main()
+
+                mock_tg.assert_called_once()
+                mock_prof.assert_not_called()
+                mock_buf.assert_not_called()
+                saved = json.loads(state_path.read_text(encoding="utf-8"))
+                self.assertEqual(saved["curated_last_posted_id"], "tip_0-3_001")
+                self.assertTrue(saved["history"][-1]["telegram"])
+                self.assertFalse(saved["history"][-1]["buffer"])
+
+    def test_telegram_only_dry_run_omits_buffer_previews(self):
+        fake_tips = [{"id": "tip_0-3_001", "category": "رضّع (0-3)", "text": "نصيحة اختبارية", "image": None}]
+        buf = io.StringIO()
+        with patch.object(poster, "parse_tips", return_value=fake_tips), \
+             patch.object(poster, "load_state", return_value={"last_posted_id": 14, "history": []}), \
+             patch.object(sys, "argv", ["social_media_autoposter.py", "--telegram-only", "--dry-run"]), \
+             contextlib.redirect_stdout(buf):
+            poster.main()
+        out = buf.getvalue()
+        self.assertIn("Telegram", out)
+        self.assertIn("--telegram-only", out)
+        self.assertNotIn("--- Buffer facebook", out)
+        self.assertNotIn("--- Buffer instagram", out)
+
+    def test_telegram_only_list_profiles_and_direct_buffer_calls_fail_closed(self):
+        with patch.dict(os.environ, {"AUTOPOSTER_DISABLE_BUFFER": "1"}), \
+             patch.object(poster, "BUFFER_TOKEN", "tok"), \
+             patch.object(poster.requests, "post", side_effect=AssertionError("network must not be called")), \
+             patch.object(sys, "argv", ["social_media_autoposter.py", "--telegram-only", "--list-profiles"]):
+            poster.main()
+
+        with patch.dict(os.environ, {"AUTOPOSTER_DISABLE_BUFFER": "1"}), \
+             patch.object(poster, "BUFFER_TOKEN", "tok"), \
+             patch.object(poster.requests, "post", side_effect=AssertionError("network must not be called")):
+            self.assertEqual(poster.get_buffer_profiles(), [])
+            with self.assertRaises(PermissionError):
+                poster.post_to_buffer([FB_CH], "text", "", False)
+
+    def test_load_dotenv_does_not_overwrite_exported_disable_buffer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            env_path = Path(tmp) / ".env"
+            env_path.write_text("AUTOPOSTER_DISABLE_BUFFER=0\nAPI_BASE_URL=https://tg-api.alsaba.cloud\n", encoding="utf-8")
+            with patch.dict(os.environ, {"AUTOPOSTER_DISABLE_BUFFER": "1"}):
+                poster.load_dotenv(env_path)
+                self.assertEqual(os.environ.get("AUTOPOSTER_DISABLE_BUFFER"), "1")
+                self.assertTrue(poster._is_buffer_disabled(False))
 
 
 class ReelsPublisherTests(unittest.TestCase):

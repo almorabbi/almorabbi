@@ -45,6 +45,13 @@ def _refresh_env_globals() -> None:
     STATE_FILE = _resolve_state_file()
 
 
+def _is_buffer_disabled(args_telegram_only: bool = False) -> bool:
+    if args_telegram_only:
+        return True
+    env_flag = os.environ.get("AUTOPOSTER_DISABLE_BUFFER", "").strip().lower()
+    return env_flag in {"1", "true", "yes", "on"}
+
+
 # تحميل ملف البيئة .env يدوياً لتجنب الاعتماديات الخارجية
 def load_dotenv(env_file: Path | str | None = None):
     override = str(env_file or os.environ.get("ALMORABBI_ENV_FILE", "")).strip()
@@ -57,7 +64,11 @@ def load_dotenv(env_file: Path | str | None = None):
                     continue
                 if "=" in line:
                     key, val = line.split("=", 1)
-                    os.environ[key.strip()] = val.strip().strip('"').strip("'")
+                    key = key.strip()
+                    val = val.strip().strip('"').strip("'")
+                    if key == "AUTOPOSTER_DISABLE_BUFFER" and os.environ.get(key, "").strip():
+                        continue
+                    os.environ[key] = val
         _refresh_env_globals()
 
 
@@ -148,6 +159,9 @@ def save_state(state: dict):
 
 def get_buffer_profiles() -> list[dict]:
     """جلب حسابات السوشيال ميديا المربوطة بـ Buffer عبر GraphQL API"""
+    if _is_buffer_disabled(False):
+        print("🛡️ Buffer معطّل عبر AUTOPOSTER_DISABLE_BUFFER — تم حظر استعلام حسابات Buffer.")
+        return []
     if not BUFFER_TOKEN:
         print("⚠️ BUFFER_ACCESS_TOKEN غير مضبوط في ملف .env")
         return []
@@ -237,6 +251,8 @@ def post_to_buffer(
     api_base_url: str | None = None,
 ) -> bool:
     """نشر المحتوى إلى الحسابات المحددة عبر Buffer GraphQL API"""
+    if _is_buffer_disabled(False):
+        raise PermissionError("Buffer publishing is disabled by AUTOPOSTER_DISABLE_BUFFER")
     if not BUFFER_TOKEN or not profiles:
         return False
     
@@ -411,14 +427,19 @@ def main():
     parser.add_argument("--test-post", action="store_true", help="إجراء منشور تجريبي للتحقق من الاتصال")
     parser.add_argument("--dry-run", action="store_true", help="محاكاة النشر دون إرسال البيانات الفعلي للأجهزة")
     parser.add_argument("--queue", action="store_true", help="إضافة المنشور لطابور الجدولة في Buffer بدلاً من النشر الفوري")
+    parser.add_argument("--telegram-only", "--no-buffer", dest="telegram_only", action="store_true", help="قصر النشر على قناة التليجرام فقط دون لمس Buffer")
     parser.add_argument("--env-file", help="مسار بديل لملف .env")
     args = parser.parse_args()
 
     if args.env_file:
         load_dotenv(args.env_file)
+    buffer_disabled = _is_buffer_disabled(args.telegram_only)
 
     # 1. جلب حسابات Buffer وعرضها
     if args.list_profiles:
+        if buffer_disabled:
+            print("⏭️ Buffer معطّل (--telegram-only / AUTOPOSTER_DISABLE_BUFFER) — لن يتم الاستعلام عن حسابات Buffer.")
+            return
         print("🔍 جلب حسابات Buffer المربوطة...")
         profiles = get_buffer_profiles()
         if not profiles:
@@ -477,12 +498,15 @@ def main():
     if args.dry_run:
         print("\n⚙️ [وضع المحاكاة - Dry Run] لن يتم إرسال أي منشورات.")
         print(f"--- النص المنشور (Telegram {TELEGRAM_CAMPAIGN_CODE}) ---\n{post_text}\n--------------------")
-        for cid, spec in sorted(buffer_guard.BUFFER_CHANNEL_SPECS.items()):
-            channel = {"id": cid, "service": spec["service"], "name": spec["label"]}
-            preview = format_buffer_text(post_text, channel, tip_id=tip_utm)
-            print(
-                f"--- Buffer {spec['service']} ({spec['ref_code']}) ---\n{preview}\n--------------------"
-            )
+        if buffer_disabled:
+            print("⏭️ Buffer معطّل (--telegram-only) — لن يتم النشر أو لمس طابور Buffer.")
+        else:
+            for cid, spec in sorted(buffer_guard.BUFFER_CHANNEL_SPECS.items()):
+                channel = {"id": cid, "service": spec["service"], "name": spec["label"]}
+                preview = format_buffer_text(post_text, channel, tip_id=tip_utm)
+                print(
+                    f"--- Buffer {spec['service']} ({spec['ref_code']}) ---\n{preview}\n--------------------"
+                )
         return
 
     # تنفيذ النشر
@@ -493,7 +517,9 @@ def main():
     
     # ب) النشر في Buffer
     buffer_success = False
-    if BUFFER_TOKEN:
+    if buffer_disabled:
+        print("⏭️ تم تخطي Buffer (--telegram-only): النشر محصور في قناة تليجرام فقط.")
+    elif BUFFER_TOKEN:
         print("🔗 جلب معرفات الحسابات النشطة في Buffer...")
         profiles = get_buffer_profiles()
         if profiles:

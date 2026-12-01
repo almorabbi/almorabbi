@@ -40,6 +40,7 @@ _PAID_PITCH_RE = re.compile(
     re.IGNORECASE,
 )
 _REWARD_PROMISE_RE = re.compile(r"(ثواب\s+مضمون|أجر\s+كبير|نضمن\s+لك\s+الأجر|guaranteed\s+reward)", re.IGNORECASE)
+HELD_VIDEO_REFS = frozenset({"VD35", "VD36", "VD37", "VD38", "VD39", "VD40", "VD41", "VD42"})
 
 
 @dataclass(frozen=True)
@@ -63,6 +64,7 @@ class VideoAsset:
     contains_synthetic_media: bool = True
     category_id: str = "27"  # Education
     kg_disclaimer: bool = False
+    hold_reason: str | None = None
 
     def resolve_path(self, media_root: Path) -> Path:
         return media_root / self.rel_path
@@ -257,9 +259,14 @@ def check_unique_clip_groups(items: Iterable[VideoAsset]) -> list[str]:
     return dups
 
 
-def build_video_catalog() -> list[VideoAsset]:
+def is_item_held(item: VideoAsset) -> bool:
+    """Return True when an asset is deferred (e.g., pending Google Play release)."""
+    return bool(item.hold_reason) or item.video_ref.upper() in HELD_VIDEO_REFS
+
+
+def build_video_catalog(*, include_held: bool = False) -> list[VideoAsset]:
     """Return ordered Shorts + 16:9 VOD lineup prioritizing empirically proven pain points."""
-    return [
+    all_items = [
         # --- Days 1-7: Core Arabic Parenting Pain-Point Flow Shorts (Unique Flow Clips) ---
         VideoAsset(
             slug="pp_01_prayer_joy",
@@ -390,6 +397,7 @@ def build_video_catalog() -> list[VideoAsset]:
             tags=("روضة البيت", "رياض الأطفال", "بدون شاشة", "تأسيس أطفال", "المربّي"),
             priority=8,
             kg_disclaimer=True,
+            hold_reason="pending_kg_home_play_release",
         ),
         VideoAsset(
             slug="kg_reel_02_ar_curriculum",
@@ -407,6 +415,7 @@ def build_video_catalog() -> list[VideoAsset]:
             tags=("منهج روضة", "أوراق عمل أطفال", "تعليم الحروف", "قرآن للأطفال", "المربّي"),
             priority=9,
             kg_disclaimer=True,
+            hold_reason="pending_kg_home_play_release",
         ),
         VideoAsset(
             slug="kg_reel_03_ar_free_gift",
@@ -424,6 +433,7 @@ def build_video_catalog() -> list[VideoAsset]:
             tags=("المربّي", "روضة البيت", "تطبيق مجاني", "تربية إسلامية", "بدون إعلانات"),
             priority=10,
             kg_disclaimer=True,
+            hold_reason="pending_kg_home_play_release",
         ),
         # --- Days 11-13: Core Blender 3D + Flow AI AR Launch Shorts ---
         VideoAsset(
@@ -588,6 +598,7 @@ def build_video_catalog() -> list[VideoAsset]:
             tags=("KG at Home", "Muslim Kids", "Screen Free Learning", "Al-Morabbi", "Homeschool"),
             priority=20,
             kg_disclaimer=True,
+            hold_reason="pending_kg_home_play_release",
         ),
         VideoAsset(
             slug="promo_en_ramadan",
@@ -628,6 +639,7 @@ def build_video_catalog() -> list[VideoAsset]:
             tags=("روضة البيت", "تأسيس منزلي", "بودكاست تربية", "تعليم بدون شاشة", "المربّي", "سن ٤-٦"),
             priority=1,
             kg_disclaimer=True,
+            hold_reason="pending_kg_home_play_release",
         ),
         VideoAsset(
             slug="kg_parent_podcast_en_vod",
@@ -650,5 +662,9 @@ def build_video_catalog() -> list[VideoAsset]:
             tags=("KG at Home", "Muslim Homeschool", "Islamic Parenting", "Al-Morabbi", "Parent Podcast", "Ages 4-6"),
             priority=2,
             kg_disclaimer=True,
+            hold_reason="pending_kg_home_play_release",
         ),
     ]
+    if include_held:
+        return all_items
+    return [item for item in all_items if not is_item_held(item)]

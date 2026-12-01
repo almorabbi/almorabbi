@@ -313,6 +313,11 @@ def upload_video(
     immediate_public: bool = False,
     num_retries: int = 4,
 ) -> str:
+    if catalog.is_item_held(item):
+        raise PermissionError(
+            f"Refusing to upload held catalog item {item.slug} ({item.video_ref}): {item.hold_reason or 'held'}"
+        )
+
     from googleapiclient.http import MediaFileUpload
 
     body = build_insert_body(
@@ -325,7 +330,6 @@ def upload_video(
         part="snippet,status",
         body=body,
         media_body=media,
-        num_retries=num_retries,
     )
     response = None
     while response is None:
@@ -392,7 +396,7 @@ def validate_catalog_and_plan(
 ) -> tuple[list[dict[str, Any]], list[str]]:
     """Validate all ready clean catalog entries and compute Cairo/UTC slots."""
     now = now_utc or datetime.now(timezone.utc)
-    items = catalog.build_video_catalog()
+    items = catalog.build_video_catalog(include_held=False)
     short_dates = occupied_short_utc_dates(ledger)
     vod_dates = occupied_vod_utc_dates(ledger)
     uploads = ledger.get("uploads") or {}
@@ -496,6 +500,10 @@ def cmd_plan(args: argparse.Namespace) -> int:
     shorts = [p for p in planned if p["item"].content_type == "short"]
     vods = [p for p in planned if p["item"].content_type == "vod"]
     print(f"Plan ready: {len(shorts)} Shorts (1/UTC day, 13:00 Africa/Cairo) + {len(vods)} VODs (16:9)")
+    held = [i for i in catalog.build_video_catalog(include_held=True) if catalog.is_item_held(i)]
+    if held:
+        refs = ", ".join(i.video_ref for i in held)
+        print(f"Held (deferred until Play release): {len(held)} items ({refs})")
     print(f"Secrets present: {paths['client_secrets'].is_file()} ({paths['client_secrets']})")
     print(f"Token present: {paths['token_path'].is_file()} ({paths['token_path']})")
     for idx, p in enumerate(planned, 1):
@@ -562,7 +570,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     save_ledger(paths["ledger_path"], ledger)
     print(f"Authenticated YouTube channel: {ch_title} ({ch_id})")
 
-    items_by_slug = {it.slug: it for it in catalog.build_video_catalog()}
+    items_by_slug = {it.slug: it for it in catalog.build_video_catalog(include_held=True)}
     uploaded_now = 0
     for idx, p in enumerate(to_upload, 1):
         it: catalog.VideoAsset = p["item"]
@@ -639,7 +647,7 @@ def cmd_comments(args: argparse.Namespace) -> int:
     creds = load_credentials(token_path=paths["token_path"], allow_missing=False)
     yt, _ = build_youtube_services(creds)
     assert_right_channel(yt, args.expected_channel_id, require_expected=True)
-    items_by_slug = {it.slug: it for it in catalog.build_video_catalog()}
+    items_by_slug = {it.slug: it for it in catalog.build_video_catalog(include_held=True)}
     posted = run_sync_comments(yt, ledger, paths["ledger_path"], items_by_slug=items_by_slug)
     print(f"Comments posted: {posted}")
     return 0
