@@ -35,6 +35,8 @@ https://tg-api.alsaba.cloud/go?ref=<CODE>
 | `MA` | إعلانات Meta (الوجهة `/go` دائمًا — Meta ترفض Play تحت هدف Traffic) | `facebook` / `paid` | 2026-10-16 |
 | `SV` | رابط الوصف على منصات الفيديو القصير | `short_video` / `social` | 2026-10-16 |
 | `PR` | QR في ذيل الأوراق المطبوعة (`/print/…`) | `printable` / `print` | 2026-11-09 |
+| `KG` | إطلاق «روضة البيت» بالعربية | `kg_home` / `social` | 2026-12-01 |
+| `KE` | إطلاق «KG at Home» بالإنجليزية | `kg_home_en` / `social` | 2026-12-01 |
 
 `VD` أخذ نفس `utm_source`/`utm_medium` اللذين حملهما QR الفيديو حين كان يشير إلى Play مباشرة، فتبقى أرقام GA4
 قبل 16 أكتوبر وبعده قابلة للمقارنة؛ الذي تغيّر هو `utm_campaign` (صار الكود بدل اسم الفيديو).
@@ -81,6 +83,17 @@ QR الفيديو يبقى كما هو أينما نُشر الفيديو؛ را
 | `VD14` | ترويج رمضان إنجليزي | `promo_en_ramadan` | `promo_en_ramadan.mp4` (`?ref=VD14&lang=en`) |
 | `VD15` | ختام فيديوهات الدروس العربية (QR داخل التطبيق والمشاركة) | `lesson_outro_ar` | `docs/path_videos/*_ar_eg.mp4`, `docs/lesson_videos/*_ar_eg.mp4` |
 | `VD16` | ختام فيديوهات الدروس الإنجليزية (QR داخل التطبيق والمشاركة) | `lesson_outro_en` | `docs/path_videos/*_en_us.mp4`, `docs/lesson_videos/*_en_us.mp4` (`?ref=VD16&lang=en`) |
+
+### إطلاق «روضة البيت» (2026-12-01 — `/go?ref=VD..&dest=kg_home&utm_content=kg_home`)
+
+| الكود | الأصل | المفتاح | الملفات |
+|---|---|---|---|
+| `VD35` | ريل روضة البيت ١ فكرة البرنامج عربي | `kg_reel_01_ar_concept` | `kg_reel_01_ar_concept.mp4` |
+| `VD36` | ريل روضة البيت ٢ المنهج والأوراق عربي | `kg_reel_02_ar_curriculum` | `kg_reel_02_ar_curriculum.mp4` |
+| `VD37` | ريل روضة البيت ٣ هدية بلا شاشات عربي | `kg_reel_03_ar_free_gift` | `kg_reel_03_ar_free_gift.mp4` |
+| `VD38` | ريل روضة البيت ٤ نظرة عامة إنجليزي | `kg_reel_04_en_overview` | `kg_reel_04_en_overview.mp4` (`?ref=VD38&lang=en&dest=kg_home&utm_content=kg_home`) |
+| `VD39` | بوستر البدء السريع لروضة البيت عربي | `kg_quickstart_poster_ar` | `kg_quickstart_poster_ar.png` |
+| `VD40` | بوستر البدء السريع لروضة البيت إنجليزي | `kg_quickstart_poster_en` | `kg_quickstart_poster_en.png` (`?ref=VD40&lang=en&dest=kg_home&utm_content=kg_home`) |
 
 ### منصات الفيديو القصير (رابط الوصف/البايو)
 
