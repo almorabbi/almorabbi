@@ -279,8 +279,11 @@ def _write_manifest(root, assets):
     return mpath
 
 
-def test_missing_media_omits_all_optional_fields_completely(c):
-    """Default empty manifest: zero dead URLs, zero nulls, zero placeholders."""
+def test_missing_media_omits_all_optional_fields_completely(c, tmp_path, monkeypatch):
+    """Empty manifest: zero dead URLs, zero nulls, zero placeholders."""
+    empty_manifest = _write_manifest(tmp_path, [])
+    monkeypatch.setattr(kg, "MEDIA_ROOT", tmp_path)
+    monkeypatch.setattr(kg, "MEDIA_MANIFEST", empty_manifest)
     cid = add_child(c, age_group="4-6")
     ar = c.get(f"/api/children/{cid}/kg-home/weeks/{WEEK}").json()["week"]["focus"]["arabic"]
     for field in ("letter_sound_audio", "letter_name_audio", "word_cards", "letter_video"):
@@ -646,24 +649,34 @@ def test_point_to_body_ten_words_vs_text_only_person_words(c, tmp_path):
 
     cid = add_child(c, age_group="4-6")
 
-    # Week 3 (أ): أَنْفْ & أَسْنَانْ carry point_to_body=true (no image); أَسَدْ & أَرْنَبْ stay plain text.
+    # Week 3 (أ): أَنْفْ & أَسْنَانْ carry point_to_body=true (never an image); أَسَدْ has no point_to_body.
     ar_w03 = c.get(f"/api/children/{cid}/kg-home/weeks/kg1-w03").json()["week"]["focus"]["arabic"]
     by_word_w03 = {card["word"]: card for card in ar_w03["word_cards"]}
-    assert by_word_w03["أَنْفْ"] == {"word": "أَنْفْ", "point_to_body": True}
-    assert by_word_w03["أَسْنَانْ"] == {"word": "أَسْنَانْ", "point_to_body": True}
-    assert by_word_w03["أَسَدْ"] == {"word": "أَسَدْ"}
+    assert by_word_w03["أَنْفْ"]["word"] == "أَنْفْ"
+    assert by_word_w03["أَنْفْ"]["point_to_body"] is True
     assert "image" not in by_word_w03["أَنْفْ"]
+    assert by_word_w03["أَسْنَانْ"]["word"] == "أَسْنَانْ"
+    assert by_word_w03["أَسْنَانْ"]["point_to_body"] is True
+    assert "image" not in by_word_w03["أَسْنَانْ"]
+    assert "point_to_body" not in by_word_w03["أَسَدْ"]
 
-    # Week 14 (و): وَلَدْ is NOT a body part and has no image -> word_cards omitted (plain text).
+    # Week 14 (و): وَلَدْ is NOT a body part and has no image (audio may attach when promoted on disk).
     ar_w14 = c.get(f"/api/children/{cid}/kg-home/weeks/kg1-w14").json()["week"]["focus"]["arabic"]
     assert "وَلَدْ" in ar_w14["words"]
-    assert "word_cards" not in ar_w14
+    if "word_cards" in ar_w14:
+        walad = next((card for card in ar_w14["word_cards"] if card["word"] == "وَلَدْ"), None)
+        if walad is not None:
+            assert "image" not in walad
+            assert "point_to_body" not in walad
 
-    # Week 34 (ض): ضَفِيرَة has point_to_body=true, while ضَيْفْ stays plain text only.
+    # Week 34 (ض): ضَفِيرَة has point_to_body=true (no image), while ضَيْفْ has no image or point_to_body.
     ar_w34 = c.get(f"/api/children/{cid}/kg-home/weeks/kg1-w34").json()["week"]["focus"]["arabic"]
     by_word_w34 = {card["word"]: card for card in ar_w34["word_cards"]}
-    assert by_word_w34["ضَفِيرَة"] == {"word": "ضَفِيرَة", "point_to_body": True}
-    assert by_word_w34["ضَيْفْ"] == {"word": "ضَيْفْ"}
+    assert by_word_w34["ضَفِيرَة"]["word"] == "ضَفِيرَة"
+    assert by_word_w34["ضَفِيرَة"]["point_to_body"] is True
+    assert "image" not in by_word_w34["ضَفِيرَة"]
+    assert "point_to_body" not in by_word_w34["ضَيْفْ"]
+    assert "image" not in by_word_w34["ضَيْفْ"]
 
     # Even if a manifest wrongly attaches a word_image to a point_to_body word, runtime drops the image.
     (tmp_path / "docs/kg_home/words").mkdir(parents=True, exist_ok=True)
