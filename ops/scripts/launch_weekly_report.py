@@ -455,7 +455,7 @@ def _money(x: float) -> str:
 
 def compose(db: dict, ga4: dict | None, spend: list[list] | None,
             spend_source: str | None, names: dict[str, str] | None = None) -> str:
-    cr_re = re.compile(r"^(?:DA|EN|WA|KT|CM|PD|OT)[0-9]{2}$")
+    cr_re = re.compile(r"^(?:DA|EN|WA|KT|CM|PD|OT|VD|MA|SV|PR)[0-9]{2}$")
     loaded: dict[str, str] = {}
     try:
         cr = _cr()

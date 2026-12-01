@@ -15,13 +15,40 @@ import requests
 
 # تحديد مسارات المشروع
 ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from ops.tools import buffer_guard
+
 DOCS_DIR = ROOT / "docs"
 TIPS_DIR = ROOT / "knowledge_base" / "curriculum" / "daily_tips"
-STATE_FILE = ROOT / "ops" / "tools" / "autoposter_state.json"
+
+
+def _resolve_state_file() -> Path:
+    override = os.environ.get("AUTOPOSTER_STATE_FILE", "").strip()
+    return Path(override).expanduser() if override else ROOT / "ops" / "tools" / "autoposter_state.json"
+
+
+STATE_FILE = _resolve_state_file()
+
+
+def _refresh_env_globals() -> None:
+    global BUFFER_TOKEN, TG_BOT_TOKEN, TG_CHANNEL_ID, API_BASE_URL, TELEGRAM_CAMPAIGN_CODE, STATE_FILE
+    BUFFER_TOKEN = os.environ.get("BUFFER_ACCESS_TOKEN", "").strip()
+    TG_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    TG_CHANNEL_ID = os.environ.get("TELEGRAM_CHANNEL_ID", "").strip()
+    API_BASE_URL = os.environ.get("API_BASE_URL", "https://tg-api.alsaba.cloud").strip()
+    TELEGRAM_CAMPAIGN_CODE = (
+        os.environ.get("TELEGRAM_CAMPAIGN_CODE", buffer_guard.DEFAULT_TELEGRAM_REF_CODE).strip()
+        or buffer_guard.DEFAULT_TELEGRAM_REF_CODE
+    )
+    STATE_FILE = _resolve_state_file()
+
 
 # تحميل ملف البيئة .env يدوياً لتجنب الاعتماديات الخارجية
-def load_dotenv():
-    env_path = ROOT / ".env"
+def load_dotenv(env_file: Path | str | None = None):
+    override = str(env_file or os.environ.get("ALMORABBI_ENV_FILE", "")).strip()
+    env_path = Path(override).expanduser() if override else ROOT / ".env"
     if env_path.exists():
         with open(env_path, "r", encoding="utf-8") as f:
             for line in f:
@@ -31,14 +58,16 @@ def load_dotenv():
                 if "=" in line:
                     key, val = line.split("=", 1)
                     os.environ[key.strip()] = val.strip().strip('"').strip("'")
+        _refresh_env_globals()
 
+
+BUFFER_TOKEN = ""
+TG_BOT_TOKEN = ""
+TG_CHANNEL_ID = ""
+API_BASE_URL = "https://tg-api.alsaba.cloud"
+TELEGRAM_CAMPAIGN_CODE = buffer_guard.DEFAULT_TELEGRAM_REF_CODE
+_refresh_env_globals()
 load_dotenv()
-
-# قراءة إعدادات البيئة
-BUFFER_TOKEN = os.environ.get("BUFFER_ACCESS_TOKEN", "").strip()
-TG_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
-TG_CHANNEL_ID = os.environ.get("TELEGRAM_CHANNEL_ID", "").strip()
-API_BASE_URL = os.environ.get("API_BASE_URL", "https://tg-api.alsaba.cloud").strip()
 
 # Curated age groups reuse only generic campaign graphics. Legacy tip_N cards
 # contain obsolete text and must never be paired with curated tips.
@@ -161,13 +190,52 @@ def get_buffer_profiles() -> list[dict]:
         resp = requests.post(url, headers=headers, json=channels_query, timeout=15)
         resp.raise_for_status()
         res_data = resp.json()
-        channels = res_data.get("data", {}).get("channels", [])
-        return [{"id": c["id"], "service": c["service"], "name": c["name"]} for c in channels]
+        raw_channels = res_data.get("data", {}).get("channels", [])
+        safe_channels, skipped_channels = buffer_guard.filter_safe_buffer_channels(raw_channels)
+        for skipped in skipped_channels:
+            print(
+                f"🛡️ تم استبعاد قناة Buffer غير مصرح بها: id={skipped.get('id')} "
+                f"service={skipped.get('service')}"
+            )
+        return [
+            {"id": c["id"], "service": c["service"], "name": c["name"]}
+            for c in safe_channels
+        ]
     except Exception as e:
         print(f"❌ فشل جلب حسابات Buffer: {e}")
         return []
 
-def post_to_buffer(profiles: list[dict], text: str, image_url: str, now: bool) -> bool:
+
+get_buffer_channels = get_buffer_profiles
+
+
+def format_buffer_text(
+    text: str,
+    channel: dict,
+    *,
+    tip_id: str | None = None,
+    api_base_url: str | None = None,
+) -> str:
+    """Strip Telegram HTML markup and rewrite link to channel-specific tracked /go URL."""
+    ref_code = buffer_guard.channel_ref_code(channel)
+    plain = buffer_guard.strip_telegram_html(text)
+    return buffer_guard.rewrite_links_for_channel(
+        plain,
+        api_base_url=api_base_url or API_BASE_URL,
+        ref_code=ref_code,
+        utm_content=tip_id,
+    )
+
+
+def post_to_buffer(
+    profiles: list[dict],
+    text: str,
+    image_url: str,
+    now: bool,
+    *,
+    tip_id: str | None = None,
+    api_base_url: str | None = None,
+) -> bool:
     """نشر المحتوى إلى الحسابات المحددة عبر Buffer GraphQL API"""
     if not BUFFER_TOKEN or not profiles:
         return False
@@ -195,11 +263,18 @@ def post_to_buffer(profiles: list[dict], text: str, image_url: str, now: bool) -
     """
     
     success_count = 0
-    for p in profiles:
-        pid = p["id"]
-        service = p["service"]
+    for raw_profile in profiles:
+        validated = buffer_guard.validate_buffer_channel(raw_profile)
+        pid = validated["id"]
+        service = validated["service"]
+        channel_text = format_buffer_text(
+            text,
+            validated,
+            tip_id=tip_id,
+            api_base_url=api_base_url,
+        )
         post_input = {
-            "text": text,
+            "text": channel_text,
             "channelId": pid,
             "schedulingType": "automatic",
             "mode": "shareNow" if now else "addToQueue"
@@ -242,8 +317,10 @@ def post_to_buffer(profiles: list[dict], text: str, image_url: str, now: bool) -
                 continue
                 
             create_post_res = res_data.get("data", {}).get("createPost", {})
-            if "message" in create_post_res:
-                print(f"❌ فشل النشر للحساب {pid} ({service}): {create_post_res['message']}")
+            post_id = (create_post_res.get("post") or {}).get("id")
+            if "message" in create_post_res or not post_id:
+                msg = create_post_res.get("message") or "لم يُرجع Buffer معرف منشور"
+                print(f"❌ فشل النشر للحساب {pid} ({service}): {msg}")
             else:
                 success_count += 1
         except Exception as e:
@@ -291,17 +368,39 @@ def post_to_telegram(text: str, image_path: Path | None) -> bool:
             print(f"تفاصيل الخطأ: {e.response.text}")
         return False
 
-def format_post_text(tip: dict) -> str:
-    """تنسيق نص المنشور لإضافة الهاشتاجات ورابط المتجر"""
+def format_post_text(
+    tip: dict,
+    *,
+    ref_code: str | None = None,
+    html_mode: bool = True,
+    api_base_url: str | None = None,
+    include_utm_content: bool = True,
+) -> str:
+    """تنسيق نص المنشور لإضافة الهاشتاجات ورابط المتجر المتتبَّع."""
     hashtags = "#المربّي #تربية_إسلامية #تربية_الأطفال #الأبوة_والأمومة"
-    store_link = "حمّل «المربّي» مجانًا على Google Play 🤍\n👉 https://play.google.com/store/apps/details?id=com.alsaba.almorabbi"
-    
-    formatted = (
-        f"💡 <b>نصيحة اليوم التربوية ({html.escape(tip['category'])}):</b>\n\n"
-        f"{html.escape(tip['text'])}\n\n"
-        f"{store_link}\n\n"
-        f"{hashtags}"
+    code = (ref_code or TELEGRAM_CAMPAIGN_CODE or buffer_guard.DEFAULT_TELEGRAM_REF_CODE).strip().upper()
+    raw_id = str(tip.get("id") or "").strip()
+    utm_content = raw_id if (include_utm_content and raw_id and raw_id != "0") else None
+    tracked_url = buffer_guard.build_go_url(
+        api_base_url or API_BASE_URL,
+        code,
+        utm_content=utm_content,
     )
+    store_link = f"حمّل «المربّي» مجانًا على Google Play 🤍\n👉 {tracked_url}"
+    if html_mode:
+        formatted = (
+            f"💡 <b>نصيحة اليوم التربوية ({html.escape(tip['category'])}):</b>\n\n"
+            f"{html.escape(tip['text'])}\n\n"
+            f"{store_link}\n\n"
+            f"{hashtags}"
+        )
+    else:
+        formatted = (
+            f"💡 نصيحة اليوم التربوية ({tip['category']}):\n\n"
+            f"{tip['text']}\n\n"
+            f"{store_link}\n\n"
+            f"{hashtags}"
+        )
     return formatted
 
 def main():
@@ -312,7 +411,11 @@ def main():
     parser.add_argument("--test-post", action="store_true", help="إجراء منشور تجريبي للتحقق من الاتصال")
     parser.add_argument("--dry-run", action="store_true", help="محاكاة النشر دون إرسال البيانات الفعلي للأجهزة")
     parser.add_argument("--queue", action="store_true", help="إضافة المنشور لطابور الجدولة في Buffer بدلاً من النشر الفوري")
+    parser.add_argument("--env-file", help="مسار بديل لملف .env")
     args = parser.parse_args()
+
+    if args.env_file:
+        load_dotenv(args.env_file)
 
     # 1. جلب حسابات Buffer وعرضها
     if args.list_profiles:
@@ -353,6 +456,8 @@ def main():
             return
 
     # تحضير النص والصورة
+    raw_id = str(target_tip.get("id") or "").strip()
+    tip_utm = raw_id if raw_id and raw_id != "0" else None
     post_text = format_post_text(target_tip)
     
     # Only generic launch graphics are eligible, never legacy text cards.
@@ -371,7 +476,13 @@ def main():
 
     if args.dry_run:
         print("\n⚙️ [وضع المحاكاة - Dry Run] لن يتم إرسال أي منشورات.")
-        print(f"--- النص المنشور ---\n{post_text}\n--------------------")
+        print(f"--- النص المنشور (Telegram {TELEGRAM_CAMPAIGN_CODE}) ---\n{post_text}\n--------------------")
+        for cid, spec in sorted(buffer_guard.BUFFER_CHANNEL_SPECS.items()):
+            channel = {"id": cid, "service": spec["service"], "name": spec["label"]}
+            preview = format_buffer_text(post_text, channel, tip_id=tip_utm)
+            print(
+                f"--- Buffer {spec['service']} ({spec['ref_code']}) ---\n{preview}\n--------------------"
+            )
         return
 
     # تنفيذ النشر
@@ -386,7 +497,13 @@ def main():
         print("🔗 جلب معرفات الحسابات النشطة في Buffer...")
         profiles = get_buffer_profiles()
         if profiles:
-            buffer_success = post_to_buffer(profiles, post_text, public_image_url, now=not args.queue)
+            buffer_success = post_to_buffer(
+                profiles,
+                post_text,
+                public_image_url,
+                now=not args.queue,
+                tip_id=tip_utm,
+            )
         else:
             print("⚠️ لا توجد حسابات نشطة في Buffer للنشر إليها.")
             

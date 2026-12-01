@@ -79,8 +79,28 @@ QR الفيديو يبقى كما هو أينما نُشر الفيديو؛ را
 | `VD12` | ترويج «جهّز بيتك لرمضان» عربي | `promo_ar_ramadan` | `promo_ar_ramadan.mp4`، `promo_ar_ramadan_15s.mp4` |
 | `VD13` | ترويج «A guide who knows your child» إنجليزي | `promo_en_overview` | `promo_en_overview.mp4`، `promo_en_overview_15s.mp4` (`?ref=VD13&lang=en`) |
 | `VD14` | ترويج رمضان إنجليزي | `promo_en_ramadan` | `promo_en_ramadan.mp4` (`?ref=VD14&lang=en`) |
+
+### بقية فيديوهات التطبيق وحزمة «روضة البيت» (QR في البطاقة الأخيرة)
+
+| الكود | الأصل | المفتاح | الملفات في المشروع |
+|---|---|---|---|
 | `VD15` | ختام فيديوهات الدروس العربية (QR داخل التطبيق والمشاركة) | `lesson_outro_ar` | `docs/path_videos/*_ar_eg.mp4`, `docs/lesson_videos/*_ar_eg.mp4` |
 | `VD16` | ختام فيديوهات الدروس الإنجليزية (QR داخل التطبيق والمشاركة) | `lesson_outro_en` | `docs/path_videos/*_en_us.mp4`, `docs/lesson_videos/*_en_us.mp4` (`?ref=VD16&lang=en`) |
+| `VD17` | كيف يحبّ طفلك الصلاة بلا صراخ | `pp_01_prayer_joy` | `launch/painpoint_ultra_pack/reels/pp_01_prayer_joy.mp4` |
+| `VD18` | نوبة الغضب والعناد في ٣ خطوات | `pp_02_tantrum_calm` | `launch/painpoint_ultra_pack/reels/pp_02_tantrum_calm.mp4` |
+| `VD19` | لماذا يكذب الطفل؟ افتح باب الأمان | `pp_03_lying_safety` | `launch/painpoint_ultra_pack/reels/pp_03_lying_safety.mp4` |
+| `VD20` | ٥ دقائق قبل النوم تغيّر سلوك غد | `pp_04_five_min_bedtime` | `launch/painpoint_ultra_pack/reels/pp_04_five_min_bedtime.mp4` |
+| `VD21` | سحب الشاشة بلا بكاء ولا صراع | `pp_05_screen_handover` | `launch/painpoint_ultra_pack/reels/pp_05_screen_handover.mp4` |
+| `VD22` | تحبيب حفظ القرآن بلا ضغط | `pp_06_quran_love` | `launch/painpoint_ultra_pack/reels/pp_06_quran_love.mp4` |
+| `VD23` | أكبر خطأ وقت العقاب والغضب | `pp_07_mistake_punishment` | `launch/painpoint_ultra_pack/reels/pp_07_mistake_punishment.mp4` |
+| `VD35` | ريل «روضة البيت: تعليم بلا شاشة» | `kg_reel_01_ar_concept` | `scratch/launch/kg_home_ultra_pack/reels/kg_reel_01_ar_concept.mp4` |
+| `VD36` | ريل «روضة البيت: المنهج والأوراق» | `kg_reel_02_ar_curriculum` | `scratch/launch/kg_home_ultra_pack/reels/kg_reel_02_ar_curriculum.mp4` |
+| `VD37` | ريل «روضة البيت: الهاتف بيد الأهل» | `kg_reel_03_ar_free_gift` | `scratch/launch/kg_home_ultra_pack/reels/kg_reel_03_ar_free_gift.mp4` |
+| `VD38` | ريل «KG at Home Overview» | `kg_reel_04_en_overview` | `scratch/launch/kg_home_ultra_pack/reels/kg_reel_04_en_overview.mp4` (`?ref=VD38&lang=en`) |
+| `VD39` | بوستر «روضة البيت» عربي | `kg_quickstart_poster_ar` | `scratch/launch/kg_home_ultra_pack/posters/kg_quickstart_poster_ar.png` |
+| `VD40` | بوستر «KG at Home» إنجليزي | `kg_quickstart_poster_en` | `scratch/launch/kg_home_ultra_pack/posters/kg_quickstart_poster_en.png` (`?ref=VD40&lang=en`) |
+| `VD41` | بودكاست «روضة البيت» للأهل (16:9 VOD) | `kg_parent_podcast_ar_vod` | `scratch/launch/kg_home_ultra_pack/vod/kg_parent_podcast_ar_16x9.mp4` |
+| `VD42` | بودكاست «KG at Home» للأهل (16:9 VOD) | `kg_parent_podcast_en_vod` | `scratch/launch/kg_home_ultra_pack/vod/kg_parent_podcast_en_16x9.mp4` (`?ref=VD42&lang=en`) |
 
 ### منصات الفيديو القصير (رابط الوصف/البايو)
 
@@ -241,10 +261,11 @@ QR الفيديو يبقى كما هو أينما نُشر الفيديو؛ را
 | `KT05` | كتّاب / مدرسة ٥ — دفعة نوفمبر 2026، محجوز 2026-11-19 |
 | `KT06` | كتّاب / مدرسة ٦ — دفعة نوفمبر 2026، محجوز 2026-11-19 |
 
-### محجوز
+### محجوز وقنوات إضافية
 
 | الكود | الأصل |
 |---|---|
+| `OT01` | قناة تليجرام «المربّي الذكي» الرسمية |
 | `OT99` | **كود اختبار** — نقرة تحقق واحدة على الإنتاج 2026-10-16. لا يُعطى لأحد، ولا تُقرأ نقراته كحركة حقيقية |
 
 ## التحقق (قبل أن ينزل أي رابط)
