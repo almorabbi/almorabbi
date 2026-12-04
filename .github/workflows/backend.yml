@@ -20,6 +20,7 @@ on:
       # Scholar attributions found on turath (check_scholar_quotes.py).
       - 'ops/data/scholar_quotes/**'
       - 'ops/data/sira/**'
+      - 'ops/data/kg_home/**'
       - 'ops/data/en_unpublished/**'
       - 'pytest.ini'
       - 'ops/tests/test_golden_ci.py'
@@ -64,6 +65,7 @@ on:
       # KB fidelity verdicts and the archive of withdrawn units (check_kb_fidelity.py).
       - 'ops/data/kb_fidelity/**'
       - 'ops/data/sira/**'
+      - 'ops/data/kg_home/**'
       - 'ops/data/en_unpublished/**'
       - 'ops/tools/**'
       - 'pytest.ini'
@@ -225,6 +227,18 @@ jobs:
         run: |
           cd "$GITHUB_WORKSPACE"
           python ops/tools/check_kb_fidelity.py check
+
+      # «روضة البيت» (home kindergarten content, ages 4–6) against its sources of
+      # truth: Qur'an segments are references inside their surah (no Qur'an text in
+      # the files), each story's verse/hadith is the app's own text byte for byte,
+      # reading words carry only the spelling features taught so far, every written
+      # sum is right, every worksheet builds with an answer key, and model-written
+      # activities carry no scripture, dialect or screens. Stdlib only, no network;
+      # exit 2 = the checker no longer catches a planted fault.
+      - name: Run home-kindergarten content guard (check_kg_home.py)
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          python ops/tools/kg_home/check_kg_home.py
 
       # Scholar attributions — «قال ابن القيم…», «يجيز الشيخ ابن باز…» in what a
       # parent reads. Each must come from the scholar's own book, be named in the

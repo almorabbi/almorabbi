@@ -1485,3 +1485,132 @@ UTC; nothing is recorded) and `lang` (`en` → English titles; else Arabic;
   this week. Show the lit ones; per the plan's rules, never draw an unlit week
   as a missed one.
 - **Older server:** `404` — hide the lanterns.
+
+## 13. «روضة البيت» — home kindergarten, ages 4–6 (backend schema v40, behind `KG_HOME_ENABLED`)
+
+A parent-led programme: two levels × 36 weeks × 5 days. The parent reads a day
+card and leads a ~26–34 minute session at home; **the child is not on a screen**
+except for what already exists (the story shelf and the Qur'an reader), inside
+the unchanged child-surface budget. Content lives in
+`knowledge_base/curriculum/kg_home/` (built and checked by `ops/tools/kg_home/`;
+overview in `docs/KG_HOME.md`). Arabic first: `lang=en` is accepted and falls
+back to Arabic until a translation overlay exists.
+
+### 13.0 Rules for every call
+
+| Rule | What the client does |
+|---|---|
+| Flag | Show the entry only when `GET /api/app-config` says `"kg_home_enabled": true` (default `false`). With the flag off every route below answers `404 {"detail":{"error":"kg_home_disabled"}}`. |
+| Auth | `Authorization: Bearer <token>` (parent). A child of another device is `404 {"error":"child_not_found"}`. |
+| Qur'an | **References only**: a Qur'an segment carries `ref: {surah, name, from, to}` and `review: [{surah, name}]`. Open the existing reader at that surah/ayah and play the reciter; never render Qur'an text from this payload (there is none). |
+| Scripture in stories | A `faith` segment of kind `story` carries `scripture: {text, source, sha256}` copied verbatim from the app's own `stories.json` (`islamicValue`); kind `challenge` carries `challenge: {text, …}` (`actionChallenge`). Render as given; never edit or translate the Arabic. |
+| No reward loop | No coins, streaks or "missed" states. A day is done when the parent taps done; un-marking is allowed. |
+| Positioning | Always show `program.disclaimer` (unofficial, no accreditation, does not replace enrolling at compulsory school age) on the programme's first screen. |
+| Errors | `{"detail": {"error": "<code>"}}`: `kg_home_disabled` 404 · `child_not_found` 404 · `week_not_found` 404 (also for a week not built yet) · `not_enrolled` 409 (choose a level first) · `invalid_level` / `invalid_day` / `invalid_status` / `unknown_item` 422 · `program_unavailable` 503. |
+
+### 13.1 `GET /api/children/{child_id}/kg-home`
+
+The programme and this child's place in it.
+
+```json
+{
+  "program": {"id": "kg_home", "version": "1.0.0", "title": "روضة البيت", "subtitle": "…", "description": "…",
+              "disclaimer": "…", "how_to": ["…"], "levels": [{"level": 1, "title": "المستوى الأول", "age": "٤–٥ سنوات", "weeks": 36, "daily_minutes": 26, "summary": "…"}],
+              "strands": [{"id": "quran", "title": "القرآن", "priority": 1}], "pending_human_audio": ["…"]},
+  "child": {"id": 7, "name": "…", "age_group": "4-6"},
+  "recommended": true,
+  "suggested_level": 1,
+  "enrolment": {"level": 1, "started_at": "2026-12-01T08:00:00+00:00"},
+  "current": {"week_id": "kg1-w03", "day": 2},
+  "weeks": [{"id": "kg1-w01", "level": 1, "week": 1, "unit": 1, "kind": "teach", "title": "…", "available": true,
+             "days_done": [1, 2], "complete": false, "assessed": false}],
+  "counts": {"available": 72, "complete": 0, "total": 72}
+}
+```
+
+`enrolment` and `current` are `null` before a level is chosen. `suggested_level` is `null` when the child has no birth month (the parent picks). `weeks` always lists all 72; render a week with `available: false` as "قريبًا" and never open it. `kind` is `teach` or `review` (every sixth week).
+
+### 13.2 `PUT /api/children/{child_id}/kg-home/level`
+
+Body `{"level": 1 | 2}`. Starts the programme or changes level; returns `{"level": 1}`.
+
+### 13.3 `DELETE /api/children/{child_id}/kg-home`
+
+Leaves the programme and deletes this child's days and check-list marks. Returns `{"deleted": <rows>}`. Confirm in the UI first.
+
+### 13.4 `GET /api/children/{child_id}/kg-home/weeks/{week_id}`
+
+`week_id` is `kg<level>-w<NN>` (`kg1-w01` … `kg2-w36`).
+
+```json
+{
+  "week": {
+    "schema": "kg_home.week/1", "id": "kg1-w04", "level": 1, "week": 4, "unit": 1, "kind": "teach",
+    "title": "حرف الباء · العددان ١ و٢", "parent_note": "…", "prep": ["…"],
+    "focus": {"quran": {"surah": 1, "name": "الفاتحة", "from": 7, "to": 7, "completes_surah": true},
+              "story": {"id": "fatima_parents", "title": "…", "value": "…"}, "habit": {"id": "table_manners", "title": "…", "phase": "consolidate"},
+              "arabic": {"stage": "letter", "letter": "ب", "name": "الباء", "sound": "بَ", "words": ["بَابْ", "…"]},
+              "math": {"id": "num_1_2", "title": "العددان ١ و٢"}, "science": {"title": "…"}, "english": {"mode": "oral", "words": ["black", "…"]}, "art": {"title": "…"}},
+    "days": [{"day": 1, "minutes": 26, "segments": [
+      {"strand": "quran", "mode": "listen_repeat", "title": "استماع وترديد", "minutes": 5,
+       "ref": {"surah": 1, "name": "الفاتحة", "from": 7, "to": 7}, "review": [], "steps": ["…"]},
+      {"strand": "faith", "kind": "story", "minutes": 4, "title": "…", "story_id": "fatima_parents", "story_title": "…",
+       "steps": ["…"], "questions": ["…"], "scripture": {"text": "…", "source": "mobile/assets/data/stories.json#fatima_parents.islamicValue", "sha256": "…"}},
+      {"strand": "arabic", "minutes": 7, "title": "…", "materials": ["…"], "steps": ["…"], "say": "…", "tip": "…", "worksheet": null},
+      {"strand": "math", "minutes": 5, "title": "…", "materials": [], "steps": ["…"], "say": "…"},
+      {"strand": "science", "minutes": 5, "title": "…", "materials": [], "steps": ["…"], "say": "…"}]}],
+    "worksheets": [{"id": "kg1-w04-ar", "type": "letter_trace", "title": "حرف الباء", "params": {}}],
+    "assessment": [{"id": "kg1-w04-a1", "strand": "quran", "outcome": "Q1", "text": "…"}]
+  },
+  "progress": {"days_done": [1], "complete": false, "assessment": {"kg1-w04-a1": "mastered"}},
+  "worksheets_url": "/print/kg/kg1-w04"
+}
+```
+
+`focus.arabic` in level 2 also carries the week's reading material when it has any: `sentences: ["…"]` and `text: {title, sentences: ["…"], questions: ["…"]}` (fully vowelled; render exactly as given, large, with the comprehension questions under the text). Show `focus.arabic.words` (and these) on the week screen as «كلمات الأسبوع».
+
+Segment `strand` is one of `quran, faith, habit, arabic, math, science, english, art, assessment, free_play`. Days 1–4 of a teaching week: `quran`, then `faith` (days 1 and 3) or `habit` (days 2 and 4), then `arabic`, `math` and one rotating strand. Day 5: `quran` (mode `tasmee`: open «تسميع مع الوالد»), two review games, an `assessment` segment (`items`: ids from `week.assessment`) and `free_play`. Optional fields: `materials`, `say`, `tip`, `worksheet` (a sheet id from `week.worksheets`). Every sheet of the week is linked from exactly one segment — the habit chart from day 2's `habit`, the Arabic and maths sheets from day 3, the English letter sheet (level 2) from the last `english` day — and that segment's **last step** is the parent's instruction for the sheet, built from the sheet's own printed task titles (never model text), so it cannot ask for something the sheet does not have. A linked segment may therefore carry up to five steps. `faith` kinds: `story` (open the story by `story_id`), `challenge`, `retell` (review weeks). `worksheets_url` is relative to the API host and `null` for review weeks: open it in the browser to print.
+
+### 13.5 `POST /api/children/{child_id}/kg-home/weeks/{week_id}/days/{day}`
+
+Marks day 1–5 done (idempotent). Optional body `{"mode": "full" | "compact"}`; no body means `full`, anything else is `422 invalid_mode`. Returns `{"week_id", "days_done": [1, 2], "complete": false, "compact_days": [2]}`.
+
+**«يوم مضغوط» (the compact day).** The week view (§13.4) carries a top-level `compact: {"<day>": {"segments": [0, 1, 2], "minutes": 16}}` for every day: positions in that day's own `segments` — the Qur'an, then the story or the habit (the check-list on a day with neither), then Arabic. Nothing is written for it; offer it as a second view of the same card, show only those segments, and mark the day with `mode: compact`. It counts as the day done exactly like a full day (`days_done`, `complete`); `progress.compact_days` lists the days done that way. Marking a done day again changes how it was done and keeps its first date. Never present a compact day as a lesser or unfinished one.
+
+### 13.6 `DELETE /api/children/{child_id}/kg-home/weeks/{week_id}/days/{day}`
+
+Un-marks the day. Same response.
+
+### 13.7 `PUT /api/children/{child_id}/kg-home/weeks/{week_id}/assessment`
+
+Body `{"items": {"<item id>": "mastered" | "trying" | "not_yet" | null}}` (`null` clears a mark; 1–80 items). Only ids from that week's `assessment` are accepted. Returns `{"week_id", "assessment": {…all marks for this week's items…}}`. A review week lists the items of the five weeks it covers; marking one there updates the same item.
+
+### 13.8 `GET /api/children/{child_id}/kg-home/readiness`
+
+«جاهزية الصف الأول»: the 30 end-of-kindergarten outcomes with their sources and where the child stands. Only the levels the family has worked in are counted (`levels`: the enrolled level plus any level that already holds a mark), so a level-1 parent is not shown level-2 items as "not rated yet".
+
+```json
+{"outcomes": [{"id": "A1", "strand": "arabic", "text": "…", "benchmark": "…",
+               "sources": [{"id": "sa_g1", "label": "…", "url": "…", "status": "verified"}],
+               "items": {"mastered": 3, "trying": 1, "not_yet": 0, "unrated": 24}, "state": "in_progress"}],
+ "strands": [{"id": "quran", "title": "القرآن", "priority": 1}],
+ "levels": [1],
+ "summary": {"mastered": 0, "mostly": 1, "in_progress": 4, "unrated": 17, "other_level": 8},
+ "disclaimer": "…"}
+```
+
+`state`: `unrated` (no item rated — say so, never a guess) · `in_progress` · `mostly` (at least half of the outcome's items mastered) · `mastered` (all of them) · `other_level` (all of the outcome's items sit in a level outside `levels`; its counts are zero — show "in another level", not "not rated yet"). `sources` and `benchmark` are for an «عن المعايير» section, not for the outcome's own tile: some are the programme's own goals (`status: own`) and read as internal notes to a parent. Show counts that only describe what the parent marked; never a percentage of "school readiness".
+
+### 13.9 `GET /print/kg/{week_id}` (public HTML)
+
+The week's worksheets as printable A4 pages (generated shapes and text; no images, no scripts, no family data). Each sheet prints its computed answer key for the parent.
+
+### 13.10 `POST /api/children/{child_id}/kg-home/weeks/{week_id}/days/{day}/segments/{seg}`
+
+Ticks one segment of a day card: `seg` is its position in that day's `segments` (0-based, as the week view lists them — the same positions `compact` uses). Idempotent. Returns `{"week_id", "day": 2, "segments_done": [0, 2]}`. `422 invalid_segment` for a position the card does not have, `422 invalid_day`, `409 not_enrolled`.
+
+The week view (§13.4) returns every tick as `progress.segments_done: {"<day>": [positions]}` (a day with none is absent). A tick is a place-marker for the parent — where they stopped — and nothing more: it never marks the day done, «أتممنا جلسة اليوم» (§13.5) never requires any, and un-marking the day keeps them. Do not show a day with some segments ticked as failed, missed or incomplete.
+
+### 13.11 `DELETE /api/children/{child_id}/kg-home/weeks/{week_id}/days/{day}/segments/{seg}`
+
+Un-ticks it. Same response. Leaving the programme (§13.3) and deleting the child delete the ticks too.

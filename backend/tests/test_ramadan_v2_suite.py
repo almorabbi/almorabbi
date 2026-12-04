@@ -1,7 +1,7 @@
 """Tests for the pre-Ramadan 2.0 creative suite («موسم رمضان الإبداعي»).
 
 Covers:
-  - SCHEMA_VERSION == 39 and `ramadan_marks.origin_hash` migration
+  - SCHEMA_VERSION >= 39 and `ramadan_marks.origin_hash` migration
   - `GET /api/children/{id}/ramadan/today` additive fields:
       * Sha'ban 10-day welcome prep (`shaban_prep`, `shaban_stations`)
       * Fawazir lantern tracking (`POST /api/programs/ramadan/fawazir`)
@@ -36,7 +36,7 @@ def _clean_env(monkeypatch):
 
 
 def test_schema_version_39_and_origin_hash_column():
-    assert SCHEMA_VERSION == 39
+    assert SCHEMA_VERSION >= 39  # v39 added the column; later versions only add to it
     conn = get_conn()
     try:
         cols = {r[1] for r in conn.execute("PRAGMA table_info(ramadan_marks)")}

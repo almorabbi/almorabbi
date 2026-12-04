@@ -44,18 +44,26 @@ String slipLabel(AppLocalizations l10n, SlipType t) => switch (t) {
 
 /// Opens a session for [surah]: whole when short, otherwise after the parent
 /// picks the verses (first [kTasmeeDefaultRange] preselected).
+///
+/// A caller that already knows the passage («روضة البيت»: the ayat memorised
+/// so far) gives [fromAyah] and [toAyah], and no range is asked for.
 Future<void> startTasmee(
   BuildContext context,
   WidgetRef ref, {
   required int childId,
   required String childName,
   required int surah,
+  int? fromAyah,
+  int? toAyah,
 }) async {
   final data = await ref.read(quranDataProvider.future);
   final count = (data['$surah'] ?? const []).length;
   if (count == 0 || !context.mounted) return;
   var from = 1, to = count;
-  if (count > kTasmeeWholeSurahMax) {
+  if (fromAyah != null && toAyah != null) {
+    from = fromAyah.clamp(1, count);
+    to = toAyah.clamp(from, count);
+  } else if (count > kTasmeeWholeSurahMax) {
     final picked = await showModalBottomSheet<(int, int)>(
       context: context,
       builder: (_) => _RangeSheet(count: count),

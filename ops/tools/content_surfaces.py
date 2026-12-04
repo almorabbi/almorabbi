@@ -261,6 +261,9 @@ _SPECS = [
     ("license.en", "knowledge_base/curriculum/i18n/en/license/*.json", "json"),
     ("program", "knowledge_base/curriculum/programs/*.json", "json"),
     ("program.en", "knowledge_base/curriculum/i18n/en/programs/*.json", "json"),
+    # «روضة البيت»: week files copy each story's verse/hadith verbatim (checked by hash
+    # in ops/tools/kg_home/check_kg_home.py); scanned here like every other surface.
+    ("kg_home", "knowledge_base/curriculum/kg_home/*.json", "json"),
     ("mawqif", "knowledge_base/curriculum/mawaqif/*.json", "json"),
     ("mawqif.en", "knowledge_base/curriculum/i18n/en/mawaqif/*.json", "json"),
     ("adhkar", "mobile/assets/content/adhkar/*.json", "json"),

@@ -1,0 +1,1500 @@
+{
+ "program_type": "kg_home",
+ "id": "kg_home",
+ "version": "1.0.0",
+ "is_published": true,
+ "language": "ar",
+ "title": "روضة البيت",
+ "subtitle": "روضة منزلية يقودها الوالدان: جلسة قصيرة كل يوم",
+ "description": "برنامج لسنتين (من الرابعة إلى السادسة) تقودونه أنتم مع طفلكم في البيت: قرآن بصوت قارئ متقن، وإيمان وآداب وعادات، ثم قراءة وكتابة عربية، وحساب، وإنجليزية وعلوم وفن. خمسة أيام في الأسبوع، ونحو نصف ساعة في اليوم، بلا شاشة للطفل إلا القصة والتلاوة.",
+ "disclaimer": "روضة البيت برنامج منزلي غير رسمي: لا شهادة فيه ولا اعتماد من أي جهة تعليمية، ولا يغني عن تسجيل طفلكم في المدرسة عند سنّ الإلزام. راجعوا شروط القبول في بلدكم إن كانت الروضة شرطًا لمدرستكم.",
+ "age": {
+  "min": 4,
+  "max": 6
+ },
+ "levels": [
+  {
+   "level": 1,
+   "title": "المستوى الأول",
+   "age": "٤–٥ سنوات",
+   "weeks": 36,
+   "daily_minutes": 26,
+   "summary": "اثنتا عشرة سورة، الحروف الثمانية والعشرون بأصواتها، الأعداد من صفر إلى عشرة والعدّ إلى عشرين، وخمس عشرة عادة."
+  },
+  {
+   "level": 2,
+   "title": "المستوى الثاني",
+   "age": "٥–٦ سنوات",
+   "weeks": 36,
+   "daily_minutes": 34,
+   "summary": "تسع سور أخرى، قراءة الكلمات والجمل المشكولة وكتابتها، الجمع والطرح ضمن عشرة والعدّ إلى مئة، وحروف الإنجليزية."
+  }
+ ],
+ "how_to": [
+  "اختاروا وقتًا ثابتًا كل يوم يكون فيه طفلكم مرتاحًا، خمسة أيام في الأسبوع.",
+  "اقرؤوا بطاقة اليوم قبل الجلسة وجهّزوا أدواتها من البيت.",
+  "ابدؤوا بالقرآن، ثم مرّوا على الفقرات بترتيبها. إن تعب طفلكم فأكملوا لاحقًا.",
+  "اليوم الخامس للتسميع والمراجعة وتقييم الأسبوع، والأسبوع السادس من كل وحدة للمراجعة.",
+  "لا تنتقلوا إلى أسبوع جديد قبل أن يتقن طفلكم أغلب بنود الأسبوع: الإعادة جزء من الخطة."
+ ],
+ "strands": [
+  {
+   "id": "quran",
+   "title": "القرآن",
+   "priority": 1
+  },
+  {
+   "id": "faith",
+   "title": "الإيمان والآداب",
+   "priority": 1
+  },
+  {
+   "id": "habit",
+   "title": "العادات",
+   "priority": 1
+  },
+  {
+   "id": "arabic",
+   "title": "العربية",
+   "priority": 2
+  },
+  {
+   "id": "math",
+   "title": "الحساب",
+   "priority": 3
+  },
+  {
+   "id": "english",
+   "title": "الإنجليزية",
+   "priority": 4
+  },
+  {
+   "id": "science",
+   "title": "العلوم والعالم من حولنا",
+   "priority": 4
+  },
+  {
+   "id": "art",
+   "title": "الفن والحركة",
+   "priority": 4
+  }
+ ],
+ "outcomes": [
+  {
+   "id": "Q1",
+   "strand": "quran",
+   "text": "يحفظ الفاتحة وعشرين سورة قصيرة (من الضحى إلى الناس عدا البينة والعلق) ويقرؤها من حفظه بمتابعة والده.",
+   "sources": [
+    "own"
+   ],
+   "benchmark": ""
+  },
+  {
+   "id": "Q2",
+   "strand": "quran",
+   "text": "يستمع للآية من قارئ متقن ويردّدها، ويراجع ما حفظه على فترات.",
+   "sources": [
+    "dunlosky"
+   ],
+   "benchmark": ""
+  },
+  {
+   "id": "Q3",
+   "strand": "quran",
+   "text": "يتعرّف في المصحف كلمات من السور التي يحفظها.",
+   "sources": [
+    "own"
+   ],
+   "benchmark": ""
+  },
+  {
+   "id": "F1",
+   "strand": "faith",
+   "text": "يعرف أن الله خلقه ورزقه ويحبه ويراه، ويحمده على نعمه.",
+   "sources": [
+    "app_lessons"
+   ],
+   "benchmark": ""
+  },
+  {
+   "id": "F2",
+   "strand": "faith",
+   "text": "يحكي بكلماته عشرًا من قصص الأنبياء وأربعًا من السيرة وتسع عشرة حكاية قيمية.",
+   "sources": [
+    "app_stories"
+   ],
+   "benchmark": ""
+  },
+  {
+   "id": "F3",
+   "strand": "habit",
+   "text": "يمارس ثلاثين عادة وأدبًا بلا تذكير.",
+   "sources": [
+    "nhs_teeth",
+    "cdc_hands",
+    "aasm_sleep",
+    "who_2019",
+    "prayer_journey"
+   ],
+   "benchmark": ""
+  },
+  {
+   "id": "A1",
+   "strand": "arabic",
+   "text": "يسمّي الحروف الثمانية والعشرين وينطق صوت كل حرف بالحركات الثلاث.",
+   "sources": [
+    "sa_g1",
+    "ccss_ela"
+   ],
+   "benchmark": "الصف الأول يدرّس ١٨ حرفًا في فصله الأول"
+  },
+  {
+   "id": "A2",
+   "strand": "arabic",
+   "text": "يحدّد الصوت الأول والأخير في الكلمة ويقطّعها إلى مقاطع.",
+   "sources": [
+    "ccss_ela",
+    "elof"
+   ],
+   "benchmark": "RF.K.2 · P-LIT 1"
+  },
+  {
+   "id": "A3",
+   "strand": "arabic",
+   "text": "يقرأ كلمات مشكولة فيها مدّ وسكون وتنوين وشدّة و«ال».",
+   "sources": [
+    "eef_phonics",
+    "wb_arabic"
+   ],
+   "benchmark": ""
+  },
+  {
+   "id": "A4",
+   "strand": "arabic",
+   "text": "يقرأ جملًا قصيرة مشكولة ويجيب عن: من؟ ماذا؟ أين؟",
+   "sources": [
+    "eyfs",
+    "ccss_ela"
+   ],
+   "benchmark": "RF.K.4"
+  },
+  {
+   "id": "A5",
+   "strand": "arabic",
+   "text": "يكتب الحروف بأشكالها وينسخ كلمة وجملة ويكتب اسمه.",
+   "sources": [
+    "elof",
+    "ccss_ela",
+    "eyfs"
+   ],
+   "benchmark": "P-LIT 6 · L.K.1a"
+  },
+  {
+   "id": "A6",
+   "strand": "arabic",
+   "text": "يكتب إملاءً كلمات ثلاثية مشكولة.",
+   "sources": [
+    "eyfs"
+   ],
+   "benchmark": ""
+  },
+  {
+   "id": "A7",
+   "strand": "arabic",
+   "text": "يصغي لقصة ويعيد حكايتها ويحاور فيها.",
+   "sources": [
+    "wwc_dialogic"
+   ],
+   "benchmark": ""
+  },
+  {
+   "id": "M1",
+   "strand": "math",
+   "text": "يعدّ إلى مئة آحادًا وعشرات، ويكمل العدّ من أي عدد.",
+   "sources": [
+    "ccss_math"
+   ],
+   "benchmark": "K.CC.1–2"
+  },
+  {
+   "id": "M2",
+   "strand": "math",
+   "text": "يكتب الأعداد من صفر إلى عشرين ويربط الرقم بكميته.",
+   "sources": [
+    "ccss_math"
+   ],
+   "benchmark": "K.CC.3"
+  },
+  {
+   "id": "M3",
+   "strand": "math",
+   "text": "يعدّ حتى عشرين شيئًا ويجيب عن «كم؟».",
+   "sources": [
+    "ccss_math"
+   ],
+   "benchmark": "K.CC.4–5"
+  },
+  {
+   "id": "M4",
+   "strand": "math",
+   "text": "يقارن مجموعتين وعددين حتى عشرين.",
+   "sources": [
+    "ccss_math"
+   ],
+   "benchmark": "K.CC.6–7 (المعيار حتى ١٠)"
+  },
+  {
+   "id": "M5",
+   "strand": "math",
+   "text": "يجمع ويطرح ضمن عشرة بالأشياء ثم بالرسم ثم بالمعادلة.",
+   "sources": [
+    "ccss_math",
+    "eef_maths"
+   ],
+   "benchmark": "K.OA.1–2"
+  },
+  {
+   "id": "M6",
+   "strand": "math",
+   "text": "يحلّل الأعداد حتى عشرة إلى جزأين ويجد مكمّل العشرة.",
+   "sources": [
+    "ccss_math"
+   ],
+   "benchmark": "K.OA.3–4"
+  },
+  {
+   "id": "M7",
+   "strand": "math",
+   "text": "يجمع ويطرح ضمن خمسة بسرعة ودقة.",
+   "sources": [
+    "ccss_math"
+   ],
+   "benchmark": "K.OA.5"
+  },
+  {
+   "id": "M8",
+   "strand": "math",
+   "text": "يركّب الأعداد من أحد عشر إلى تسعة عشر من عشرة وآحاد.",
+   "sources": [
+    "ccss_math"
+   ],
+   "benchmark": "K.NBT.1"
+  },
+  {
+   "id": "M9",
+   "strand": "math",
+   "text": "يسمّي الأشكال المسطحة والمجسّمة ويصف المواضع.",
+   "sources": [
+    "ccss_math"
+   ],
+   "benchmark": "K.G.1–6"
+  },
+  {
+   "id": "M10",
+   "strand": "math",
+   "text": "يقارن الطول والوزن والسعة، ويصنّف ويعدّ الفئات.",
+   "sources": [
+    "ccss_math"
+   ],
+   "benchmark": "K.MD.1–3"
+  },
+  {
+   "id": "M11",
+   "strand": "math",
+   "text": "يعرف كمية حتى خمسة بالنظر دون عدّ.",
+   "sources": [
+    "elof"
+   ],
+   "benchmark": "P-MATH 2"
+  },
+  {
+   "id": "M12",
+   "strand": "math",
+   "text": "إثراء: يكمل أنماطًا، ويعدّ قفزًا، ويعرف النصف، ويجد العدد الناقص.",
+   "sources": [
+    "own"
+   ],
+   "benchmark": "يتجاوز المعيار"
+  },
+  {
+   "id": "E1",
+   "strand": "english",
+   "text": "يسمّي حروف الإنجليزية الستة والعشرين كبيرةً وصغيرة ويعرف صوتًا شائعًا لكل حرف.",
+   "sources": [
+    "ccss_ela"
+   ],
+   "benchmark": "RF.K.1d · RF.K.3a"
+  },
+  {
+   "id": "E2",
+   "strand": "english",
+   "text": "يفهم ويقول نحو مئتي كلمة في ثلاثين موضوعًا مع تحيات وجمل جاهزة.",
+   "sources": [
+    "bc_english"
+   ],
+   "benchmark": ""
+  },
+  {
+   "id": "S1",
+   "strand": "science",
+   "text": "يلاحظ ويتوقّع ويجرّب ويصف في ستين موضوعًا من العالم حوله.",
+   "sources": [
+    "eyfs"
+   ],
+   "benchmark": ""
+  },
+  {
+   "id": "P1",
+   "strand": "art",
+   "text": "يمسك القلم بثلاث أصابع ويرسم خطوط ما قبل الكتابة حتى المثلث ويقصّ.",
+   "sources": [
+    "ot_prewriting"
+   ],
+   "benchmark": ""
+  },
+  {
+   "id": "P2",
+   "strand": "art",
+   "text": "يتوازن ويقفز ويرمي ويلتقط، ويتحرّك كل يوم.",
+   "sources": [
+    "who_2019"
+   ],
+   "benchmark": ""
+  }
+ ],
+ "math_outcome": {
+  "sort_color_size": "M10",
+  "match_one_to_one": "M3",
+  "more_less_visual": "M4",
+  "compare_to_5": "M4",
+  "shapes_circle_square": "M9",
+  "shapes_triangle_rect": "M9",
+  "pattern_ab": "M12",
+  "count_match_10": "M3",
+  "compare_to_10": "M4",
+  "order_1_10": "M1",
+  "positions": "M9",
+  "length": "M10",
+  "weight_capacity": "M10",
+  "compose_5": "M6",
+  "count_to_20": "M1",
+  "ordinal": "M3",
+  "pattern_aab": "M12",
+  "time_days": "M12",
+  "one_more_less": "M3",
+  "data_sort_count": "M10",
+  "review_0_10": "M2",
+  "bonds_5": "M6",
+  "add_within_5": "M7",
+  "sub_within_5": "M7",
+  "fluency_5": "M7",
+  "num_11_13": "M8",
+  "num_14_16": "M8",
+  "num_17_20": "M8",
+  "compare_to_20": "M4",
+  "number_line_20": "M1",
+  "bonds_6_7": "M6",
+  "bonds_8_9": "M6",
+  "bonds_10": "M6",
+  "add_within_10": "M5",
+  "sub_within_10": "M5",
+  "word_problems": "M5",
+  "doubles": "M5",
+  "count_to_50": "M1",
+  "count_to_100": "M1",
+  "skip_count": "M12",
+  "shapes_3d": "M9",
+  "shapes_2d_attrs": "M9",
+  "measure_units": "M10",
+  "weight_capacity2": "M10",
+  "time_clock": "M12",
+  "halves": "M12",
+  "data_tally": "M10",
+  "pattern_abc": "M12",
+  "missing_addend": "M12",
+  "problem_solving": "M5"
+ },
+ "habits": {
+  "handwashing": {
+   "title": "غسل اليدين قبل الطعام وبعد الخلاء",
+   "facts": [
+    "بالماء والصابون",
+    "خمس خطوات: بلّل، صبّن، افرك، اشطف، جفّف",
+    "الفرك عشرون ثانية على الأقل",
+    "متى: قبل الطعام، بعد الخلاء، بعد اللعب في الخارج، بعد العطاس والسعال"
+   ],
+   "source": "cdc_hands",
+   "tag": "secondary"
+  },
+  "table_manners": {
+   "title": "التسمية والأكل باليمين وآداب المائدة",
+   "facts": [
+    "«بسم الله» قبل الأكل و«الحمد لله» بعده",
+    "الأكل باليد اليمنى ومما أمامه",
+    "الجلوس عند الأكل، والمضغ والفم مغلق"
+   ],
+   "source": null,
+   "tag": "practice"
+  },
+  "teeth": {
+   "title": "تنظيف الأسنان صباحًا ومساءً",
+   "facts": [
+    "مرتان في اليوم، إحداهما قبل النوم",
+    "نحو دقيقتين في كل مرة",
+    "معجون بحجم حبة البازلاء لعمر ثلاث إلى ست سنوات",
+    "الكبير يساعده أو يشرف عليه حتى السابعة على الأقل"
+   ],
+   "source": "nhs_teeth",
+   "tag": "verified"
+  },
+  "toilet_hygiene": {
+   "title": "النظافة بعد قضاء الحاجة",
+   "facts": [
+    "يتنظّف بالماء جيدًا",
+    "يغسل يديه بالماء والصابون بعد الخروج",
+    "يترك المكان نظيفًا ويطلب المساعدة إن احتاج"
+   ],
+   "source": null,
+   "tag": "practice"
+  },
+  "tidy_toys": {
+   "title": "إعادة الألعاب إلى مكانها",
+   "facts": [
+    "لكل لعبة مكان",
+    "نرتّب قبل الانتقال لنشاط آخر"
+   ],
+   "source": null,
+   "tag": "practice"
+  },
+  "sleep_routine": {
+   "title": "روتين النوم المبكر",
+   "facts": [
+    "طفل الثالثة إلى الخامسة يحتاج عشر ساعات إلى ثلاث عشرة ساعة نوم في اليوم",
+    "موعد ثابت وخطوات ثابتة كل ليلة",
+    "أذكار النوم من شاشة «روتين النوم» في التطبيق"
+   ],
+   "source": "aasm_sleep",
+   "tag": "secondary"
+  },
+  "greeting": {
+   "title": "إلقاء السلام وردّه",
+   "facts": [
+    "«السلام عليكم» عند الدخول واللقاء",
+    "الرد: «وعليكم السلام»"
+   ],
+   "source": null,
+   "tag": "practice"
+  },
+  "water_fruit": {
+   "title": "شرب الماء وأكل الفاكهة والخضار",
+   "facts": [
+    "الماء شرابنا الأول",
+    "فاكهة وخضار كل يوم",
+    "الحلوى قليلة وفي وقت محدد"
+   ],
+   "source": null,
+   "tag": "practice"
+  },
+  "dress_self": {
+   "title": "لبس الملابس والحذاء وحده",
+   "facts": [
+    "يلبس قطعة وحده ثم قطعتين",
+    "يبدأ باليمين"
+   ],
+   "source": null,
+   "tag": "practice"
+  },
+  "kind_words": {
+   "title": "من فضلك، شكرًا، آسف",
+   "facts": [
+    "من فضلك عند الطلب",
+    "شكرًا عند الأخذ",
+    "آسف عند الخطأ"
+   ],
+   "source": null,
+   "tag": "practice"
+  },
+  "cover_cough": {
+   "title": "تغطية الفم عند العطاس والسعال وتنظيف الأنف",
+   "facts": [
+    "يغطّي فمه وأنفه بمنديل أو بباطن مرفقه",
+    "يرمي المنديل ثم يغسل يديه",
+    "يقول «الحمد لله» بعد العطاس"
+   ],
+   "source": "cdc_hands",
+   "tag": "secondary"
+  },
+  "ask_permission": {
+   "title": "الاستئذان قبل الدخول وقبل الأخذ",
+   "facts": [
+    "يطرق الباب وينتظر الإذن",
+    "يستأذن قبل أخذ ما ليس له"
+   ],
+   "source": null,
+   "tag": "practice"
+  },
+  "help_at_home": {
+   "title": "المساعدة في عمل من أعمال البيت",
+   "facts": [
+    "عمل واحد ثابت يناسب سنّه: المائدة، سقي نبتة، ترتيب الأحذية"
+   ],
+   "source": null,
+   "tag": "practice"
+  },
+  "active_play": {
+   "title": "الحركة واللعب في الخارج كل يوم",
+   "facts": [
+    "طفل الثالثة والرابعة يحتاج مئة وثمانين دقيقة حركة في اليوم، منها ستون دقيقة نشيطة",
+    "اللعب في الخارج كل يوم ما أمكن"
+   ],
+   "source": "who_2019",
+   "tag": "secondary"
+  },
+  "screen_rule": {
+   "title": "قاعدة الشاشة ووداعها بهدوء",
+   "facts": [
+    "الشاشة لطفل هذا العمر لا تزيد على ساعة في اليوم، والأقل أفضل",
+    "في التطبيق: خمس عشرة دقيقة في اليوم وبحضور الوالد",
+    "وداع الشاشة بخطوات ثابتة: تنبيه قبل النهاية، ثم إطفاء، ثم نشاط بديل"
+   ],
+   "source": "who_2019",
+   "tag": "secondary"
+  },
+  "wudu_with_parent": {
+   "title": "الوضوء مع الوالد خطوةً خطوة",
+   "facts": [
+    "الوالد يتوضأ أمام طفله وبجانبه كما تعلّم، والطفل يقلّده",
+    "خطوة أو خطوتان في كل مرة، ومدح كل خطوة يتقنها",
+    "لا إسراف في الماء"
+   ],
+   "source": "prayer_journey",
+   "tag": "verified"
+  },
+  "pray_beside_parent": {
+   "title": "الوقوف للصلاة بجانب الوالدين",
+   "facts": [
+    "يقف بجانب والده أو والدته في صلاة واحدة في اليوم",
+    "قدوة وحب بلا أمر ولا عقاب",
+    "له سجادته ومكانه"
+   ],
+   "source": "prayer_journey",
+   "tag": "verified"
+  },
+  "make_bed": {
+   "title": "ترتيب السرير والغرفة",
+   "facts": [
+    "يرتّب سريره فور الاستيقاظ",
+    "ملابسه في مكانها"
+   ],
+   "source": null,
+   "tag": "practice"
+  },
+  "pack_bag": {
+   "title": "تجهيز الأدوات والحقيبة قبل النوم",
+   "facts": [
+    "يجهّز أدواته في المساء",
+    "قائمة مصوّرة يراجعها وحده"
+   ],
+   "source": null,
+   "tag": "practice"
+  },
+  "body_care": {
+   "title": "الاستحمام والعناية بالأظافر والشعر",
+   "facts": [
+    "يستحمّ ويغسل شعره بمساعدة قليلة",
+    "يطلب قصّ أظافره حين تطول",
+    "يمشّط شعره"
+   ],
+   "source": null,
+   "tag": "practice"
+  },
+  "simple_meal": {
+   "title": "إعداد وجبة صحية بسيطة مع الوالد",
+   "facts": [
+    "يغسل الفاكهة والخضار",
+    "يعدّ شطيرة أو طبق فاكهة",
+    "السكين والنار للكبير فقط"
+   ],
+   "source": null,
+   "tag": "practice"
+  },
+  "listen_dont_interrupt": {
+   "title": "الإصغاء وعدم المقاطعة",
+   "facts": [
+    "ينظر إلى المتكلم",
+    "ينتظر دوره",
+    "يرفع يده أو يلمس ذراع والده إن أراد الكلام"
+   ],
+   "source": null,
+   "tag": "practice"
+  },
+  "weekly_sadaqa": {
+   "title": "صدقة الأسبوع من صندوقه",
+   "facts": [
+    "صندوق صدقة في البيت",
+    "يضع فيه بيده مرة كل أسبوع",
+    "يشارك في إيصالها"
+   ],
+   "source": null,
+   "tag": "practice"
+  },
+  "save_water_power": {
+   "title": "حفظ الماء والكهرباء",
+   "facts": [
+    "يغلق الصنبور وهو يفرك يديه وأسنانه",
+    "يطفئ النور عند الخروج من الغرفة"
+   ],
+   "source": null,
+   "tag": "practice"
+  },
+  "road_home_safety": {
+   "title": "سلامة الطريق والبيت",
+   "facts": [
+    "يمسك يد الكبير عند الطريق",
+    "يقف وينظر يمينًا ويسارًا ثم يعبر مع الكبير",
+    "لا يلمس الكهرباء ولا الدواء ولا الأدوات الحادة"
+   ],
+   "source": null,
+   "tag": "practice"
+  },
+  "body_safety": {
+   "title": "حدود جسدي وكلمة «لا»",
+   "facts": [
+    "جسده له، وما يستره اللباس الداخلي لا يراه ولا يلمسه أحد",
+    "يقول «لا» بصوت عالٍ ويبتعد ويخبر والديه فورًا",
+    "لا أسرار تُخفى عن الوالدين"
+   ],
+   "source": null,
+   "tag": "practice"
+  },
+  "calm_down": {
+   "title": "التهدئة عند الغضب",
+   "facts": [
+    "يتنفّس ببطء ويعدّ إلى خمسة",
+    "يذهب إلى ركن الهدوء",
+    "يشرب ماء ثم يتكلم عمّا أغضبه"
+   ],
+   "source": null,
+   "tag": "practice"
+  },
+  "daily_duty": {
+   "title": "مسؤولية يومية ثابتة (نبتة أو مائدة)",
+   "facts": [
+    "مسؤولية واحدة ثابتة كل يوم",
+    "جدول صغير يعلّم عليه بنفسه"
+   ],
+   "source": null,
+   "tag": "practice"
+  },
+  "morning_routine": {
+   "title": "روتين الصباح بلا تذكير",
+   "facts": [
+    "خطوات ثابتة مرتّبة: استيقاظ، حمّام، لباس، فطور",
+    "بطاقات مصوّرة يتبعها بلا تذكير"
+   ],
+   "source": null,
+   "tag": "practice"
+  },
+  "bedtime_book": {
+   "title": "كتاب قبل النوم كل ليلة",
+   "facts": [
+    "كتاب أو قصة كل ليلة قبل النوم",
+    "يختار الكتاب بنفسه ويحكي ما فهمه"
+   ],
+   "source": null,
+   "tag": "practice"
+  }
+ },
+ "sources": {
+  "ccss_math": {
+   "label": "Common Core — رياضيات الروضة",
+   "url": "https://www.thecorestandards.org/assets/CCSSI_Math%20Standards.pdf",
+   "status": "verified"
+  },
+  "ccss_ela": {
+   "label": "Common Core — القراءة التأسيسية للروضة",
+   "url": "https://www.thecorestandards.org/assets/CCSSI_ELA%20Standards.pdf",
+   "status": "verified"
+  },
+  "elof": {
+   "label": "Head Start ELOF — مؤشرات ٦٠ شهرًا",
+   "url": "https://headstart.gov/sites/default/files/pdf/ohs-framework.pdf",
+   "status": "verified"
+  },
+  "eyfs": {
+   "label": "EYFS البريطاني — أهداف آخر سنة الاستقبال",
+   "url": "https://assets.publishing.service.gov.uk/media/6a5f8e4fb00f3323bf1a23a1/EYFS_group_and_school_based_from_September_2026.pdf",
+   "status": "verified"
+  },
+  "sa_g1": {
+   "label": "فهرس «لغتي» للصف الأول الابتدائي (الفصل الأول)",
+   "url": "https://www.katakeet1.com/2025/07/downlood-loghati-Saudi-Arabia.html",
+   "status": "verified"
+  },
+  "eef_phonics": {
+   "label": "EEF — تعليم الصوتيات",
+   "url": "https://educationendowmentfoundation.org.uk/education-evidence/teaching-learning-toolkit/phonics",
+   "status": "secondary"
+  },
+  "wb_arabic": {
+   "label": "البنك الدولي 2021 — تعليم العربية",
+   "url": "https://documents1.worldbank.org/curated/en/909741624654308046/pdf/Advancing-Arabic-Language-Teaching-and-Learning-A-Path-to-Reducing-Learning-Poverty-in-the-Middle-East-and-North-Africa.pdf",
+   "status": "secondary"
+  },
+  "eef_maths": {
+   "label": "EEF — الرياضيات المبكرة",
+   "url": "https://d288jieqo2x7eq.cloudfront.net/e4l-guidance-reports/early-maths/Early-mathematics-Guidance-Report.pdf",
+   "status": "secondary"
+  },
+  "dunlosky": {
+   "label": "Dunlosky 2013 — المراجعة المتباعدة والاسترجاع",
+   "url": "https://journals.sagepub.com/doi/abs/10.1177/1529100612453266",
+   "status": "secondary"
+  },
+  "wwc_dialogic": {
+   "label": "WWC — القراءة الحوارية",
+   "url": "https://ies.ed.gov/ncee/wwc/Docs/InterventionReports/WWC_Dialogic_Reading_020807.pdf",
+   "status": "secondary"
+  },
+  "ot_prewriting": {
+   "label": "تسلسل خطوط ما قبل الكتابة",
+   "url": "https://www.theottoolbox.com/pre-writing-lines-handwriting-activity/",
+   "status": "secondary"
+  },
+  "bc_english": {
+   "label": "British Council — الإنجليزية للصغار",
+   "url": "https://www.teachingenglish.org.uk/professional-development/teachers/managing-resources/articles/kids-and-songs",
+   "status": "secondary"
+  },
+  "nhs_teeth": {
+   "label": "NHS — تنظيف الأسنان",
+   "url": "https://www.nhs.uk/live-well/healthy-teeth-and-gums/how-to-keep-your-teeth-clean/",
+   "status": "verified"
+  },
+  "cdc_hands": {
+   "label": "CDC — غسل اليدين",
+   "url": "https://www.cdc.gov/clean-hands/about/index.html",
+   "status": "secondary"
+  },
+  "aasm_sleep": {
+   "label": "AASM — ساعات نوم الأطفال",
+   "url": "https://aasm.org/resources/pdf/pediatricsleepdurationconsensus.pdf",
+   "status": "secondary"
+  },
+  "who_2019": {
+   "label": "WHO 2019 — الحركة والنوم والشاشة دون الخامسة",
+   "url": "https://iris.who.int/server/api/core/bitstreams/60a1cbaa-2bef-4251-9557-e52ce22112b3/content",
+   "status": "secondary"
+  },
+  "app_stories": {
+   "label": "مكتبة قصص التطبيق (تحت حرّاس المحتوى)",
+   "url": "mobile/assets/data/stories.json",
+   "status": "app"
+  },
+  "app_lessons": {
+   "label": "دروس العقيدة في التطبيق",
+   "url": "knowledge_base/curriculum/lessons",
+   "status": "app"
+  },
+  "prayer_journey": {
+   "label": "برنامج «رحلة الصلاة» في التطبيق",
+   "url": "knowledge_base/curriculum/programs/prayer_journey.json",
+   "status": "app"
+  },
+  "app_policy": {
+   "label": "سياسة سطح الطفل",
+   "url": "backend/guardrails/child_surface.v1.yaml",
+   "status": "app"
+  },
+  "own": {
+   "label": "هدف وضعه البرنامج (لا يقابله معيار منشور)",
+   "url": "",
+   "status": "own"
+  }
+ },
+ "pending_human_audio": [
+  "أصوات الحروف العربية الثمانية والعشرين بالحركات الثلاث والسكون (ينطقها الوالد الآن).",
+  "كلمات القراءة في المستوى الثاني (يقرؤها الوالد الآن).",
+  "أسماء الحروف الإنجليزية وأصواتها وكلماتها (ينطقها الوالد الآن)."
+ ],
+ "letters_order": [
+  "أ",
+  "ب",
+  "م",
+  "ل",
+  "د",
+  "ن",
+  "ر",
+  "س",
+  "ك",
+  "و",
+  "ت",
+  "ف",
+  "ي",
+  "ه",
+  "ج",
+  "ش",
+  "ز",
+  "ع",
+  "ح",
+  "ق",
+  "ص",
+  "ط",
+  "خ",
+  "ث",
+  "ذ",
+  "غ",
+  "ض",
+  "ظ"
+ ],
+ "weeks": [
+  {
+   "id": "kg1-w01",
+   "level": 1,
+   "week": 1,
+   "unit": 1,
+   "kind": "teach",
+   "available": true,
+   "title": "الإصغاء للأصوات: أصوات البيت والطبيعة، وأول صوت في الكلمة · التصنيف بحسب اللون والحجم"
+  },
+  {
+   "id": "kg1-w02",
+   "level": 1,
+   "week": 2,
+   "unit": 1,
+   "kind": "teach",
+   "available": true,
+   "title": "خطوط ما قبل الكتابة (عمودي، أفقي، دائرة) ومسك القلم، ولعبة «بماذا تبدأ؟» · المطابقة واحدًا بواحد"
+  },
+  {
+   "id": "kg1-w03",
+   "level": 1,
+   "week": 3,
+   "unit": 1,
+   "kind": "teach",
+   "available": true,
+   "title": "حرف الألف (الهمزة) · أكثر وأقل بالنظر والمقابلة"
+  },
+  {
+   "id": "kg1-w04",
+   "level": 1,
+   "week": 4,
+   "unit": 1,
+   "kind": "teach",
+   "available": true,
+   "title": "حرف الباء · العددان ١ و٢"
+  },
+  {
+   "id": "kg1-w05",
+   "level": 1,
+   "week": 5,
+   "unit": 1,
+   "kind": "teach",
+   "available": true,
+   "title": "حرف الميم · العدد ٣"
+  },
+  {
+   "id": "kg1-w06",
+   "level": 1,
+   "week": 6,
+   "unit": 1,
+   "kind": "review",
+   "available": true,
+   "title": "مراجعة الوحدة ١ وتقييمها"
+  },
+  {
+   "id": "kg1-w07",
+   "level": 1,
+   "week": 7,
+   "unit": 2,
+   "kind": "teach",
+   "available": true,
+   "title": "حرف اللام · العدد ٤"
+  },
+  {
+   "id": "kg1-w08",
+   "level": 1,
+   "week": 8,
+   "unit": 2,
+   "kind": "teach",
+   "available": true,
+   "title": "حرف الدال · العدد ٥"
+  },
+  {
+   "id": "kg1-w09",
+   "level": 1,
+   "week": 9,
+   "unit": 2,
+   "kind": "teach",
+   "available": true,
+   "title": "حرف النون · الصفر: لا شيء"
+  },
+  {
+   "id": "kg1-w10",
+   "level": 1,
+   "week": 10,
+   "unit": 2,
+   "kind": "teach",
+   "available": true,
+   "title": "حرف الراء · المقارنة حتى ٥: أكثر، أقل، يساوي"
+  },
+  {
+   "id": "kg1-w11",
+   "level": 1,
+   "week": 11,
+   "unit": 2,
+   "kind": "teach",
+   "available": true,
+   "title": "حرف السين · الدائرة والمربع"
+  },
+  {
+   "id": "kg1-w12",
+   "level": 1,
+   "week": 12,
+   "unit": 2,
+   "kind": "review",
+   "available": true,
+   "title": "مراجعة الوحدة ٢ وتقييمها"
+  },
+  {
+   "id": "kg1-w13",
+   "level": 1,
+   "week": 13,
+   "unit": 3,
+   "kind": "teach",
+   "available": true,
+   "title": "حرف الكاف · العدد ٦"
+  },
+  {
+   "id": "kg1-w14",
+   "level": 1,
+   "week": 14,
+   "unit": 3,
+   "kind": "teach",
+   "available": true,
+   "title": "حرف الواو · العدد ٧"
+  },
+  {
+   "id": "kg1-w15",
+   "level": 1,
+   "week": 15,
+   "unit": 3,
+   "kind": "teach",
+   "available": true,
+   "title": "حرف التاء · العدد ٨"
+  },
+  {
+   "id": "kg1-w16",
+   "level": 1,
+   "week": 16,
+   "unit": 3,
+   "kind": "teach",
+   "available": true,
+   "title": "حرف الفاء · المثلث والمستطيل"
+  },
+  {
+   "id": "kg1-w17",
+   "level": 1,
+   "week": 17,
+   "unit": 3,
+   "kind": "teach",
+   "available": true,
+   "title": "حرف الياء · النمط الثنائي (أ ب أ ب)"
+  },
+  {
+   "id": "kg1-w18",
+   "level": 1,
+   "week": 18,
+   "unit": 3,
+   "kind": "review",
+   "available": true,
+   "title": "مراجعة الوحدة ٣ وتقييمها"
+  },
+  {
+   "id": "kg1-w19",
+   "level": 1,
+   "week": 19,
+   "unit": 4,
+   "kind": "teach",
+   "available": true,
+   "title": "حرف الهاء · العدد ٩"
+  },
+  {
+   "id": "kg1-w20",
+   "level": 1,
+   "week": 20,
+   "unit": 4,
+   "kind": "teach",
+   "available": true,
+   "title": "حرف الجيم · العدد ١٠"
+  },
+  {
+   "id": "kg1-w21",
+   "level": 1,
+   "week": 21,
+   "unit": 4,
+   "kind": "teach",
+   "available": true,
+   "title": "حرف الشين · عدّ المجموعات حتى ١٠ ومطابقتها بالرقم"
+  },
+  {
+   "id": "kg1-w22",
+   "level": 1,
+   "week": 22,
+   "unit": 4,
+   "kind": "teach",
+   "available": true,
+   "title": "حرف الزاي · المقارنة حتى ١٠"
+  },
+  {
+   "id": "kg1-w23",
+   "level": 1,
+   "week": 23,
+   "unit": 4,
+   "kind": "teach",
+   "available": true,
+   "title": "حرف العين · ترتيب الأعداد ١–١٠: قبل وبعد"
+  },
+  {
+   "id": "kg1-w24",
+   "level": 1,
+   "week": 24,
+   "unit": 4,
+   "kind": "review",
+   "available": true,
+   "title": "مراجعة الوحدة ٤ وتقييمها"
+  },
+  {
+   "id": "kg1-w25",
+   "level": 1,
+   "week": 25,
+   "unit": 5,
+   "kind": "teach",
+   "available": true,
+   "title": "حرف الحاء · المواضع: فوق، تحت، بجانب، داخل، خارج، أمام، خلف"
+  },
+  {
+   "id": "kg1-w26",
+   "level": 1,
+   "week": 26,
+   "unit": 5,
+   "kind": "teach",
+   "available": true,
+   "title": "حرف القاف · الطول: طويل وقصير، أطول وأقصر"
+  },
+  {
+   "id": "kg1-w27",
+   "level": 1,
+   "week": 27,
+   "unit": 5,
+   "kind": "teach",
+   "available": true,
+   "title": "حرف الصاد · ثقيل وخفيف، ممتلئ وفارغ"
+  },
+  {
+   "id": "kg1-w28",
+   "level": 1,
+   "week": 28,
+   "unit": 5,
+   "kind": "teach",
+   "available": true,
+   "title": "حرف الطاء · تكوين العدد ٥ من جزأين"
+  },
+  {
+   "id": "kg1-w29",
+   "level": 1,
+   "week": 29,
+   "unit": 5,
+   "kind": "teach",
+   "available": true,
+   "title": "حرف الخاء · العدّ الشفهي حتى ٢٠"
+  },
+  {
+   "id": "kg1-w30",
+   "level": 1,
+   "week": 30,
+   "unit": 5,
+   "kind": "review",
+   "available": true,
+   "title": "مراجعة الوحدة ٥ وتقييمها"
+  },
+  {
+   "id": "kg1-w31",
+   "level": 1,
+   "week": 31,
+   "unit": 6,
+   "kind": "teach",
+   "available": true,
+   "title": "حرف الثاء · الترتيب: الأول، الثاني، الثالث، الأخير"
+  },
+  {
+   "id": "kg1-w32",
+   "level": 1,
+   "week": 32,
+   "unit": 6,
+   "kind": "teach",
+   "available": true,
+   "title": "حرف الذال · أنماط (أ أ ب) و(أ ب ب)"
+  },
+  {
+   "id": "kg1-w33",
+   "level": 1,
+   "week": 33,
+   "unit": 6,
+   "kind": "teach",
+   "available": true,
+   "title": "حرف الغين · أوقات اليوم، وأمس واليوم وغدًا، وأيام الأسبوع"
+  },
+  {
+   "id": "kg1-w34",
+   "level": 1,
+   "week": 34,
+   "unit": 6,
+   "kind": "teach",
+   "available": true,
+   "title": "حرف الضاد · واحد أكثر وواحد أقل حتى ١٠"
+  },
+  {
+   "id": "kg1-w35",
+   "level": 1,
+   "week": 35,
+   "unit": 6,
+   "kind": "teach",
+   "available": true,
+   "title": "حرف الظاء · نجمع ونصنّف ونعدّ ونقارن"
+  },
+  {
+   "id": "kg1-w36",
+   "level": 1,
+   "week": 36,
+   "unit": 6,
+   "kind": "review",
+   "available": true,
+   "title": "مراجعة الوحدة ٦ وتقييمها"
+  },
+  {
+   "id": "kg2-w01",
+   "level": 2,
+   "week": 1,
+   "unit": 1,
+   "kind": "teach",
+   "available": true,
+   "title": "الحروف بالفتحة: مجموعة (أ ب ت ث ن ي) وأشكالها في أول الكلمة ووسطها وآخرها · مراجعة الأعداد ٠–١٠ كتابةً وكميةً"
+  },
+  {
+   "id": "kg2-w02",
+   "level": 2,
+   "week": 2,
+   "unit": 1,
+   "kind": "teach",
+   "available": true,
+   "title": "الحروف بالفتحة: مجموعة (ج ح خ ع غ ه) وأشكالها · روابط العدد ٥"
+  },
+  {
+   "id": "kg2-w03",
+   "level": 2,
+   "week": 3,
+   "unit": 1,
+   "kind": "teach",
+   "available": true,
+   "title": "الحروف بالفتحة: مجموعة (د ذ ر ز و) والحروف التي لا تتصل بما بعدها · الجمع ضمن ٥ بالأشياء"
+  },
+  {
+   "id": "kg2-w04",
+   "level": 2,
+   "week": 4,
+   "unit": 1,
+   "kind": "teach",
+   "available": true,
+   "title": "الحروف بالفتحة: مجموعة (س ش ص ض ط ظ) وأشكالها · الطرح ضمن ٥ بالأشياء"
+  },
+  {
+   "id": "kg2-w05",
+   "level": 2,
+   "week": 5,
+   "unit": 1,
+   "kind": "teach",
+   "available": true,
+   "title": "الحروف بالفتحة: مجموعة (ف ق ك ل م) وقراءة كلمة من ثلاثة أحرف مفتوحة · السرعة والدقة في الجمع والطرح ضمن ٥"
+  },
+  {
+   "id": "kg2-w06",
+   "level": 2,
+   "week": 6,
+   "unit": 1,
+   "kind": "review",
+   "available": true,
+   "title": "مراجعة الوحدة ١ وتقييمها"
+  },
+  {
+   "id": "kg2-w07",
+   "level": 2,
+   "week": 7,
+   "unit": 2,
+   "kind": "teach",
+   "available": true,
+   "title": "الكسرة: المقطع المكسور وكلمات تجمع الفتحة والكسرة · الأعداد ١١–١٣: عشرة وآحاد"
+  },
+  {
+   "id": "kg2-w08",
+   "level": 2,
+   "week": 8,
+   "unit": 2,
+   "kind": "teach",
+   "available": true,
+   "title": "الضمة: المقطع المضموم وكلمات تجمع الحركات · الأعداد ١٤–١٦"
+  },
+  {
+   "id": "kg2-w09",
+   "level": 2,
+   "week": 9,
+   "unit": 2,
+   "kind": "teach",
+   "available": true,
+   "title": "التمييز بين الحركات الثلاث سماعًا وقراءة · الأعداد ١٧–٢٠"
+  },
+  {
+   "id": "kg2-w10",
+   "level": 2,
+   "week": 10,
+   "unit": 2,
+   "kind": "teach",
+   "available": true,
+   "title": "قراءة كلمات من حرفين وثلاثة بالحركات الثلاث وكتابة مقاطعها · مقارنة الأعداد وترتيبها حتى ٢٠"
+  },
+  {
+   "id": "kg2-w11",
+   "level": 2,
+   "week": 11,
+   "unit": 2,
+   "kind": "teach",
+   "available": true,
+   "title": "ربط الكلمة المقروءة بمعناها (فعل يمثّله الطفل) ومراجعة أشكال الحروف · خط الأعداد حتى ٢٠: قبل، بعد، بين"
+  },
+  {
+   "id": "kg2-w12",
+   "level": 2,
+   "week": 12,
+   "unit": 2,
+   "kind": "review",
+   "available": true,
+   "title": "مراجعة الوحدة ٢ وتقييمها"
+  },
+  {
+   "id": "kg2-w13",
+   "level": 2,
+   "week": 13,
+   "unit": 3,
+   "kind": "teach",
+   "available": true,
+   "title": "مدّ الألف، والوقف على آخر الكلمة بالسكون · روابط العددين ٦ و٧"
+  },
+  {
+   "id": "kg2-w14",
+   "level": 2,
+   "week": 14,
+   "unit": 3,
+   "kind": "teach",
+   "available": true,
+   "title": "مدّ الواو · روابط العددين ٨ و٩"
+  },
+  {
+   "id": "kg2-w15",
+   "level": 2,
+   "week": 15,
+   "unit": 3,
+   "kind": "teach",
+   "available": true,
+   "title": "مدّ الياء · روابط العدد ١٠ وإطار العشرة"
+  },
+  {
+   "id": "kg2-w16",
+   "level": 2,
+   "week": 16,
+   "unit": 3,
+   "kind": "teach",
+   "available": true,
+   "title": "التمييز بين الحركة القصيرة والمدّ · الجمع ضمن ١٠ وعلامتا + و="
+  },
+  {
+   "id": "kg2-w17",
+   "level": 2,
+   "week": 17,
+   "unit": 3,
+   "kind": "teach",
+   "available": true,
+   "title": "كلمات فيها أكثر من مدّ · الطرح ضمن ١٠ وعلامة −"
+  },
+  {
+   "id": "kg2-w18",
+   "level": 2,
+   "week": 18,
+   "unit": 3,
+   "kind": "review",
+   "available": true,
+   "title": "مراجعة الوحدة ٣ وتقييمها"
+  },
+  {
+   "id": "kg2-w19",
+   "level": 2,
+   "week": 19,
+   "unit": 4,
+   "kind": "teach",
+   "available": true,
+   "title": "السكون في وسط الكلمة · مسائل من الحياة: جمع وطرح ضمن ١٠"
+  },
+  {
+   "id": "kg2-w20",
+   "level": 2,
+   "week": 20,
+   "unit": 4,
+   "kind": "teach",
+   "available": true,
+   "title": "كلمات أطول فيها مقطع ساكن · الضِّعف: ١+١ حتى ٥+٥"
+  },
+  {
+   "id": "kg2-w21",
+   "level": 2,
+   "week": 21,
+   "unit": 4,
+   "kind": "teach",
+   "available": true,
+   "title": "التاء المربوطة والهاء في آخر الكلمة · العدّ حتى ٥٠ والعشرات"
+  },
+  {
+   "id": "kg2-w22",
+   "level": 2,
+   "week": 22,
+   "unit": 4,
+   "kind": "teach",
+   "available": true,
+   "title": "الكلمات البصرية الشائعة (هذا، هذه، أنا، هو، هي، في، من، إلى، على، مع) · العدّ حتى ١٠٠ آحادًا وعشرات"
+  },
+  {
+   "id": "kg2-w23",
+   "level": 2,
+   "week": 23,
+   "unit": 4,
+   "kind": "teach",
+   "available": true,
+   "title": "الجملة القصيرة من كلمتين وثلاث · العدّ القفزي: اثنين اثنين، وخمسة خمسة"
+  },
+  {
+   "id": "kg2-w24",
+   "level": 2,
+   "week": 24,
+   "unit": 4,
+   "kind": "review",
+   "available": true,
+   "title": "مراجعة الوحدة ٤ وتقييمها"
+  },
+  {
+   "id": "kg2-w25",
+   "level": 2,
+   "week": 25,
+   "unit": 5,
+   "kind": "teach",
+   "available": true,
+   "title": "التنوين بأنواعه الثلاثة · المجسّمات: كرة، مكعب، أسطوانة، مخروط"
+  },
+  {
+   "id": "kg2-w26",
+   "level": 2,
+   "week": 26,
+   "unit": 5,
+   "kind": "teach",
+   "available": true,
+   "title": "الشدّة · صفات الأشكال: الأضلاع والزوايا، وتركيب شكل من أشكال"
+  },
+  {
+   "id": "kg2-w27",
+   "level": 2,
+   "week": 27,
+   "unit": 5,
+   "kind": "teach",
+   "available": true,
+   "title": "«ال» القمرية · القياس بوحدة غير قياسية (الشبر، المشبك)"
+  },
+  {
+   "id": "kg2-w28",
+   "level": 2,
+   "week": 28,
+   "unit": 5,
+   "kind": "teach",
+   "available": true,
+   "title": "«ال» الشمسية · الوزن والسعة: أثقل وأخف، يسع أكثر ويسع أقل"
+  },
+  {
+   "id": "kg2-w29",
+   "level": 2,
+   "week": 29,
+   "unit": 5,
+   "kind": "teach",
+   "available": true,
+   "title": "جمل اسمية وفعلية قصيرة مشكولة · الوقت: أيام الأسبوع، الشهور، والساعة الكاملة"
+  },
+  {
+   "id": "kg2-w30",
+   "level": 2,
+   "week": 30,
+   "unit": 5,
+   "kind": "review",
+   "available": true,
+   "title": "مراجعة الوحدة ٥ وتقييمها"
+  },
+  {
+   "id": "kg2-w31",
+   "level": 2,
+   "week": 31,
+   "unit": 6,
+   "kind": "teach",
+   "available": true,
+   "title": "الهمزة في أول الكلمة وآخرها، والألف المقصورة، ولام ألف · النصف والقسمة بالتساوي"
+  },
+  {
+   "id": "kg2-w32",
+   "level": 2,
+   "week": 32,
+   "unit": 6,
+   "kind": "teach",
+   "available": true,
+   "title": "نص قصير مشكول من ثلاث جمل وأسئلة فهم (من؟ ماذا؟ أين؟) · الجدول والتمثيل بالصور"
+  },
+  {
+   "id": "kg2-w33",
+   "level": 2,
+   "week": 33,
+   "unit": 6,
+   "kind": "teach",
+   "available": true,
+   "title": "النسخ والإملاء: كتابة الاسم، ونسخ جملة، وإملاء كلمات ثلاثية · أنماط ثلاثية وأنماط تكبر"
+  },
+  {
+   "id": "kg2-w34",
+   "level": 2,
+   "week": 34,
+   "unit": 6,
+   "kind": "teach",
+   "available": true,
+   "title": "القراءة في المصحف: تعرّف كلمات من السور المحفوظة · العدد الناقص في الجمع والطرح ضمن ١٠"
+  },
+  {
+   "id": "kg2-w35",
+   "level": 2,
+   "week": 35,
+   "unit": 6,
+   "kind": "teach",
+   "available": true,
+   "title": "قراءة حرة لنص جديد وعلامتا النقطة والاستفهام · حل مسائل منوّعة ومراجعة الحساب"
+  },
+  {
+   "id": "kg2-w36",
+   "level": 2,
+   "week": 36,
+   "unit": 6,
+   "kind": "review",
+   "available": true,
+   "title": "مراجعة الوحدة ٦ وتقييمها"
+  }
+ ]
+}

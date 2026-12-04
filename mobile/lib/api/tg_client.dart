@@ -98,6 +98,23 @@ class TgApiError implements Exception {
       '${raw == null ? '' : ' [raw: $raw]'}';
 }
 
+/// «روضة البيت» is not offered by this server (MOBILE_API §13.0).
+///
+/// With `KG_HOME_ENABLED` off every kg-home route answers
+/// `404 {"detail": {"error": "kg_home_disabled"}}`; a server that predates the
+/// feature answers FastAPI's bare 404. Both are a state to show calmly — "not
+/// available" — never a failure to retry. Still a [TgApiError], so code that
+/// only knows that type keeps working.
+class KgHomeDisabledError extends TgApiError {
+  KgHomeDisabledError(TgApiError e)
+      : super(e.statusCode, e.message,
+            code: e.code, details: e.details, raw: e.raw);
+
+  static bool matches(TgApiError e) =>
+      (e.statusCode == 404 && e.code == 'kg_home_disabled') ||
+      e.isMissingEndpoint;
+}
+
 /// An answer about an account deletion arrived after the install moved on
 /// (it became a new device meanwhile): not acted on.
 class _InstallMovedOn implements Exception {
@@ -3261,6 +3278,108 @@ class TgClient {
   Future<Map<String, dynamic>> fetchMilestone(int childId, String key) =>
       _programsCall('GET',
           '/api/children/$childId/milestones/${Uri.encodeComponent(key)}');
+
+  // ── «روضة البيت» (MOBILE_API §13, backend schema v40) ───────────────────
+  //
+  // A parent-led home kindergarten for ages 4–6, behind the server's
+  // KG_HOME_ENABLED. The reads carry the UI language (Arabic first: `lang=en`
+  // falls back to Arabic until a translation exists); refusals keep their code
+  // (`not_enrolled`, `week_not_found`…) and "switched off" arrives as
+  // [KgHomeDisabledError].
+
+  Future<Map<String, dynamic>> _kgHomeCall(
+    String method,
+    String path, {
+    Object? body,
+    bool localized = false,
+  }) async {
+    try {
+      return await _authedJson(method, '/api/children/$path',
+          query: localized ? _langParam() : null, body: body);
+    } on TgApiError catch (e) {
+      if (KgHomeDisabledError.matches(e)) throw KgHomeDisabledError(e);
+      rethrow;
+    }
+  }
+
+  static String _kgWeekPath(int childId, String weekId) =>
+      '$childId/kg-home/weeks/${Uri.encodeComponent(weekId)}';
+
+  /// `GET /api/children/{id}/kg-home` — the programme and this child's place
+  /// in it (§13.1).
+  Future<Map<String, dynamic>> fetchKgHome(int childId) =>
+      _kgHomeCall('GET', '$childId/kg-home', localized: true);
+
+  /// `PUT /api/children/{id}/kg-home/level` — start at level 1 or 2, or
+  /// change it (§13.2).
+  Future<Map<String, dynamic>> setKgHomeLevel(int childId, int level) =>
+      _kgHomeCall('PUT', '$childId/kg-home/level', body: {'level': level});
+
+  /// `DELETE /api/children/{id}/kg-home` — leave; the server forgets this
+  /// child's days and check-list marks (§13.3). Confirm in the UI first.
+  Future<Map<String, dynamic>> leaveKgHome(int childId) =>
+      _kgHomeCall('DELETE', '$childId/kg-home');
+
+  /// `GET /api/children/{id}/kg-home/weeks/{week_id}` — five day cards, the
+  /// check-list and this child's progress (§13.4).
+  Future<Map<String, dynamic>> fetchKgHomeWeek(int childId, String weekId) =>
+      _kgHomeCall('GET', _kgWeekPath(childId, weekId), localized: true);
+
+  /// `POST …/kg-home/weeks/{week_id}/days/{day}` — the parent says the day is
+  /// done (§13.5, idempotent).
+  Future<Map<String, dynamic>> markKgHomeDay(
+          int childId, String weekId, int day) =>
+      _kgHomeCall('POST', '${_kgWeekPath(childId, weekId)}/days/$day');
+
+  /// The same call for «يوم مضغوط» (§13.5, `mode: compact`): the parent did
+  /// the day's three compact segments. It counts as the day done.
+  Future<Map<String, dynamic>> markKgHomeDayCompact(
+          int childId, String weekId, int day) =>
+      _kgHomeCall('POST', '${_kgWeekPath(childId, weekId)}/days/$day',
+          body: const {'mode': 'compact'});
+
+  /// `POST …/days/{day}/segments/{seg}` — the parent ticks one segment of the
+  /// day card, by its position in the card (§13.10, idempotent). A tick is a
+  /// place-marker; it never marks the day done.
+  Future<Map<String, dynamic>> tickKgHomeSegment(
+          int childId, String weekId, int day, int segment) =>
+      _kgHomeCall('POST',
+          '${_kgWeekPath(childId, weekId)}/days/$day/segments/$segment');
+
+  /// `DELETE …/days/{day}/segments/{seg}` — un-tick it (§13.11).
+  Future<Map<String, dynamic>> untickKgHomeSegment(
+          int childId, String weekId, int day, int segment) =>
+      _kgHomeCall('DELETE',
+          '${_kgWeekPath(childId, weekId)}/days/$day/segments/$segment');
+
+  /// `DELETE …/kg-home/weeks/{week_id}/days/{day}` — un-mark it (§13.6).
+  Future<Map<String, dynamic>> unmarkKgHomeDay(
+          int childId, String weekId, int day) =>
+      _kgHomeCall('DELETE', '${_kgWeekPath(childId, weekId)}/days/$day');
+
+  /// `PUT …/kg-home/weeks/{week_id}/assessment` — save check-list marks
+  /// (§13.7). [items] maps an item id to `mastered` / `trying` / `not_yet`, or
+  /// to null to clear it; send only what changed.
+  Future<Map<String, dynamic>> saveKgHomeAssessment(
+          int childId, String weekId, Map<String, String?> items) =>
+      _kgHomeCall('PUT', '${_kgWeekPath(childId, weekId)}/assessment',
+          body: {'items': items});
+
+  /// `GET /api/children/{id}/kg-home/readiness` — «جاهزية الصف الأول» (§13.8).
+  Future<Map<String, dynamic>> fetchKgHomeReadiness(int childId) =>
+      _kgHomeCall('GET', '$childId/kg-home/readiness', localized: true);
+
+  /// Where a week's printable sheets live (§13.9): the `worksheets_url` of a
+  /// week view is relative to the API host. Null for anything that is not a
+  /// path on that host, so a link is never built to somewhere else.
+  Uri? kgHomeWorksheetsUri(String? worksheetsUrl) {
+    final path = worksheetsUrl?.trim() ?? '';
+    if (!path.startsWith('/') || path.startsWith('//')) return null;
+    final base = _baseUrl.endsWith('/')
+        ? _baseUrl.substring(0, _baseUrl.length - 1)
+        : _baseUrl;
+    return Uri.tryParse('$base$path');
+  }
 
   /// Child mode: today's prayer tasks (Child-Bearer, live screen session).
   Future<Map<String, dynamic>> fetchChildPrayerToday(String childToken) {

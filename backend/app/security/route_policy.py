@@ -538,6 +538,35 @@ _add(
 )
 
 _add(
+    "app.routers.kg_home",
+    "device",
+    "child",
+    """
+    GET /api/children/{child_id}/kg-home kg_overview
+    PUT /api/children/{child_id}/kg-home/level kg_set_level
+    DELETE /api/children/{child_id}/kg-home kg_leave
+    GET /api/children/{child_id}/kg-home/weeks/{week_id} kg_week
+    POST /api/children/{child_id}/kg-home/weeks/{week_id}/days/{day} kg_day_done
+    DELETE /api/children/{child_id}/kg-home/weeks/{week_id}/days/{day} kg_day_undo
+    POST /api/children/{child_id}/kg-home/weeks/{week_id}/days/{day}/segments/{seg} kg_segment_done
+    DELETE /api/children/{child_id}/kg-home/weeks/{week_id}/days/{day}/segments/{seg} kg_segment_undo
+    PUT /api/children/{child_id}/kg-home/weeks/{week_id}/assessment kg_assessment
+    GET /api/children/{child_id}/kg-home/readiness kg_readiness
+""",
+    exception="Parent Bearer; handler checks owned child; 404 unless KG_HOME_ENABLED",
+)
+
+_add(
+    "app.routers.kg_home",
+    "public",
+    "public",
+    """
+    GET /print/kg/{week_id} kg_week_sheets
+""",
+    in_schema=False,
+)
+
+_add(
     "app.routers.referral",
     "device",
     "device",

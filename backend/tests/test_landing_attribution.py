@@ -48,7 +48,8 @@ def _path_params() -> dict[str, str]:
     path = cl.get_paths()[0]
     lesson = cl.get_lessons_for_path(path["id"])[0]
     return {"lesson_id": lesson["id"], "path_id": path["id"],
-            "slug": next(iter(SEO_PAGES))}
+            "slug": next(iter(SEO_PAGES)),
+            "week_id": "kg1-w04"}  # /print/kg/{week_id}: «روضة البيت» worksheets
 
 
 def _routes(routes):

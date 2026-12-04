@@ -192,6 +192,25 @@
 | GET | `/api/health` | عام | `api_health_check` |  |
 | GET | `/api/app-config` | عام | `get_app_config` | `minimum_build_number` (بوابة إجبارية) + `latest_build_number` (بطاقة تحديث اختيارية، `LATEST_BUILD_NUMBER`، 0 = لا شيء) + store_url + STORY_MOTION_MODE |
 
+
+### `kg_home.py` — kg-home — «روضة البيت» (خلف `KG_HOME_ENABLED`؛ 404 `kg_home_disabled` والمفتاح مطفأ)
+
+| الطريقة | المسار | المصادقة | الغرض |
+|---|---|---|---|
+| GET | `/api/children/{child_id}/kg-home` | جهاز (Bearer) + طفل مملوك | البرنامج وموضع الطفل فيه: المستوى، الأسبوع الحالي، الـ72 أسبوعًا وما المتاح منها |
+| PUT | `/api/children/{child_id}/kg-home/level` | جهاز + طفل | بدء البرنامج بمستوى أو تغييره |
+| DELETE | `/api/children/{child_id}/kg-home` | جهاز + طفل | ترك البرنامج وحذف سجل الطفل فيه |
+| GET | `/api/children/{child_id}/kg-home/weeks/{week_id}` | جهاز + طفل | أسبوع كامل: خمس بطاقات يوم، أوراق، تقييم، وتقدّم الطفل |
+| POST | `/api/children/{child_id}/kg-home/weeks/{week_id}/days/{day}` | جهاز + طفل | تعليم يوم منجز؛ `mode: compact` لليوم المضغوط (ثلاث فقرات من البطاقة نفسها، ويُحسب منجزًا) |
+| DELETE | `/api/children/{child_id}/kg-home/weeks/{week_id}/days/{day}` | جهاز + طفل | إلغاء التعليم |
+| POST | `/api/children/{child_id}/kg-home/weeks/{week_id}/days/{day}/segments/{seg}` | جهاز + طفل | تعليم فقرة من بطاقة اليوم (موضع توقّف الوالد؛ لا يحسب اليوم منجزًا ولا يشترطه «أتممنا») |
+| DELETE | `/api/children/{child_id}/kg-home/weeks/{week_id}/days/{day}/segments/{seg}` | جهاز + طفل | إلغاء تعليم الفقرة |
+| PUT | `/api/children/{child_id}/kg-home/weeks/{week_id}/assessment` | جهاز + طفل | حفظ علامات تقييم الأسبوع (ما يعرّفه ملف الأسبوع فقط) |
+| GET | `/api/children/{child_id}/kg-home/readiness` | جهاز + طفل | «جاهزية الصف الأول»: المخرجات بمصادرها وحالتها، بعدّ بنود المستويات التي عمل فيها الوالد فقط (`levels`، وحالة `other_level`) |
+| GET | `/print/kg/{week_id}` | عام (خارج `/api` وخارج المخطط) | أوراق عمل الأسبوع A4 (`services/kg_sheets.py`)، بلا سكربت ولا بيانات أسرة |
+
+العقد الكامل: `MOBILE_API.md` §13 (يحرسه `test_kg_home_api_doc.py`).
+
 ### `identity.py` — identity — Google Sign-In
 
 | Method | المسار | المصادقة | المعالج | الغرض |

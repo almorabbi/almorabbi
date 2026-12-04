@@ -120,7 +120,15 @@ async def get_app_config():
         # «حساب الأسرة» (2.0 M3): hard-gated behind FAMILY_SHARING_ENABLED
         # and SESSION_MINT_ENFORCE in backend config.
         "family_sharing_enabled": family_sharing_enabled(),
+        # «روضة البيت» (home kindergarten, ages 4–6): off unless KG_HOME_ENABLED
+        # is set. The app shows the entry only when this is true.
+        "kg_home_enabled": kg_home_enabled(),
     }
+
+
+def kg_home_enabled() -> bool:
+    from app.services import kg_home
+    return kg_home.enabled()
 
 
 CHILD_HOME_MODES = ("ab", "v2", "classic")

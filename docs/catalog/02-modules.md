@@ -78,6 +78,16 @@
 | `backend/app/routers/device_proof.py` | 95 | إثبات الجهاز عبر تحدّي FCM (get/start/complete) |
 | `backend/app/routers/family.py` | 32 | «قناديل الأسبوع»: GET /api/family/week |
 | `backend/app/routers/family_programs.py` | 541 | برامج الأسرة: رمضان، رحلة الصلاة، المراحل، + صلاة الطفل في وضعه |
+| `backend/app/routers/kg_home.py` | 144 | «روضة البيت»: مسارات الوالد تحت `/api/children/{id}/kg-home` وصفحة `/print/kg/{week_id}`؛ كلها خلف `KG_HOME_ENABLED` |
+| `backend/app/services/kg_home.py` | 385 | خدمة «روضة البيت»: تحميل `curriculum/kg_home/`، المستوى والأيام والتقييم (جداول v40)، وتجميع «جاهزية الصف الأول»؛ لا تكتب نصًّا |
+| `backend/app/services/kg_sheets.py` | 572 | أوراق عمل «روضة البيت»: 29 نوعًا HTML/SVG حتميًّا ببذرة، ومفتاح إجابة محسوب من المرسوم، و`step()` تعليمة الوالد المشتقة من مهام الورقة |
+| `backend/tests/test_kg_home.py` | 187 | المفتاح، المسارات، ملكية الطفل، التقييم، الجاهزية، الحذف، صفحة الأوراق |
+| `backend/tests/test_kg_home_content.py` | 102 | المحتوى يجتاز حارسه، الحارس يمسك التخريب المزروع، ومفاتيح الأوراق تطابق المرسوم |
+| `backend/tests/test_kg_home_api_doc.py` | 32 | كل مسار في MOBILE_API §13 |
+| `ops/tools/kg_home/*.py` (12 ملفًا) | — | خط محتوى «روضة البيت»: `scope` (التتابع) · `arabic` (سمات الكلمة المشكولة) · `habits` (حقائق العادات بمصادرها) · `gen_banks`/`banks_l2_approved` (بنوك الكلمات) · `gen_weeks` (المسودات ومدقّقها) · `review_tool` (المراجعة المعنونة) · `assemble`/`program` (التركيب) · `check_kg_home` (الحارس) · `paths` · `glmcall` — انظر `README.md` بجوارها |
+| `ops/data/kg_home/` | — | مدخلات التركيب: `banks/` (كلمات معتمدة)، `reviewed/` (60 مسودة مراجَعة)، `review/` (تعليمات المراجعة وتصحيحاتها) |
+| `knowledge_base/curriculum/kg_home/` | — | ناتج التركيب: `program.json` + ملف لكل أسبوع متاح (لا يُعدَّل يدويًا) |
+| `docs/KG_HOME.md` | — | نظرة عامة على «روضة البيت»: التموضع، مصدر كل نص، التشغيل، ما ينتظر تسجيلًا بشريًا |
 | `backend/app/routers/feedback.py` | 700 | ملاحظات المستخدم (نص/صوت) + تحليل + ردود عبر تلجرام webhook + تقييم المحادثة |
 | `backend/app/routers/habit_templates.py` | 133 | قوالب العادات المخصّصة لكل طفل |
 | `backend/app/routers/health.py` | 128 | /health و/api/health و/api/app-config (بوابة التحديث الإجباري، `latest_build_number` لبطاقة التحديث الاختيارية، store_url، STORY_MOTION_MODE، `hub_hidden_items`) |
@@ -874,6 +884,15 @@ Google Sign-In الاختياري «احفظ تقدّمك»
 | `mobile/lib/features/programs/screens/fasting_ladder_screen.dart` | 405 | «سلّم الصيام» — one child's fasting ladder, with the safety guidance always on screen (`GET /api/children/{id}/ramadan/fasting`). Order is safety… |
 | `mobile/lib/features/programs/screens/milestones_screen.dart` | 360 | The proactive milestones — school entry, the age of discernment, the first prayer lessons at seven, first fasting, puberty, the first phone… (`GET… |
 | `mobile/lib/features/programs/screens/prayer_journey_screen.dart` | 999 | «رحلة الصلاة» — the parent's view (`GET /api/children/{id}/prayer-journey`). The family loop the plan is built on: the parent starts the journey, the… |
+| `mobile/lib/features/kg_home/data/kg_home_models.dart` | 782 | «روضة البيت»: نماذج MOBILE_API §13 (نظرة عامة، أسبوع، فقرة، تقييم، جاهزية) بتحليل متسامح مع الحقول والخيوط المجهولة |
+| `mobile/lib/features/kg_home/providers/kg_home_providers.dart` | 83 | مزوّدات «روضة البيت»، و`kgHomeEntryVisibleProvider` (المفتاح من app-config + طفل نشط) |
+| `mobile/lib/features/kg_home/screens/kg_home_screen.dart` | 747 | شاشة البرنامج: التنويه، اختيار المستوى، بطاقة اليوم، قائمة الـ72 أسبوعًا («قريبًا» لغير المتاح)، الجاهزية، ترك البرنامج |
+| `mobile/lib/features/kg_home/screens/kg_week_screen.dart` | 343 | الأسبوع: ملاحظة الوالد، التجهيز، كلمات الأسبوع وجمله، الأيام الخمسة، فتح أوراق العمل في المتصفح |
+| `mobile/lib/features/kg_home/screens/kg_day_screen.dart` | 475 | بطاقة اليوم: القرآن مرجعًا يفتح القارئ/التسميع القائمين، القصة بنصها الشرعي حرفيًا، الخطوات، وزر «أنجزنا» |
+| `mobile/lib/features/kg_home/screens/kg_assessment_screen.dart` | 297 | تقييم الأسبوع بثلاث علامات (يرسل المتغيّر فقط؛ بلا درجات) |
+| `mobile/lib/features/kg_home/screens/kg_readiness_screen.dart` | 199 | «جاهزية الصف الأول»: المخرجات بحسب الخيط بحالتها ومصادرها |
+| `mobile/lib/features/kg_home/widgets/kg_home_widgets.dart` | 467 | مكوّنات «روضة البيت» المشتركة (بطاقة الفقرة، اقتباس النص الشرعي، شرائح الأدوات) |
+| `mobile/test/kg_home_{models,api,screens,hub}_test.dart` + `kg_home_support.dart` | — | 85 اختبارًا: تحليل الحمولات، نداءات العميل وأخطاؤه، الشاشات (ومنها تكبير النص 200%)، وظهور البطاقة بالمفتاح فقط |
 | `mobile/lib/features/programs/screens/programs_screen.dart` | 237 | «برامج الأسرة» — every family program, per child (`GET /api/programs`). One family-wide Ramadan card (the calendar is the family's), then one card… |
 | `mobile/lib/features/programs/screens/ramadan_day_screen.dart` | 67 | Any day of «رمضان العائلة» (`GET /api/children/{id}/ramadan/days/{day}`). Two reasons to open a day that is not today: tomorrow's challenge may need… |
 | `mobile/lib/features/programs/screens/ramadan_recap_screen.dart` | 223 | «رمضان عائلتنا» — the family's card and its in-app counters (`GET /api/programs/ramadan/recap`). Two halves that never mix. The card (from Eid on) is… |
