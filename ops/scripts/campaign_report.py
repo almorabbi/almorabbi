@@ -76,6 +76,8 @@ CAMPAIGN_CHANNELS: dict[str, tuple[str, str]] = {
     "MA": ("facebook", "paid"),
     "SV": ("short_video", "social"),
     "PR": ("printable", "print"),
+    "KG": ("kg_home", "social"),
+    "KE": ("kg_home_en", "social"),
 }
 # Exactly two letters and two digits: no typo of a six-character personal
 # code can take this shape. Mirror of CAMPAIGN_RE.
