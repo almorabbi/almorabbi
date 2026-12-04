@@ -1088,6 +1088,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quranChooseReciter => 'Choose Reciter';
 
   @override
+  String get quranRepeatAyah => 'Repeat ayah';
+
+  @override
+  String get quranRepeatAyahTitle => 'Repeat ayah (stops after count)';
+
+  @override
+  String get quranRepeatOff => 'No repeat (continuous)';
+
+  @override
+  String quranRepeatCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count times',
+      one: '1 time',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get quranPlayError =>
       'Failed to play recitation. Check your internet connection.';
 
@@ -7789,4 +7809,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get kgHomeWeekTextQuestions => 'Comprehension questions';
+
+  @override
+  String get kgHomeListen => 'Listen';
+
+  @override
+  String get kgHomeStopAudio => 'Stop';
+
+  @override
+  String get kgHomeListenLetterSound => 'Listen to letter sound';
+
+  @override
+  String get kgHomeListenLetterName => 'Listen to letter name';
+
+  @override
+  String kgHomeListenWord(String word) {
+    return 'Listen to $word';
+  }
+
+  @override
+  String get kgHomeAudioError => 'Could not play the audio right now.';
+
+  @override
+  String get kgHomeWatchTogether => 'Watch together';
+
+  @override
+  String get kgHomeLetterVideoHint =>
+      'A short letter video to watch together, then put the screen away.';
+
+  @override
+  String kgHomePointToBody(String word) {
+    return 'Point to $word on your body';
+  }
 }

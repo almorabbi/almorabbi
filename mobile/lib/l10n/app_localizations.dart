@@ -2060,6 +2060,30 @@ abstract class AppLocalizations {
   /// **'اختر القارئ'**
   String get quranChooseReciter;
 
+  /// No description provided for @quranRepeatAyah.
+  ///
+  /// In ar, this message translates to:
+  /// **'كرّر الآية'**
+  String get quranRepeatAyah;
+
+  /// No description provided for @quranRepeatAyahTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'كرّر الآية (يقف تلقائيًا بعد العدد)'**
+  String get quranRepeatAyahTitle;
+
+  /// No description provided for @quranRepeatOff.
+  ///
+  /// In ar, this message translates to:
+  /// **'بلا تكرار (تلاوة متصلة)'**
+  String get quranRepeatOff;
+
+  /// No description provided for @quranRepeatCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =1{مرة واحدة} =2{مرتان} few{{count} مرات} other{{count} مرة}}'**
+  String quranRepeatCount(int count);
+
   /// No description provided for @quranPlayError.
   ///
   /// In ar, this message translates to:
@@ -13069,6 +13093,60 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'أسئلة الفهم'**
   String get kgHomeWeekTextQuestions;
+
+  /// No description provided for @kgHomeListen.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسمع'**
+  String get kgHomeListen;
+
+  /// No description provided for @kgHomeStopAudio.
+  ///
+  /// In ar, this message translates to:
+  /// **'إيقاف'**
+  String get kgHomeStopAudio;
+
+  /// No description provided for @kgHomeListenLetterSound.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسمع صوت الحرف'**
+  String get kgHomeListenLetterSound;
+
+  /// No description provided for @kgHomeListenLetterName.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسمع اسم الحرف'**
+  String get kgHomeListenLetterName;
+
+  /// No description provided for @kgHomeListenWord.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسمع كلمة {word}'**
+  String kgHomeListenWord(String word);
+
+  /// No description provided for @kgHomeAudioError.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تشغيل الصوت الآن.'**
+  String get kgHomeAudioError;
+
+  /// No description provided for @kgHomeWatchTogether.
+  ///
+  /// In ar, this message translates to:
+  /// **'شاهدوا معًا'**
+  String get kgHomeWatchTogether;
+
+  /// No description provided for @kgHomeLetterVideoHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'فيديو قصير للحرف تشاهدونه معًا ثم تغلقون الشاشة.'**
+  String get kgHomeLetterVideoHint;
+
+  /// No description provided for @kgHomePointToBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'أشِرْ إلى {word} في جِسْمِك'**
+  String kgHomePointToBody(String word);
 }
 
 class _AppLocalizationsDelegate

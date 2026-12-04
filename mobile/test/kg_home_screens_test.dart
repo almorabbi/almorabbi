@@ -22,6 +22,7 @@ import 'package:almorabbi/features/kg_home/screens/kg_home_screen.dart';
 import 'package:almorabbi/features/kg_home/screens/kg_readiness_screen.dart';
 import 'package:almorabbi/features/kg_home/screens/kg_week_screen.dart';
 import 'package:almorabbi/features/program/screens/story_reader_screen.dart';
+import 'package:almorabbi/features/program/screens/video_player_screen.dart';
 import 'package:almorabbi/features/quran/screens/surah_reading_screen.dart';
 
 import 'kg_home_support.dart';
@@ -441,6 +442,211 @@ void main() {
       expectNoRewardLoop(tester);
     });
 
+    testWidgets('day card with NO media: plain text words only, zero listen buttons, zero images, zero video tile', (tester) async {
+      final audio = FakeKgAudioBackend();
+      final routes = RouteLog();
+      await pumpKg(
+        tester,
+        const KgDayScreen(childId: kChildId, weekId: kKgWeekId, day: 1),
+        client: FakeKgClient(),
+        audio: audio,
+        routes: routes,
+      );
+      await settle(tester);
+
+      await scrollTo(tester, find.byKey(const ValueKey('kg_letter_audio_row')));
+      expect(find.byKey(const ValueKey('kg_listen_letter_sound')), findsNothing);
+      expect(find.byKey(const ValueKey('kg_listen_letter_name')), findsNothing);
+      expect(find.byKey(const ValueKey('kg_letter_video_tile')), findsNothing);
+
+      await scrollTo(tester, find.byKey(const ValueKey('kg_day_word_cards')));
+      for (var i = 0; i < 4; i++) {
+        expect(find.byKey(ValueKey('kg_word_card_$i')), findsOneWidget);
+        expect(find.byKey(ValueKey('kg_word_image_$i')), findsNothing);
+        expect(find.byKey(ValueKey('kg_listen_word_$i')), findsNothing);
+      }
+      expect(find.text('بَابْ'), findsOneWidget);
+      expect(find.text('بَقَرَة'), findsOneWidget);
+      expect(audio.played, isEmpty); // never autoplays
+      expect(routes.pushed, hasLength(1)); // initial route only
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('day 1 with media: listen buttons only where audio exists, images only where present, video plays only on tap', (tester) async {
+      final client = FakeKgClient()..weeks[kKgWeekId] = kgWeekWithMediaJson();
+      final audio = FakeKgAudioBackend();
+      final routes = RouteLog();
+      await pumpKg(
+        tester,
+        const KgDayScreen(childId: kChildId, weekId: kKgWeekId, day: 1),
+        client: client,
+        audio: audio,
+        routes: routes,
+      );
+      await settle(tester);
+
+      // Nothing autoplayed and no video route auto-pushed.
+      expect(audio.played, isEmpty);
+      expect(routes.pushed, hasLength(1));
+
+      // Letter video tile («شاهدوا معًا») present ONLY on Day 1.
+      final videoTile = find.byKey(const ValueKey('kg_letter_video_tile'));
+      await scrollTo(tester, videoTile);
+      expect(videoTile, findsOneWidget);
+      expect(find.descendant(of: videoTile, matching: find.text(ar.kgHomeWatchTogether)), findsOneWidget);
+      expect(find.descendant(of: videoTile, matching: find.text('١:١٢')), findsOneWidget);
+      expect(find.byKey(const ValueKey('kg_letter_video_poster')), findsOneWidget);
+
+      // Tapping «شاهدوا معًا» opens existing VideoPlayerScreen with exact URL and poster.
+      await tester.tap(videoTile);
+      await tester.idle();
+      final pushedRoute = routes.pushed.last;
+      final player =
+          routes.pageOf(pushedRoute, tester.element(find.byType(KgDayScreen)))
+              as VideoPlayerScreen;
+      expect(player.url, '$kKgBaseUrl/docs/kg_home/videos/ba_letter.mp4');
+      expect(player.thumbnailUrl, '$kKgBaseUrl/docs/kg_home/videos/ba_poster.webp');
+      routes.discard(pushedRoute);
+      await tester.pump();
+
+      // Letter audio buttons: sound + name both present and play on tap, stop on 2nd tap & on completion.
+      final soundBtn = find.byKey(const ValueKey('kg_listen_letter_sound'));
+      await scrollTo(tester, soundBtn);
+      expect(soundBtn, findsOneWidget);
+      expect(find.byKey(const ValueKey('kg_listen_letter_name')), findsOneWidget);
+
+      await tester.tap(soundBtn);
+      await tester.pump();
+      expect(audio.played.last.toString(), '$kKgBaseUrl/docs/kg_home/audio/letters/ba_sound.m4a');
+      expect(find.descendant(of: soundBtn, matching: find.text(ar.kgHomeStopAudio)), findsOneWidget);
+
+      // Clip finishes on its own -> button returns to «اسمع» (no auto-loop).
+      audio.completeCurrent();
+      await tester.pump();
+      expect(find.descendant(of: soundBtn, matching: find.text(ar.kgHomeListen)), findsOneWidget);
+
+      // Letter name audio plays on tap, stops on second tap.
+      final nameBtn = find.byKey(const ValueKey('kg_listen_letter_name'));
+      await tester.tap(nameBtn);
+      await tester.pump();
+      expect(audio.played.last.toString(), '$kKgBaseUrl/docs/kg_home/audio/letters/ba_name.m4a');
+      await tester.tap(nameBtn);
+      await tester.pump();
+      expect(audio.stopCount, greaterThanOrEqualTo(1));
+
+      // Word cards: card 0 has image + audio; card 1 has image only; cards 2 & 3 are plain text only.
+      await scrollTo(tester, find.byKey(const ValueKey('kg_word_card_0')));
+      expect(find.byKey(const ValueKey('kg_word_image_0')), findsOneWidget);
+      expect(find.byKey(const ValueKey('kg_listen_word_0')), findsOneWidget);
+      expect(find.byKey(const ValueKey('kg_word_image_1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('kg_listen_word_1')), findsNothing);
+      expect(find.byKey(const ValueKey('kg_word_image_2')), findsNothing);
+      expect(find.byKey(const ValueKey('kg_listen_word_2')), findsNothing);
+      expect(find.byKey(const ValueKey('kg_word_image_3')), findsNothing);
+      expect(find.byKey(const ValueKey('kg_listen_word_3')), findsNothing);
+
+      final word0Btn = find.byKey(const ValueKey('kg_listen_word_0'));
+      await scrollTo(tester, word0Btn);
+      await tester.tap(word0Btn);
+      await tester.pump();
+      expect(audio.played.last.toString(), '$kKgBaseUrl/docs/kg_home/audio/words/bab.m4a');
+
+      expectNoVerdicts(tester);
+      expectNoRewardLoop(tester);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('day 2 with media: video tile is hidden (Day 1 only), audio & word cards still render', (tester) async {
+      final client = FakeKgClient()..weeks[kKgWeekId] = kgWeekWithMediaJson();
+      final audio = FakeKgAudioBackend();
+      await pumpKg(
+        tester,
+        const KgDayScreen(childId: kChildId, weekId: kKgWeekId, day: 2),
+        client: client,
+        audio: audio,
+      );
+      await settle(tester);
+
+      await scrollTo(tester, find.byKey(const ValueKey('kg_letter_audio_row')));
+      expect(find.byKey(const ValueKey('kg_letter_video_tile')), findsNothing);
+      expect(find.byKey(const ValueKey('kg_listen_letter_sound')), findsOneWidget);
+      await scrollTo(tester, find.byKey(const ValueKey('kg_listen_word_0')));
+      expect(find.byKey(const ValueKey('kg_word_image_0')), findsOneWidget);
+      expect(find.byKey(const ValueKey('kg_word_image_2')), findsNothing);
+      expect(audio.played, isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('audio playback error shows a calm notice without crashing', (tester) async {
+      final client = FakeKgClient()..weeks[kKgWeekId] = kgWeekWithMediaJson();
+      final audio = FakeKgAudioBackend()..playError = Exception('offline');
+      await pumpKg(
+        tester,
+        const KgDayScreen(childId: kChildId, weekId: kKgWeekId, day: 1),
+        client: client,
+        audio: audio,
+      );
+      await settle(tester);
+      final soundBtn = find.byKey(const ValueKey('kg_listen_letter_sound'));
+      await scrollTo(tester, soundBtn);
+      await tester.tap(soundBtn);
+      await settle(tester);
+      expect(find.text(ar.kgHomeAudioError), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('point_to_body words show body cue without image; وَلَدْ & ضَيْفْ stay text-only', (tester) async {
+      final weekJson = kgWeekJson();
+      final arabic = ((weekJson['week'] as Map)['focus'] as Map)['arabic'] as Map;
+      arabic['words'] = ['أَنْفْ', 'وَلَدْ', 'ضَيْفْ'];
+      arabic['word_cards'] = [
+        {'word': 'أَنْفْ', 'point_to_body': true},
+        {'word': 'وَلَدْ'},
+        {'word': 'ضَيْفْ'},
+      ];
+      final client = FakeKgClient()..weeks[kKgWeekId] = weekJson;
+      await pumpKg(
+        tester,
+        const KgDayScreen(childId: kChildId, weekId: kKgWeekId, day: 1),
+        client: client,
+      );
+      await settle(tester);
+
+      await scrollTo(tester, find.byKey(const ValueKey('kg_word_card_0')));
+      // Body-part word: shows «أشِرْ إلى أَنْفْ في جِسْمِك» and NO image widget.
+      expect(find.byKey(const ValueKey('kg_word_point_to_body_0')), findsOneWidget);
+      expect(find.text(ar.kgHomePointToBody('أَنْفْ')), findsOneWidget);
+      expect(find.byKey(const ValueKey('kg_word_image_0')), findsNothing);
+
+      // Person words (وَلَدْ & ضَيْفْ): text-only, NO image and NO point_to_body cue.
+      expect(find.text('وَلَدْ'), findsOneWidget);
+      expect(find.byKey(const ValueKey('kg_word_image_1')), findsNothing);
+      expect(find.byKey(const ValueKey('kg_word_point_to_body_1')), findsNothing);
+      expect(find.text('ضَيْفْ'), findsOneWidget);
+      expect(find.byKey(const ValueKey('kg_word_image_2')), findsNothing);
+      expect(find.byKey(const ValueKey('kg_word_point_to_body_2')), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('day 1 with full media at 200% text lays out without overflow', (tester) async {
+      final client = FakeKgClient()..weeks[kKgWeekId] = kgWeekWithMediaJson();
+      await pumpKg(
+        tester,
+        const KgDayScreen(childId: kChildId, weekId: kKgWeekId, day: 1),
+        client: client,
+        textScale: 2.0,
+        phone: const Size(360, 740),
+      );
+      await settle(tester);
+      final list = find.byType(Scrollable).first;
+      for (var i = 0; i < 18; i++) {
+        expect(tester.takeException(), isNull, reason: 'before scroll $i');
+        await tester.drag(list, const Offset(0, -350));
+        await tester.pump();
+      }
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('the Quran button opens the existing reader at that surah and ayah', (tester) async {
       final routes = RouteLog();
       final client = FakeKgClient();
@@ -458,10 +664,11 @@ void main() {
       final reader = routes.pageOf(route, tester.element(find.byType(KgDayScreen))) as SurahReadingScreen;
       expect(reader.chapterNumber, 1);
       expect(reader.initialVerse, 3);
+      expect(reader.initialReciter?.id, 'Husary_Muallim_128kbps');
       routes.discard(route);
       await tester.pump();
 
-      // A surah to review opens the same reader, from its first ayah.
+      // A surah to review opens the same reader, from its first ayah, on Muallim.
       final review = find.byKey(const ValueKey('kg_review_112'));
       await scrollTo(tester, review);
       await tester.tap(review);
@@ -471,6 +678,7 @@ void main() {
       final again = routes.pageOf(second, tester.element(find.byType(KgDayScreen))) as SurahReadingScreen;
       expect(again.chapterNumber, 112);
       expect(again.initialVerse, 1);
+      expect(again.initialReciter?.id, 'Husary_Muallim_128kbps');
       routes.discard(second);
       await tester.pump();
     });

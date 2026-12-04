@@ -29,6 +29,17 @@ docs/*.mp3
 docs/*.mp4
 docs/path_videos/
 docs/ramadan_audio/
+# «روضة البيت» binaries live on the VPS mount; keep docs/kg_home/manifest.json.
+docs/kg_home/audio/
+docs/kg_home/words/
+docs/kg_home/videos/
+docs/kg_home/**/*.mp3
+docs/kg_home/**/*.m4a
+docs/kg_home/**/*.wav
+docs/kg_home/**/*.mp4
+docs/kg_home/**/*.webp
+docs/kg_home/**/*.png
+docs/kg_home/**/*.jpg
 # Keep lightweight lesson-asset JSON (flashcards, quizzes, reports,
 # data_tables) inside the image so asset-content tests run without mounts.
 # Heavy infographics and any stray media stay out.

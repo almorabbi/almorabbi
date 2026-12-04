@@ -57,6 +57,7 @@ import '../features/kg_home/screens/kg_day_screen.dart';
 import '../features/kg_home/screens/kg_home_screen.dart';
 import '../features/kg_home/screens/kg_readiness_screen.dart';
 import '../features/kg_home/screens/kg_week_screen.dart';
+import '../features/quran/models/reciters.dart';
 import '../features/child_memory/data/memory_models.dart';
 import '../features/child_memory/screens/account_deletion_screen.dart';
 import '../features/child_memory/screens/child_memory_screen.dart';
@@ -523,6 +524,7 @@ abstract final class AppRoutes {
     required int chapterNumber,
     required int initialVerse,
     required Map<String, List<dynamic>> quranData,
+    Reciter? initialReciter,
   }) =>
       _r(
         Screens.surahReading,
@@ -530,6 +532,7 @@ abstract final class AppRoutes {
           chapterNumber: chapterNumber,
           initialVerse: initialVerse,
           quranData: quranData,
+          initialReciter: initialReciter,
         ),
       );
 

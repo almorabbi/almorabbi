@@ -537,26 +537,130 @@ class KgReadingText {
   }
 }
 
+/// One word card from `focus.arabic.word_cards` (§13.4).
+///
+/// [word] is kept verbatim with its diacritics (never trimmed or edited).
+/// [image] and [audio] are repo-relative `docs/kg_home/…` paths, present only
+/// when the server verified the asset on disk — absent fields stay null.
+class KgWordCard {
+  const KgWordCard({
+    required this.word,
+    this.image,
+    this.audio,
+    this.pointToBody = false,
+  });
+
+  final String word;
+  final String? image;
+  final String? audio;
+
+  /// True for the 10 body-part words that deliberately carry no picture:
+  /// mobile shows «أشِرْ إلى … في جِسْمِك» instead of an image.
+  final bool pointToBody;
+
+  bool get hasMedia => image != null || audio != null || pointToBody;
+
+  static List<KgWordCard> listFrom(Object? v) => [
+    for (final j in _maps(v))
+      if (j['word'] is String && (j['word'] as String).trim().isNotEmpty)
+        KgWordCard(
+          word: j['word'] as String,
+          pointToBody: j['point_to_body'] == true,
+          image: j['point_to_body'] == true ? null : _str(j['image']),
+          audio: _str(j['audio']),
+        ),
+  ];
+}
+
+/// Optional short letter video from `focus.arabic.letter_video` (§13.4).
+///
+/// Shown ONLY as a single tile on Day 1 («شاهدوا معًا»), played on tap only,
+/// stopping cleanly at the end (no autoplay, no loop, no auto-next).
+class KgLetterVideo {
+  const KgLetterVideo({
+    required this.file,
+    this.poster,
+    this.durationSeconds,
+  });
+
+  final String file;
+  final String? poster;
+  final int? durationSeconds;
+
+  static KgLetterVideo? fromJson(Object? v) {
+    final j = _map(v);
+    final file = _str(j?['file']);
+    if (file == null) return null;
+    final dur = _int(j?['duration_s']);
+    return KgLetterVideo(
+      file: file,
+      poster: _str(j?['poster']),
+      durationSeconds: dur != null && dur > 0 ? dur : null,
+    );
+  }
+}
+
 /// `focus.arabic` — «كلمات الأسبوع»: the week's words and, in level 2, its
-/// sentences and reading text when it has any (§13.4). Fully vowelled, and
-/// kept exactly as sent: a dropped haraka changes what the child reads.
+/// sentences and reading text when it has any (§13.4), plus optional human
+/// audio, word cards, and letter video when present in the manifest. Fully
+/// vowelled, and kept exactly as sent: a dropped haraka changes what the child
+/// reads.
 class KgWeekWords {
   const KgWeekWords({
+    this.stage,
+    this.letter,
+    this.letterName,
+    this.sound,
     this.words = const [],
     this.sentences = const [],
     this.text,
+    this.letterSoundAudio,
+    this.letterNameAudio,
+    this.wordCards = const [],
+    this.letterVideo,
   });
 
+  final String? stage;
+  final String? letter;
+  final String? letterName;
+  final String? sound;
   final List<String> words;
   final List<String> sentences;
   final KgReadingText? text;
+  final String? letterSoundAudio;
+  final String? letterNameAudio;
+  final List<KgWordCard> wordCards;
+  final KgLetterVideo? letterVideo;
 
   bool get isEmpty => words.isEmpty && sentences.isEmpty && text == null;
 
+  bool get hasLetterAudio =>
+      letterSoundAudio != null || letterNameAudio != null;
+
+  bool get hasDayContent =>
+      !isEmpty ||
+      (stage == 'letter' && letter != null) ||
+      hasLetterAudio ||
+      letterVideo != null;
+
+  /// Word cards for display: uses server `word_cards` when present, otherwise
+  /// falls back to plain-text cards from `words` (no images, no audio buttons).
+  List<KgWordCard> get displayCards => wordCards.isNotEmpty
+      ? wordCards
+      : [for (final w in words) KgWordCard(word: w)];
+
   factory KgWeekWords.fromJson(Map<String, dynamic>? j) => KgWeekWords(
+    stage: _str(j?['stage']),
+    letter: _str(j?['letter']),
+    letterName: _str(j?['name']),
+    sound: _str(j?['sound']),
     words: _strings(j?['words']),
     sentences: _strings(j?['sentences']),
     text: KgReadingText.fromJson(j?['text']),
+    letterSoundAudio: _str(j?['letter_sound_audio']),
+    letterNameAudio: _str(j?['letter_name_audio']),
+    wordCards: KgWordCard.listFrom(j?['word_cards']),
+    letterVideo: KgLetterVideo.fromJson(j?['letter_video']),
   );
 }
 

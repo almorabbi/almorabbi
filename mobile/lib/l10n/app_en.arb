@@ -340,6 +340,10 @@
   "quranVerseCount": "Verses: {count}",
   "quranLoadError": "Error loading Quran: {error}",
   "quranChooseReciter": "Choose Reciter",
+  "quranRepeatAyah": "Repeat ayah",
+  "quranRepeatAyahTitle": "Repeat ayah (stops after count)",
+  "quranRepeatOff": "No repeat (continuous)",
+  "quranRepeatCount": "{count, plural, =1{1 time} other{{count} times}}",
   "quranPlayError": "Failed to play recitation. Check your internet connection.",
   "quranReciter": "Reciter",
   "quranStopRecitation": "Stop Recitation",
@@ -2585,5 +2589,14 @@
   "kgHomeWeekWords": "Words of the week",
   "kgHomeWeekSentences": "Sentences to read",
   "kgHomeWeekText": "Reading text",
-  "kgHomeWeekTextQuestions": "Comprehension questions"
+  "kgHomeWeekTextQuestions": "Comprehension questions",
+  "kgHomeListen": "Listen",
+  "kgHomeStopAudio": "Stop",
+  "kgHomeListenLetterSound": "Listen to letter sound",
+  "kgHomeListenLetterName": "Listen to letter name",
+  "kgHomeListenWord": "Listen to {word}",
+  "kgHomeAudioError": "Could not play the audio right now.",
+  "kgHomeWatchTogether": "Watch together",
+  "kgHomeLetterVideoHint": "A short letter video to watch together, then put the screen away.",
+  "kgHomePointToBody": "Point to {word} on your body"
 }

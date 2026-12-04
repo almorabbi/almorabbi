@@ -6,9 +6,12 @@
 """
 from __future__ import annotations
 
+import functools
 import html
+import json
 import random
 import re
+from pathlib import Path
 
 AR = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
 INK, SOFT, GOLD, CORAL, CREAM = "#0F6B5C", "#9DB8B2", "#F7C548", "#F4A492", "#FBF1DE"
@@ -16,6 +19,15 @@ DAYS = ["السبت", "الأحد", "الاثنين", "الثلاثاء", "ال�
 SHAPE_AR = {"circle": "دائرة", "square": "مربع", "triangle": "مثلث", "rectangle": "مستطيل", "star": "نجمة",
             "diamond": "معيّن", "sphere": "كرة", "cube": "مكعب", "cylinder": "أسطوانة", "cone": "مخروط"}
 SIDES = {"circle": 0, "square": 4, "triangle": 3, "rectangle": 4}
+_LETTER_STROKES_PATH = Path(__file__).resolve().parent.parent / "data" / "kg_letter_strokes.json"
+
+
+@functools.lru_cache(maxsize=1)
+def letter_strokes_data() -> dict:
+    """جدول مسارات كتابة الـ٢٨ حرفًا المنفردة (خط Noto Naskh Arabic OFL + جدول يدوي لنقاط البداية والأسهم)."""
+    if not _LETTER_STROKES_PATH.is_file():
+        return {"meta": {}, "letters": {}}
+    return json.loads(_LETTER_STROKES_PATH.read_text(encoding="utf-8"))
 
 
 def n(x) -> str:
@@ -425,6 +437,91 @@ def _strip(word: str) -> str:
     return "".join(c for c in word if not ("ً" <= c <= "ْ" or c == "ٰ"))
 
 
+def letter_trace_box(ch: str, size: int = 124, *, model: bool = False, arrows: bool = True) -> str:
+    """مربع تتبّع متّجهي للحرف العربي المنفرد بنقطة بداية ورقم جرّة وأسهم اتجاه (بدون اعتماد على خط النظام)."""
+    data = letter_strokes_data()
+    spec = data.get("letters", {}).get(ch)
+    if not spec:
+        return trace(ch, 96, 110, solid=model)
+
+    meta = data.get("meta", {})
+    c = int(meta.get("canvas", 600))
+    by = float(meta.get("baseline_y", 360))
+    ay = float(meta.get("ascender_y", 190))
+    dy = float(meta.get("descender_y", 485))
+
+    bg = CREAM if model else "#FFFFFF"
+    border = "#DFD2B8" if model else "#CBDAD6"
+    glyph_fill = "#B8D6CE" if model else "#E4F0EC"
+    glyph_op = "0.78" if model else "0.70"
+    glyph_stroke = "none" if model else f'stroke="{SOFT}" stroke-width="4" stroke-dasharray="10 10"'
+
+    # Tight viewBox around the inked glyph span (x: 60..540, y: 20..530) so letters
+    # appear ~25% larger and easier for 4–6 year old hands to trace on A4 paper.
+    vx, vy, vw, vh = 60, 20, 480, 510
+    parts = [
+        f'<svg class="trace ltrace{" ltrace-model" if model else ""}" width="{size}" height="{int(size * vh / vw)}" '
+        f'viewBox="{vx} {vy} {vw} {vh}" data-letter="{e(ch)}" role="img" aria-label="{e(spec["name"])}">',
+        f'<rect x="{vx + 6}" y="{vy + 6}" width="{vw - 12}" height="{vh - 12}" rx="30" fill="{bg}" stroke="{border}" stroke-width="5"/>',
+        f'<line x1="{vx + 22}" y1="{ay:.0f}" x2="{vx + vw - 22}" y2="{ay:.0f}" stroke="{INK}" stroke-opacity="0.16" stroke-width="3" stroke-dasharray="12 12"/>',
+        f'<line x1="{vx + 22}" y1="{by:.0f}" x2="{vx + vw - 22}" y2="{by:.0f}" stroke="{CORAL}" stroke-opacity="0.72" stroke-width="5"/>',
+        f'<line x1="{vx + 22}" y1="{dy:.0f}" x2="{vx + vw - 22}" y2="{dy:.0f}" stroke="{INK}" stroke-opacity="0.16" stroke-width="3" stroke-dasharray="12 12"/>',
+        f'<path data-role="glyph" d="{spec["glyph_d"]}" fill="{glyph_fill}" fill-opacity="{glyph_op}" {glyph_stroke}/>',
+    ]
+
+    # Dashed centerlines and directional arrows
+    for st in spec["strokes"]:
+        col = INK if st["num"] == 1 else "#1F5D7A"
+        sw = "8" if model else "6"
+        op = "0.95" if (model or arrows) else "0.55"
+        parts.append(
+            f'<path data-role="stroke" d="{st["d"]}" fill="none" stroke="{col}" stroke-opacity="{op}" '
+            f'stroke-width="{sw}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="18 14"/>'
+        )
+        if model or arrows:
+            for a in st["arrows"]:
+                parts.append(
+                    f'<g data-role="arrow" transform="translate({a["x"]:.1f},{a["y"]:.1f}) rotate({a["deg"]})">'
+                    f'<polygon points="22,0 -13,-14 -6,0 -13,14" fill="{col}" fill-opacity="{op}"/></g>'
+                )
+
+    # Dots (and numbered dot step badge on the guided model)
+    dots = spec.get("dots") or []
+    if dots:
+        for d in dots:
+            dr = max(13.0, float(d["r"]) * 0.72)
+            parts.append(
+                f'<circle data-role="dot-guide" cx="{d["cx"]:.1f}" cy="{d["cy"]:.1f}" r="{dr:.1f}" '
+                f'fill="none" stroke="{INK}" stroke-width="5" stroke-dasharray="8 7"/>'
+                f'<circle cx="{d["cx"]:.1f}" cy="{d["cy"]:.1f}" r="7" fill="#E07A5F"/>'
+            )
+        if model and spec.get("dot_step_num"):
+            d0 = dots[0]
+            bx = min(c - 34.0, float(d0["cx"]) + 38.0)
+            by_d = max(34.0, float(d0["cy"]) - 28.0)
+            parts.append(
+                f'<circle data-role="step-badge" cx="{bx:.1f}" cy="{by_d:.1f}" r="22" fill="{GOLD}" stroke="#094A40" stroke-width="4"/>'
+                f'<text x="{bx:.1f}" y="{by_d + 11:.1f}" text-anchor="middle" font-size="31" font-weight="800" fill="#094A40">{n(spec["dot_step_num"])}</text>'
+            )
+
+    # Numbered start dots
+    for st in spec["strokes"]:
+        sx, sy = float(st["start"]["x"]), float(st["start"]["y"])
+        fill_c = "#E07A5F" if st["num"] == 1 else "#D9822B"
+        if model:
+            parts.append(
+                f'<circle data-role="start-dot" cx="{sx:.1f}" cy="{sy:.1f}" r="22" fill="{fill_c}" stroke="{CREAM}" stroke-width="5"/>'
+                f'<text x="{sx:.1f}" y="{sy + 11:.1f}" text-anchor="middle" font-size="30" font-weight="800" fill="#FFFFFF">{n(st["num"])}</text>'
+            )
+        else:
+            parts.append(
+                f'<circle data-role="start-dot" cx="{sx:.1f}" cy="{sy:.1f}" r="14" fill="{fill_c}" fill-opacity="0.88" stroke="#FFFFFF" stroke-width="3"/>'
+            )
+
+    parts.append("</svg>")
+    return "".join(parts)
+
+
 def _letter_trace(p, rnd):
     ch, words = p["letter"], p["words"]
     pool = [c for c in "ابتجدرسكلمنهوي" if c != ch and not (ch == "أ" and c == "ا")]
@@ -433,7 +530,22 @@ def _letter_trace(p, rnd):
         grid[i] = ch
     cells = "".join(f'<span class="cellnum big">{c}</span>' for c in grid)
     wl = " ".join(f'<span class="word">{e(w)}</span>' for w in words)
-    return [task("تتبَّع الحرف ثم اكتبه", trace(ch, 96, 110, solid=True) + "".join(trace(ch, 96, 110) for _ in range(4)) + lines(1)),
+
+    spec = letter_strokes_data().get("letters", {}).get(ch)
+    if spec:
+        boxes = (
+            letter_trace_box(ch, 132, model=True, arrows=True)
+            + letter_trace_box(ch, 122, model=False, arrows=True)
+            + letter_trace_box(ch, 122, model=False, arrows=True)
+            + letter_trace_box(ch, 122, model=False, arrows=False)
+            + letter_trace_box(ch, 122, model=False, arrows=False)
+        )
+        guide = f'<p class="lguide"><b>اتجاه الكتابة ({e(spec["summary_badge"])}):</b> {e(spec["table_line_ar"])}</p>'
+        trace_block = f'<div class="ltrace-row">{boxes}</div>{guide}' + lines(1)
+    else:
+        trace_block = trace(ch, 96, 110, solid=True) + "".join(trace(ch, 96, 110) for _ in range(4)) + lines(1)
+
+    return [task("تتبَّع الحرف ثم اكتبه", trace_block),
             task("ضع دائرة حول الحرف كلما وجدته", f'<div class="grid8">{cells}</div>'),
             task("ضع دائرة حول الحرف في أول كل كلمة، وانطق صوته", f'<div class="row words">{wl}</div>')], \
            [f"الحرف في الشبكة: {n(grid.count(ch))} مرات", f"الحرف في أول الكلمات: {n(len(words))}"]
@@ -511,6 +623,9 @@ h2{font-size:22px;margin:8px 0 2px}.who{font-size:12px;display:flex;gap:18px;mar
 .cellnum{border:1.5px solid #9DB8B2;border-radius:6px;min-height:30px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px}
 .cellnum.big{font-size:26px;min-height:42px}.cellnum.wide{font-size:13px}.strip:has(.wide){grid-template-columns:repeat(7,1fr)}
 .wline{border-bottom:1.5px solid #F4A492;height:34px;margin:2px 0}.wline.short{display:inline-block;width:110px;height:22px;margin:0 8px}
+.ltrace-row{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:4px 0}
+.ltrace{display:block;flex:0 0 auto}
+.lguide{font-size:11.5px;line-height:1.55;color:#094A40;background:#FBF1DE;border-right:3px solid #E07A5F;border-radius:6px;padding:4px 8px;margin:6px 0 4px}
 .slot{width:28px;height:28px;border:2px dashed #F4A492;border-radius:6px;display:inline-block;margin:0 2px}
 .lbl{font-weight:800;min-width:74px}.word{font-size:30px;font-weight:800;margin:0 12px}.sent{font-size:26px;font-weight:800;margin:4px 0}
 .en{font-family:Cairo,Arial,sans-serif}.cellbox{display:inline-flex;flex-direction:column;align-items:center;font-size:13px;margin:0 6px}

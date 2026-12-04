@@ -20,12 +20,16 @@ if REPO:
     DATA = REPO / "ops" / "data" / "kg_home"
     CONTENT = REPO / "knowledge_base" / "curriculum" / "kg_home"
     SHEETS = REPO / "backend" / "app" / "services" / "kg_sheets.py"
+    MEDIA = REPO / "backend" / "app" / "services" / "kg_media.py"
+    MEDIA_MANIFEST = REPO / "docs" / "kg_home" / "manifest.json"
     GLM_LOG = Path(tempfile.gettempdir()) / "kg_home_glm_usage.jsonl"
 else:
     APP = Path(os.environ.get("KG_APP_ROOT", "/tmp/kg-main-snap"))
     DATA = HERE
     CONTENT = HERE / "content" / "kg_home"
     SHEETS = HERE / "kg_sheets.py"
+    MEDIA = HERE / "kg_media.py"
+    MEDIA_MANIFEST = APP / "docs" / "kg_home" / "manifest.json"
     GLM_LOG = HERE / "glm_usage.jsonl"
 
 BANKS = DATA / "banks"
@@ -39,6 +43,14 @@ STORIES = APP / "mobile" / "assets" / "data" / "stories.json"
 def load_sheets():
     """وحدة أوراق العمل (تعيش في الباك إند لأنه من يخدم صفحة الطباعة)."""
     spec = importlib.util.spec_from_file_location("kg_sheets", SHEETS)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def load_media():
+    """وحدة وسائط «روضة البيت» والـmanifest (نفس نمط load_sheets)."""
+    spec = importlib.util.spec_from_file_location("kg_media", MEDIA)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod

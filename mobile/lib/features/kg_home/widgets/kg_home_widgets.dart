@@ -23,6 +23,7 @@ import '../../program/data/story_models.dart';
 import '../../programs/providers/programs_providers.dart'
     show programChildProfile;
 import '../../programs/widgets/program_widgets.dart';
+import '../../quran/models/reciters.dart';
 import '../../quran/models/surah_names.dart';
 import '../../quran/providers/quran_providers.dart';
 import '../../tools/data/hijri_date.dart' show arabicDigits;
@@ -388,6 +389,7 @@ Future<void> openKgSurah(
       chapterNumber: surah,
       initialVerse: ayah,
       quranData: data,
+      initialReciter: kDefaultMuallimReciter,
     ),
   );
 }
@@ -444,6 +446,53 @@ final kgHomeOpenUrlProvider = Provider<Future<bool> Function(Uri)>(
 /// (a review week) — callers hide the button then.
 Uri? kgWorksheetsUri(WidgetRef ref, String? worksheetsUrl) =>
     ref.watch(tgClientProvider).kgHomeWorksheetsUri(worksheetsUrl);
+
+/// Resolves a repo-relative `docs/kg_home/…` media path against the API host
+/// (same static `/docs` mount as `lesson-assets`). Returns null for anything
+/// outside `docs/kg_home/` so no dead or external URL is ever constructed.
+Uri? kgMediaUri(WidgetRef ref, String? relPath) {
+  final path = relPath?.trim() ?? '';
+  if (!path.startsWith('docs/kg_home/') ||
+      path.contains('..') ||
+      path.contains('//') ||
+      path.contains('\\') ||
+      path.contains(' ')) {
+    return null;
+  }
+  return ref.watch(tgClientProvider).kgHomeWorksheetsUri('/$path');
+}
+
+/// Formats a duration in seconds as `m:ss`, using Arabic-Indic digits in
+/// Arabic locale.
+String kgFormatDuration(BuildContext context, int seconds) {
+  final safe = seconds < 0 ? 0 : seconds;
+  final m = safe ~/ 60;
+  final s = safe % 60;
+  if (_arabic(context)) {
+    final sStr = s < 10
+        ? '${arabicDigits(0)}${arabicDigits(s)}'
+        : arabicDigits(s);
+    return '${arabicDigits(m)}:$sStr';
+  }
+  return '$m:${s.toString().padLeft(2, '0')}';
+}
+
+/// Opens a letter video in the app's existing [VideoPlayerScreen] (paused on
+/// the poster frame until tapped; stops cleanly at the end; no autoplay/loop).
+void openKgLetterVideo(
+  BuildContext context, {
+  required Uri videoUri,
+  required String title,
+  Uri? posterUri,
+}) {
+  Navigator.of(context).push(
+    AppRoutes.video(
+      videoUri.toString(),
+      title,
+      thumbnailUrl: posterUri?.toString(),
+    ),
+  );
+}
 
 /// Opens the sheets in the browser, where the parent prints them.
 Future<void> openKgWorksheets(
