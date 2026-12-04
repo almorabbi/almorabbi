@@ -575,7 +575,7 @@ def _en_letter(p, rnd):
     return [task(f"تتبَّع الحرف {L} {L.lower()} ثم اكتبه", '<div dir="ltr">' + trace(L, 84, 96, solid=True) + "".join(trace(L, 84, 96) for _ in range(3))
                  + trace(L.lower(), 84, 96, solid=True) + "".join(trace(L.lower(), 84, 96) for _ in range(3)) + "</div>" + lines(1)),
             task(f"ضع دائرة حول الحرف {L} {L.lower()}", f'<div class="grid8" dir="ltr">{cells}</div>'),
-            task("اقرأ مع والدك وضع خطًّا تحت الحرف", f'<div class="row words" dir="ltr">{wl}</div>')], \
+            task("اقرأ مع أهلك وضع خطًّا تحت الحرف", f'<div class="row words" dir="ltr">{wl}</div>')], \
            [f"الحرف في الشبكة: {n(hits)} مرات"]
 
 
