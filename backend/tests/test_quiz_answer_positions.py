@@ -212,3 +212,35 @@ def test_balancer_is_a_no_op_on_the_committed_data():
                          text=True, check=False)
     assert out.returncode == 0, out.stdout + out.stderr
     assert "files that would change: 0" in out.stdout, out.stdout
+
+
+def test_quizzes_and_games_have_no_duplicates_or_placeholders():
+    """Guard against duplicate choices, missing rationales, or leaked placeholders."""
+    bad = []
+    for name, i, q in _lesson_questions():
+        opts = q.get("answerOptions") or []
+        texts = [o.get("text", "").strip() for o in opts]
+        if len(texts) != len(set(texts)) or any(not t for t in texts):
+            bad.append(f"lesson:{name}[{i}] dup_or_empty_option")
+        for j, o in enumerate(opts):
+            if not o.get("rationale", "").strip():
+                bad.append(f"lesson:{name}[{i}][{j}] empty_rationale")
+        raw = json.dumps(q, ensure_ascii=False)
+        for leak in ("الكود يشير", "غير متاح", "ابن باز", "ابن عثيمين"):
+            if leak in raw:
+                bad.append(f"lesson:{name}[{i}] leak={leak}")
+
+    for path in sorted(GAMES_DIR.glob("*.json")):
+        pack = json.loads(path.read_text(encoding="utf-8"))
+        for lv in pack.get("levels", []):
+            for q in lv.get("questions", []):
+                opts = q.get("options") or []
+                texts = [o.get("text", "").strip() for o in opts]
+                if len(texts) != len(set(texts)) or any(not t for t in texts):
+                    bad.append(f"game:{path.name}/{q['id']} dup_or_empty_option")
+                for o in opts:
+                    if not o.get("rationale", "").strip():
+                        bad.append(f"game:{path.name}/{q['id']}.{o['key']} empty_rat")
+                    if "غير متاح" in o.get("text", ""):
+                        bad.append(f"game:{path.name}/{q['id']}.{o['key']} placeholder")
+    assert not bad, bad[:15]

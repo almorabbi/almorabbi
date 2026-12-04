@@ -614,14 +614,14 @@
           "context": "Feelings of envy can be gently guided into gratitude and goal-setting.",
           "options": [
             {
-              "key": "b",
-              "text": "'You are a jealous, bad kid'",
-              "rationale": "❌ Shaming labels make children hide their feelings."
-            },
-            {
               "key": "c",
               "text": "'Go break your friend's game'",
               "rationale": "❌ Harmful and unacceptable behavior."
+            },
+            {
+              "key": "b",
+              "text": "'You are a jealous, bad kid'",
+              "rationale": "❌ Shaming labels make children hide their feelings."
             },
             {
               "key": "a",

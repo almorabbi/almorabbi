@@ -342,7 +342,13 @@ class _OptionTile extends StatelessWidget {
     }
 
     final onColored = isCorrectFeedback || isWrongFeedback;
-    final letter = String.fromCharCode('أ'.codeUnitAt(0) + index);
+    const arLetters = ['أ', 'ب', 'ج', 'د', 'هـ', 'و'];
+    const enLetters = ['A', 'B', 'C', 'D', 'E', 'F'];
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final alphabet = isArabic ? arLetters : enLetters;
+    final letter = index >= 0 && index < alphabet.length
+        ? alphabet[index]
+        : '${index + 1}';
 
     Widget tile = Material(
       color: bgColor,

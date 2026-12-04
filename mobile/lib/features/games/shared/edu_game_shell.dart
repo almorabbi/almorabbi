@@ -175,6 +175,10 @@ class _EduGameShellState extends ConsumerState<EduGameShell> {
         appBar: AppBar(
           backgroundColor: widget.theme.surfaceColor,
           foregroundColor: widget.theme.textColor,
+          titleTextStyle: Theme.of(context).appBarTheme.titleTextStyle?.copyWith(
+                color: widget.theme.textColor,
+                fontSize: 20,
+              ),
           title: Text(widget.theme.localizedName(context)),
         ),
         body: ErrorRetryView(error: _packError!, onRetry: _retryLoad),
@@ -444,8 +448,12 @@ class _EduGameRunnerState extends ConsumerState<EduGameRunner> {
       appBar: AppBar(
         backgroundColor: widget.theme.surfaceColor,
         foregroundColor: widget.theme.textColor,
+        titleTextStyle: Theme.of(context).appBarTheme.titleTextStyle?.copyWith(
+              color: widget.theme.textColor,
+              fontSize: 19,
+            ),
         title: Text(AppLocalizations.of(context)
-            .eduGameLevelTitle(widget.theme.localizedName(context), widget.level)),
+            .eduGameLevelTitle(widget.level, widget.theme.localizedName(context))),
         actions: [
           IconButton(
             icon: Icon(_paused ? Icons.play_arrow : Icons.pause),

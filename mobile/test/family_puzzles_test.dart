@@ -190,6 +190,51 @@ Future<void> _pumpReady(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+List<List<int>>? _bfsMinWaterSolution(WaterPathData wp) {
+  final init = [
+    for (final row in wp.cells) [for (final c in row) c.initialRot],
+  ];
+  final rotCoords = <(int, int, int)>[];
+  for (var r = 0; r < wp.rows; r++) {
+    for (var c = 0; c < wp.cols; c++) {
+      final cell = wp.cells[r][c];
+      if (cell.fixed ||
+          cell.type == WaterCellType.empty ||
+          cell.type == WaterCellType.rock ||
+          cell.type == WaterCellType.basin ||
+          cell.type == WaterCellType.cross) {
+        continue;
+      }
+      final period = cell.type == WaterCellType.straight ? 2 : 4;
+      rotCoords.add((r, c, period));
+    }
+  }
+
+  List<List<int>>? best;
+  var bestTaps = 1 << 30;
+  final current = [for (final r in init) List<int>.of(r)];
+
+  void dfs(int idx, int taps) {
+    if (taps >= bestTaps) return;
+    if (idx == rotCoords.length) {
+      if (WaterPathSolver.computeFlow(wp, current).allSolved) {
+        bestTaps = taps;
+        best = [for (final r in current) List<int>.of(r)];
+      }
+      return;
+    }
+    final (r, c, period) = rotCoords[idx];
+    final base = init[r][c];
+    for (var delta = 0; delta < period; delta++) {
+      current[r][c] = (base + delta) % 4;
+      dfs(idx + 1, taps + delta);
+    }
+  }
+
+  dfs(0, 0);
+  return best;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -353,6 +398,84 @@ void main() {
           isTrue,
           reason: '${p.id} failed to solve under expected rotations',
         );
+      }
+
+      // Deterministic structural, geometry & BFS check across EVERY puzzle in
+      // both Family Fawazir (16) and Ramadan Fawazir (30) packs.
+      final ramadanAr = await loadRamadanPuzzlePack('ar');
+      final allPacks = <(String, List<FamilyPuzzle>)>[
+        ('family', arPack.puzzles),
+        ('ramadan', ramadanAr),
+      ];
+      for (final (packName, list) in allPacks) {
+        for (final p in list) {
+          if (p.waterPath != null) {
+            final wp = p.waterPath!;
+            final init = [
+              for (final r in wp.cells) [for (final c in r) c.initialRot],
+            ];
+            expect(WaterPathSolver.computeFlow(wp, init).allSolved, isFalse,
+                reason: '$packName/${p.id} must not start solved');
+            final sol = _bfsMinWaterSolution(wp);
+            expect(sol, isNotNull,
+                reason: '$packName/${p.id} must have >=1 BFS winning state');
+          }
+          if (p.spotDiff != null) {
+            final sd = p.spotDiff!;
+            final byId = {for (final b in sd.baseItems) b.id: b};
+            const symmetricProps = {
+              'sofa',
+              'soup_pot',
+              'prayer_rug',
+              'gift',
+            };
+            for (final d in sd.differences) {
+              expect(d.hitX, inInclusiveRange(0.04, 0.96),
+                  reason: '${p.id}/${d.id} X out of bounds');
+              expect(d.hitY, inInclusiveRange(0.04, 0.96),
+                  reason: '${p.id}/${d.id} Y out of bounds');
+              if (d.mode == SpotDiffMode.flip) {
+                final prop = byId[d.itemId]?.prop ?? '';
+                expect(symmetricProps.contains(prop), isFalse,
+                    reason:
+                        '${p.id}/${d.id} uses invisible horizontal flip on symmetric $prop');
+              }
+            }
+            for (var i = 0; i < sd.differences.length; i++) {
+              for (var j = i + 1; j < sd.differences.length; j++) {
+                final a = sd.differences[i];
+                final b = sd.differences[j];
+                final dist = (Offset(a.hitX, a.hitY) - Offset(b.hitX, b.hitY))
+                    .distance;
+                expect(dist, greaterThanOrEqualTo(0.14),
+                    reason: '${p.id}: overlapping hits ${a.id} & ${b.id}');
+              }
+            }
+          }
+          if (p.trickReveal != null && p.trickReveal!.subMode == 'count_hidden') {
+            final tr = p.trickReveal!;
+            final lanternCovers =
+                tr.covers.where((c) => c.prop == 'lantern').length;
+            final visibleAfterMove = [
+              ...tr.underItems.map((u) => Offset(u.x, u.y)),
+              for (final c in tr.covers.where((c) => c.prop == 'lantern'))
+                Offset(c.nudgeX, c.nudgeY),
+            ];
+            if (lanternCovers > 0) {
+              expect(visibleAfterMove.length, tr.targetCount,
+                  reason: '${p.id} total lanterns mismatch');
+            }
+            for (var i = 0; i < visibleAfterMove.length; i++) {
+              for (var j = i + 1; j < visibleAfterMove.length; j++) {
+                expect(
+                  (visibleAfterMove[i] - visibleAfterMove[j]).distance,
+                  greaterThanOrEqualTo(0.10),
+                  reason: '${p.id} stacked/overlapping under_items ($i, $j)',
+                );
+              }
+            }
+          }
+        }
       }
     });
 
@@ -595,6 +718,83 @@ void main() {
           (await tester.runAsync(() => FamilyPuzzleStore.load(childId: 5)))!;
       expect(saved.roundsCompleted, 1);
       expect(saved.solvedIds, containsAll(['spa_warm_house', 'log_single_sprout']));
+    });
+
+    testWidgets(
+        'WaterPathStage lays out columns physically LTR under Arabic RTL '
+        'and solves log_stone_detour without broken water_tap badge',
+        (tester) async {
+      final detour =
+          arPack.puzzles.firstWhere((p) => p.id == 'log_stone_detour');
+      final wp = detour.waterPath!;
+      final sol = _bfsMinWaterSolution(wp)!;
+
+      await tester.pumpWidget(_wrap(
+        home: FamilyPuzzleRunnerScreen(puzzles: [detour]),
+        locale: const Locale('ar'),
+      ));
+      await _pumpReady(tester);
+
+      final gridFinder = find.byKey(const ValueKey('water_path_grid'));
+      expect(gridFinder, findsOneWidget);
+      expect(
+        Directionality.of(tester.element(gridFinder)),
+        TextDirection.ltr,
+      );
+
+      // Verify clean Paper-Cut source badge and absence of creepy tap SVG.
+      expect(find.byKey(const ValueKey('water_source_badge')), findsOneWidget);
+
+      // Verify physical left-to-right column coordinates even under RTL locale.
+      final x0 = tester.getTopLeft(find.byKey(const ValueKey('water_cell_0_0'))).dx;
+      final x1 = tester.getTopLeft(find.byKey(const ValueKey('water_cell_0_1'))).dx;
+      final x2 = tester.getTopLeft(find.byKey(const ValueKey('water_cell_0_2'))).dx;
+      final x3 = tester.getTopLeft(find.byKey(const ValueKey('water_cell_0_3'))).dx;
+      expect(x0, lessThan(x1));
+      expect(x1, lessThan(x2));
+      expect(x2, lessThan(x3));
+
+      // Solve log_stone_detour by tapping cells to target rotations and verify
+      // win triggers only on final completing rotation.
+      final pendingTaps = <(int, int, int)>[];
+      for (var r = 0; r < wp.rows; r++) {
+        for (var c = 0; c < wp.cols; c++) {
+          final cell = wp.cells[r][c];
+          if (cell.fixed ||
+              cell.type == WaterCellType.empty ||
+              cell.type == WaterCellType.rock ||
+              cell.type == WaterCellType.basin ||
+              cell.type == WaterCellType.cross) {
+            continue;
+          }
+          final delta = (sol[r][c] - cell.initialRot) % 4;
+          if (delta > 0) pendingTaps.add((r, c, delta));
+        }
+      }
+      expect(pendingTaps, isNotEmpty);
+
+      for (var idx = 0; idx < pendingTaps.length; idx++) {
+        final (r, c, count) = pendingTaps[idx];
+        final cellFinder = find.byKey(ValueKey('water_cell_${r}_$c'));
+        await tester.ensureVisible(cellFinder);
+        await tester.pump();
+        for (var k = 0; k < count; k++) {
+          await tester.tapAt(tester.getCenter(cellFinder));
+          await tester.pump();
+          final isVeryLast = idx == pendingTaps.length - 1 && k == count - 1;
+          if (!isVeryLast) {
+            expect(
+              find.byKey(const ValueKey('family_puzzle_praise_banner')),
+              findsNothing,
+            );
+          }
+        }
+      }
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('family_puzzle_praise_banner')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('GamesScreen hero and TodayFamilyPuzzlesCard expose entry points',

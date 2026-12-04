@@ -94,9 +94,10 @@
           {
             "id": "d5",
             "item_id": "sofa",
-            "mode": "flip",
+            "mode": "scale",
             "hit_x": 0.24,
-            "hit_y": 0.72
+            "hit_y": 0.72,
+            "alt_scale": 0.19
           }
         ]
       },
@@ -257,9 +258,10 @@
           {
             "id": "d1",
             "item_id": "pot",
-            "mode": "flip",
+            "mode": "swap",
             "hit_x": 0.2,
-            "hit_y": 0.34
+            "hit_y": 0.34,
+            "alt_prop": "dates_bowl"
           },
           {
             "id": "d2",
@@ -414,17 +416,10 @@
             "scale": 0.15
           },
           {
-            "id": "u_vis_2",
+            "id": "u_hid_stack",
             "prop": "lantern",
             "x": 0.5,
             "y": 0.24,
-            "scale": 0.15
-          },
-          {
-            "id": "u_hid_stack",
-            "prop": "lantern",
-            "x": 0.51,
-            "y": 0.25,
             "scale": 0.14
           },
           {
@@ -464,8 +459,8 @@
             "y": 0.24,
             "scale": 0.17,
             "movable": true,
-            "nudge_x": 0.36,
-            "nudge_y": 0.22
+            "nudge_x": 0.33,
+            "nudge_y": 0.24
           },
           {
             "id": "c_sofa",

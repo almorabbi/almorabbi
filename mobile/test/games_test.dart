@@ -11,13 +11,20 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:almorabbi/api/tg_client.dart';
+import 'package:almorabbi/features/games/emotion_maze/emotion_maze_game.dart';
 import 'package:almorabbi/features/games/shared/edu_game_models.dart';
+import 'package:almorabbi/features/games/shared/edu_game_shell.dart';
 import 'package:almorabbi/features/games/shared/edu_game_ui.dart';
+import 'package:almorabbi/features/routine/providers/child_mode_providers.dart';
 import 'package:almorabbi/l10n/app_localizations.dart';
 import 'package:almorabbi/l10n/content_direction.dart';
+import 'package:almorabbi/theme/app_theme.dart';
 
 /// The four packs, by the id the shell loads them with ([EduGameTheme.id]).
 const _games = ['data_defender', 'tree_of_deeds', 'emotion_maze', 'healthy_hero'];
@@ -81,6 +88,15 @@ void main() {
             expect(q.options.where((o) => o.isCorrect).length, 1, reason: q.id);
             expect(q.options.every((o) => o.text.trim().isNotEmpty), isTrue,
                 reason: q.id);
+            expect(
+              q.options.map((o) => o.text.trim()).toSet().length,
+              4,
+              reason: '${q.id} has duplicate options',
+            );
+            for (final o in q.options) {
+              expect(o.text.contains('غير متاح'), isFalse,
+                  reason: '${q.id}.${o.key} contains placeholder text');
+            }
           }
         }
       }
@@ -403,6 +419,100 @@ void main() {
       expect(find.text('Data Defender'), findsNothing);
       expect(find.text('Easy'), findsNothing);
     });
+
+    testWidgets(
+        'EduGameRunner and EduLevelSelectionScreen keep AppBar title order and theme textColor contrast over AppTheme',
+        (tester) async {
+      GoogleFonts.config.allowRuntimeFetching = false;
+      final theme = const EmotionMazeGame().theme;
+      final questions = [
+        const EduQuestion(
+          id: 'q1',
+          question: 'اختبار التباين',
+          options: [
+            EduOption(text: 'صح', isCorrect: true, key: 'a'),
+            EduOption(text: 'غلط', isCorrect: false, key: 'b'),
+          ],
+        ),
+      ];
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            childModeProvider.overrideWith((ref) => _IdleChildModeNotifier()),
+          ],
+          child: MaterialApp(
+            locale: const Locale('ar'),
+            theme: AppTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: EduGameRunner(
+              theme: theme,
+              level: 1,
+              questions: questions,
+              onComplete: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      const expectedArTitle = 'متاهة المشاعر — مستوى 1';
+      expect(find.text(expectedArTitle), findsOneWidget);
+      expect(find.textContaining('1 — مستوى'), findsNothing);
+      final arTitleCtx = tester.element(find.text(expectedArTitle));
+      expect(DefaultTextStyle.of(arTitleCtx).style.color, theme.textColor);
+      expect(DefaultTextStyle.of(arTitleCtx).style.color,
+          isNot(AppTheme.textPrimary));
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            childModeProvider.overrideWith((ref) => _IdleChildModeNotifier()),
+          ],
+          child: MaterialApp(
+            locale: const Locale('en'),
+            theme: AppTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: EduGameRunner(
+              theme: theme,
+              level: 1,
+              questions: questions,
+              onComplete: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      const expectedEnTitle = 'Emotion Maze — Level 1';
+      expect(find.text(expectedEnTitle), findsOneWidget);
+      final enTitleCtx = tester.element(find.text(expectedEnTitle));
+      expect(DefaultTextStyle.of(enTitleCtx).style.color, theme.textColor);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('ar'),
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: EduLevelSelectionScreen(
+            theme: theme,
+            progress: const EduGameProgress(gameId: 'emotion_maze'),
+            onPlay: (_) {},
+            onBack: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final lobbyTitleCtx = tester.element(find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text('متاهة المشاعر'),
+      ));
+      expect(DefaultTextStyle.of(lobbyTitleCtx).style.color, theme.textColor);
+    });
   });
 
   group('EduGameProgress Tests', () {
@@ -419,4 +529,15 @@ void main() {
       expect(progress.highestUnlockedLevel, 1);
     });
   });
+}
+
+class _NullTgClient implements TgClient {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+class _IdleChildModeNotifier extends ChildModeNotifier {
+  _IdleChildModeNotifier() : super(_NullTgClient()) {
+    state = const ChildModeState();
+  }
 }

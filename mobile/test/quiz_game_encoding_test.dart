@@ -58,5 +58,9 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text(_arabicQuestion), findsOneWidget);
+    // Option choices list ['أ', 'ب', 'ج', 'د'] + badges must never use ؤ/إ/ئ.
+    for (final bad in const ['ؤ', 'إ', 'ئ']) {
+      expect(find.text(bad), findsNothing);
+    }
   });
 }

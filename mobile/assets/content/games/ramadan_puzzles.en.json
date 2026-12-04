@@ -900,9 +900,10 @@
           {
             "id": "d4",
             "item_id": "rug",
-            "mode": "flip",
+            "mode": "scale",
             "hit_x": 0.8,
-            "hit_y": 0.7
+            "hit_y": 0.7,
+            "alt_scale": 0.14
           }
         ]
       },
@@ -2996,9 +2997,10 @@
           {
             "id": "d2",
             "item_id": "gift",
-            "mode": "flip",
+            "mode": "scale",
             "hit_x": 0.54,
-            "hit_y": 0.72
+            "hit_y": 0.72,
+            "alt_scale": 0.12
           },
           {
             "id": "d3",
@@ -3019,7 +3021,7 @@
       },
       "title": "Eve of Eid Preparation",
       "subtitle": "Joy knocks at the door — spot all 4 changes before Eid morning.",
-      "parent_whisper": "Inspect the Eid sweets size, gift angle, and the bowl of dates.",
+      "parent_whisper": "Inspect the Eid sweets size, gift size, and the bowl of dates.",
       "praise": "Wonderful teamwork — Eid Mubarak in advance 🌙",
       "audio_path": "docs/ramadan_audio/en/puzzles/night_29.m4a"
     },

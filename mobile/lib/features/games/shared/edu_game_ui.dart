@@ -38,6 +38,10 @@ class EduLevelSelectionScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: theme.surfaceColor,
         foregroundColor: theme.textColor,
+        titleTextStyle: Theme.of(context).appBarTheme.titleTextStyle?.copyWith(
+              color: theme.textColor,
+              fontSize: 20,
+            ),
         title: Text(theme.localizedName(context)),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),

@@ -467,7 +467,7 @@ class _QuizGameScreenState extends ConsumerState<QuizGameScreen> {
           ),
           const SizedBox(height: 4),
           Align(
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerEnd,
             child: Text(AppLocalizations.of(context).quizTimeSeconds(_timeLeft),
                 style: TextStyle(
                     fontSize: 13,
@@ -499,10 +499,13 @@ class _QuizGameScreenState extends ConsumerState<QuizGameScreen> {
                     offset: const Offset(0, 4))
               ],
             ),
-            child: Text(
-              q['question'] as String,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-              textAlign: TextAlign.right,
+            child: Directionality(
+              textDirection: TextDirection.rtl,
+              child: Text(
+                q['question'] as String,
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                textAlign: TextAlign.start,
+              ),
             ),
           )
               .animate()
@@ -562,15 +565,23 @@ class _QuizGameScreenState extends ConsumerState<QuizGameScreen> {
                                 color: Dt.surface,
                               )
                             : Text(
-                                String.fromCharCode(0x0623 + i), // أ ب ت ث
+                                const ['أ', 'ب', 'ج', 'د', 'هـ', 'و']
+                                        .elementAtOrNull(i) ??
+                                    '${i + 1}',
                                 style: TextStyle(
                                     fontSize: 14, color: Colors.grey[700]),
                               ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: Text(choices[i] as String,
-                            style: const TextStyle(fontSize: 15)),
+                        child: Directionality(
+                          textDirection: TextDirection.rtl,
+                          child: Text(
+                            choices[i] as String,
+                            textAlign: TextAlign.start,
+                            style: const TextStyle(fontSize: 15),
+                          ),
+                        ),
                       ),
                     ],
                   ),

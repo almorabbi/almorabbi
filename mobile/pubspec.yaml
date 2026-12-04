@@ -1,7 +1,7 @@
 name: almorabbi
 description: "المربي الذكي — مساعد تربوي إسلامي آمن للأهل (Flutter / Android-first)."
 publish_to: 'none'
-version: 2.1.0+134
+version: 2.1.1+135
 
 environment:
   sdk: ^3.12.1

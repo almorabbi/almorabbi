@@ -128,6 +128,13 @@ void main() {
       expect(find.text('قيمة نبوية'), findsOneWidget);
       expect(find.text('عقاب'), findsOneWidget);
       expect(find.text('صراخ'), findsOneWidget);
+      // Verify Arabic option badges use أ ب ج د — never U+0624..U+0626 (ؤ إ ئ).
+      for (final ch in const ['أ', 'ب', 'ج', 'د']) {
+        expect(find.text(ch), findsOneWidget);
+      }
+      for (final bad in const ['ؤ', 'إ', 'ئ']) {
+        expect(find.text(bad), findsNothing);
+      }
     });
 
     testWidgets('tapping an option locks feedback and shows next button',
