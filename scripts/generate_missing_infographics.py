@@ -625,7 +625,10 @@ def main():
 
     print(f"\n✓ Downloaded (harvest): {downloaded}")
     print(f"→ Triggered this run: {triggered} (+{recovered} recovered from disk)")
-    print(f"❌ Failed to trigger: {len(failed)} - {failed}")
+    if failed:
+        print(f"❌ Failed to trigger: {len(failed)} - {failed}")
+    else:
+        print("✓ Nothing failed to trigger" + (" (nothing left to do)" if not triggered else ""))
     print(f"⛔ Blocked (no source): {len(blocked)} - {blocked}")
     if stale:
         print(f"🚫 Stale source (not on the notebook): {len(stale)} - {stale[:8]}")

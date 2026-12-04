@@ -1,0 +1,159 @@
+{
+  "generated_at": "2026-11-02T15:47:45Z",
+  "mcp_server": "https://shamela.link/mcp",
+  "validator_tool": "tg_validate_kb_unit",
+  "description": "حزمة وحدات معرفة محققة ومفحوصة بالكامل من «وصلة الشاملة» (shamela.link/mcp) تغطي أهم موضوعات التربية الإسلامية والعقيدة التي حُجرت سابقًا في ops/data/kb_fidelity/quarantined.json بسبب تلف استخراج PDF أو غياب المصدر.",
+  "units": [
+    {
+      "id": "shm-isl-01-quran-prayer",
+      "file": "ops/data/shamela_verified_units/shm-isl-01-quran-prayer.json",
+      "domain": "islamic_parenting",
+      "title": "التدرج في تعليم الأبناء القرآن والصلاة والآداب اليومية بالرفق",
+      "shamela_book_id": 96478,
+      "shamela_page_ids": [121, 122, 123, 124],
+      "printed_pages": "124-127",
+      "remediates_quarantined_ids": ["isl-707601b0", "gap-v6-salah-love-7-10-01"],
+      "fingerprint": "c97daaa2df91c476",
+      "valid": true
+    },
+    {
+      "id": "shm-isl-02-mercy-gentleness",
+      "file": "ops/data/shamela_verified_units/shm-isl-02-mercy-gentleness.json",
+      "domain": "islamic_parenting",
+      "title": "الحلم والرفق في تربية الأبناء واجتناب القسوة والغلظة",
+      "shamela_book_id": 96478,
+      "shamela_page_ids": [154],
+      "printed_pages": "157",
+      "remediates_quarantined_ids": ["isl-756e7d81", "gap-v6-prophetic-correction-01"],
+      "fingerprint": "b513ec10643ee037",
+      "valid": true
+    },
+    {
+      "id": "shm-isl-03-justice-children",
+      "file": "ops/data/shamela_verified_units/shm-isl-03-justice-children.json",
+      "domain": "islamic_parenting",
+      "title": "وجوب العدل بين الأولاد في الهبات والمعاملة وأثره في برّهم",
+      "shamela_book_id": 6266,
+      "shamela_page_ids": [225, 226, 227],
+      "printed_pages": "227-229",
+      "remediates_quarantined_ids": ["isl-390466e2"],
+      "fingerprint": "75755922e7cb07ad",
+      "valid": true
+    },
+    {
+      "id": "shm-isl-04-truthfulness-giving",
+      "file": "ops/data/shamela_verified_units/shm-isl-04-truthfulness-giving.json",
+      "domain": "islamic_parenting",
+      "title": "بناء خلق الصدق والعطاء في الطفولة المبكرة والتحرز من الكذب والكسل",
+      "shamela_book_id": 6266,
+      "shamela_page_ids": [238, 239],
+      "printed_pages": "240-241",
+      "remediates_quarantined_ids": ["isl-68df90c4", "isl-199e1920"],
+      "fingerprint": "4944e57ff4998989",
+      "valid": true
+    },
+    {
+      "id": "shm-isl-05-play-joy",
+      "file": "ops/data/shamela_verified_units/shm-isl-05-play-joy.json",
+      "domain": "islamic_parenting",
+      "title": "الهدي النبوي في ملاطفة الأطفال ومداعبتهم وإدخال السرور على قلوبهم",
+      "shamela_book_id": 96478,
+      "shamela_page_ids": [161, 162, 163, 164, 165],
+      "printed_pages": "164-168",
+      "remediates_quarantined_ids": ["isl-e20d927a", "isl-aa304393"],
+      "fingerprint": "74c3b7415321ab35",
+      "valid": true
+    },
+    {
+      "id": "shm-isl-06-good-companions",
+      "file": "ops/data/shamela_verified_units/shm-isl-06-good-companions.json",
+      "domain": "islamic_parenting",
+      "title": "مسؤولية الوالدين في إرشاد الأبناء إلى الصحبة الصالحة والوقاية من قرناء السوء",
+      "shamela_book_id": 96478,
+      "shamela_page_ids": [172, 173, 174],
+      "printed_pages": "175-177",
+      "remediates_quarantined_ids": ["isl-b5be5d51"],
+      "fingerprint": "6fa7f8a6192a1e5f",
+      "valid": true
+    },
+    {
+      "id": "shm-isl-07-daughters-honor",
+      "file": "ops/data/shamela_verified_units/shm-isl-07-daughters-honor.json",
+      "domain": "islamic_parenting",
+      "title": "فضل الإحسان إلى البنات والصبر على تربيتهن وشكر نعمة الموهوب",
+      "shamela_book_id": 36554,
+      "shamela_page_ids": [2, 3, 4, 5, 6],
+      "printed_pages": "3-7",
+      "remediates_quarantined_ids": ["0f0b0373-517a-42b4-a306-c295bc84e578"],
+      "fingerprint": "67ce811c967398fb",
+      "valid": true
+    },
+    {
+      "id": "shm-isl-08-aptitude-readiness",
+      "file": "ops/data/shamela_verified_units/shm-isl-08-aptitude-readiness.json",
+      "domain": "islamic_parenting",
+      "title": "منهج ابن القيم في مراعاة الفروق الفردية وتوجيه الطفل لما هُيِّئ له من المهارات",
+      "shamela_book_id": 6266,
+      "shamela_page_ids": [241, 242],
+      "printed_pages": "243-244",
+      "remediates_quarantined_ids": ["isl-305626d6"],
+      "fingerprint": "1a719c9341ddd056",
+      "valid": true
+    },
+    {
+      "id": "shm-aqd-09-tawhid-muraqabah",
+      "file": "ops/data/shamela_verified_units/shm-aqd-09-tawhid-muraqabah.json",
+      "domain": "aqeedah",
+      "title": "تلقين الطفل كلمة التوحيد واستشعار نظر الله ومعيته منذ بدء النطق",
+      "shamela_book_id": 6266,
+      "shamela_page_ids": [229, 230],
+      "printed_pages": "231-232",
+      "remediates_quarantined_ids": ["gap-v6-allah-names-children-01", "gap-v6-muraqabah-kid-friendly-01"],
+      "fingerprint": "95ef9c6f64e3e1db",
+      "valid": true
+    },
+    {
+      "id": "shm-aqd-10-reliance-qadar",
+      "file": "ops/data/shamela_verified_units/shm-aqd-10-reliance-qadar.json",
+      "domain": "aqeedah",
+      "title": "تربية الناشئة على حفظ حدود الله والاستعانة به واليقين بالقدر",
+      "shamela_book_id": 96478,
+      "shamela_page_ids": [124, 125],
+      "printed_pages": "127-128",
+      "remediates_quarantined_ids": ["isl-3110e6c7", "gap-v6-qadar-grief-children-01"],
+      "fingerprint": "10c5688eb0e7a12b",
+      "valid": true
+    },
+    {
+      "id": "shm-isl-11-wudu-step-by-step-7-9",
+      "file": "ops/data/shamela_verified_units/shm-isl-11-wudu-step-by-step-7-9.json",
+      "domain": "islamic_parenting",
+      "title": "تعليم الطفل الوضوء وأذكاره بالقدوة والتيسير ورفع الحرج عند النسيان",
+      "shamela_book_id": 7498,
+      "shamela_page_ids": [11, 12, 13, 14, 15],
+      "printed_pages": "13-17",
+      "remediates_quarantined_ids": ["isl-ab49af82"],
+      "supports_lessons": ["lesson_7-9_islamic_parenting_worship_06"],
+      "fingerprint": "cdb0c629fc95bc75",
+      "valid": true
+    },
+    {
+      "id": "shm-isl-12-prayer-encouragement-7-9",
+      "file": "ops/data/shamela_verified_units/shm-isl-12-prayer-encouragement-7-9.json",
+      "domain": "islamic_parenting",
+      "title": "تحبيب الطفل في الصلاة بالقدوة والمحاكاة والتشجيع في سن السابعة",
+      "shamela_book_id": 96478,
+      "shamela_page_ids": [140, 141, 142],
+      "printed_pages": "143-145",
+      "remediates_quarantined_ids": [],
+      "supports_lessons": [
+        "lesson_7-9_islamic_parenting_worship_05",
+        "lesson_7-9_islamic_parenting_worship_07",
+        "lesson_7-9_islamic_parenting_worship_08",
+        "lesson_7-9_islamic_parenting_worship_09"
+      ],
+      "fingerprint": "8b0848e1374904c4",
+      "valid": true
+    }
+  ]
+}

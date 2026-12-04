@@ -281,16 +281,22 @@ say "video exit $VID_EXIT"
 step_reasons "video" "$VID_EXIT"
 RATELIMITED=0
 grep -qi "rate.limit" "$RUN_OUT" && RATELIMITED=1
+# Google-side video-generation refusal THIS run (e.g. "Video generation is
+# unavailable"). Same discipline as RATELIMITED above: only this run's output
+# counts — last week's refusal must never excuse this week's silent stall.
+VID_REFUSED=0
+grep -qi "generation is unavailable" "$RUN_OUT" && VID_REFUSED=1
 
 # Also run the Arabic path-video gap pass (same pattern as the Arabic
 # infographic gap pass below) so new paths missing `*_ar_eg.mp4` progress too.
-if [ "$RATELIMITED" -eq 0 ] && [ "$VID_EXIT" -ne 3 ]; then
+if [ "$RATELIMITED" -eq 0 ] && [ "$VID_REFUSED" -eq 0 ] && [ "$VID_EXIT" -ne 3 ]; then
     timeout 2700 "$PY" scripts/gen_path_videos_cron.py > "$RUN_OUT" 2>&1
     VID_AR_EXIT=$?
     cat "$RUN_OUT" >> "$LOG"
     say "video [ar] exit $VID_AR_EXIT"
     step_reasons "video-ar" "$VID_AR_EXIT"
     grep -qi "rate.limit" "$RUN_OUT" && RATELIMITED=1
+    grep -qi "generation is unavailable" "$RUN_OUT" && VID_REFUSED=1
 fi
 
 # ── Audio — always attempted, even when video was refused ──
@@ -434,10 +440,24 @@ say "remaining: ${REMAIN:-?} (total audio video infographic)"
 # stall. A rate-limited run with no delivery now HOLDS the count — the refusal
 # explains that run, but it does not erase the ones before it.
 TOTAL="${REMAIN%% *}"
+# External-explained hold: the ONLY remaining work is video(s) and Google itself
+# refused generation this run ("generation is unavailable" in the video stage's
+# own output). Such a run cannot make progress through any local action, so it
+# HOLDS the stall counter (like a rate limit does) instead of counting a
+# nightly failure, while the video stage keeps retrying automatically each run.
+AUDIO_REM=$(printf '%s' "${REMAIN:-}" | awk '{print $2}')
+VIDEO_REM=$(printf '%s' "${REMAIN:-}" | awk '{print $3}')
+INFO_REM=$(printf '%s' "${REMAIN:-}" | awk '{print $4}')
+case "$VIDEO_REM" in ''|*[!0-9]*) VIDEO_REM=0 ;; esac
+EXTERNAL_HOLD=0
+if [ "$VID_REFUSED" -eq 1 ] && [ "$AUDIO_REM" = "0" ] && [ "$INFO_REM" = "0" ] && [ "$VIDEO_REM" -gt 0 ]; then
+    EXTERNAL_HOLD=1
+fi
 STALL_FILE="$REPO/scratch/en_media_progress.json"
-"$PY" - "$TOTAL" "$RATELIMITED" "$STALL_FILE" <<'PYEOF'
+"$PY" - "$TOTAL" "$RATELIMITED" "$STALL_FILE" "$EXTERNAL_HOLD" <<'PYEOF'
 import json, os, sys
 total, ratelimited, path = sys.argv[1], sys.argv[2] == "1", sys.argv[3]
+external = len(sys.argv) > 4 and sys.argv[4] == "1"
 state = {}
 if os.path.exists(path):
     try:
@@ -455,15 +475,24 @@ if prev is None and cur is not None:
     stalled = 0                      # first measurement: a baseline, not a stall
 elif cur is not None and cur < prev:
     stalled = 0                      # real delivery
-elif not ratelimited:
+elif ratelimited or external:
+    stalled = stalled                # explained no-progress: hold, don't count
+else:
     stalled += 1                     # no delivery, and nothing to explain it
 tmp = f"{path}.tmp.{os.getpid()}"
 with open(tmp, "w") as fh:
     json.dump({"remaining": cur if cur is not None else prev, "stalled": stalled}, fh)
 os.replace(tmp, path)
-sys.exit(1 if stalled >= 3 else 0)
+# Failure = THIS run unexplained AND the stall is deep. An explained run (rate
+# limit / Google-side refusal) passes while its held count still trips the very
+# next unexplained run — the hold never erases history, it only answers for
+# this run.
+sys.exit(1 if (stalled >= 3 and not ratelimited and not external) else 0)
 PYEOF
 STALLED=$?
+if [ "$EXTERNAL_HOLD" -eq 1 ] && [ "$STALLED" -eq 0 ]; then
+    say "WAIT: the only remaining work is video and Google refused generation this run ('generation is unavailable') — stall counter is held, the video stage retries automatically each run"
+fi
 if [ "$STALLED" -ne 0 ]; then
     say "FAIL: three runs with no progress and no rate limit — something is broken, not throttled"
     exit 1

@@ -21,15 +21,15 @@ pytestmark = pytest.mark.skipif(
 
 def _stall_snippet() -> str:
     text = (REPO / "scripts" / "cron_gen_en_media.sh").read_text()
-    head = '"$PY" - "$TOTAL" "$RATELIMITED" "$STALL_FILE" <<\'PYEOF\'\n'
+    head = '"$PY" - "$TOTAL" "$RATELIMITED" "$STALL_FILE" "$EXTERNAL_HOLD" <<\'PYEOF\'\n'
     start = text.index(head) + len(head)
     return text[start:text.index("\nPYEOF", start)]
 
 
-def _stall(tmp_path, total: str, ratelimited: bool):
+def _stall(tmp_path, total: str, ratelimited: bool, external: bool = False):
     path = tmp_path / "progress.json"
     r = subprocess.run(
-        ["python3", "-", total, "1" if ratelimited else "0", str(path)],
+        ["python3", "-", total, "1" if ratelimited else "0", str(path), "1" if external else "0"],
         input=_stall_snippet(), capture_output=True, text=True, timeout=30,
     )
     return r.returncode, json.loads(path.read_text())
@@ -57,3 +57,11 @@ def test_stall_guard_fails_on_third_stalled_run(tmp_path):
 def test_stall_guard_reads_legacy_string_state(tmp_path):
     (tmp_path / "progress.json").write_text('{"remaining": "80", "stalled": 2}')
     assert _stall(tmp_path, "80", False) == (1, {"remaining": 80, "stalled": 3})
+
+
+def test_stall_guard_holds_on_external_refusal_without_resetting(tmp_path):
+    _stall(tmp_path, "50", False)
+    _stall(tmp_path, "50", False)
+    _stall(tmp_path, "50", False)  # stalled=2
+    assert _stall(tmp_path, "50", False, external=True) == (0, {"remaining": 50, "stalled": 2})
+    assert _stall(tmp_path, "50", False, external=False) == (1, {"remaining": 50, "stalled": 3})
