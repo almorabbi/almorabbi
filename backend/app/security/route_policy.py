@@ -320,6 +320,7 @@ _add(
     """
     GET /go landing
     GET / landing
+    GET /kg kg_landing
     GET /l/{lesson_id} lesson_page
     GET /p/{path_id} path_page
     GET /sitemap.xml sitemap
