@@ -13147,6 +13147,84 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'أشِرْ إلى {word} في جِسْمِك'**
   String kgHomePointToBody(String word);
+
+  /// No description provided for @kgHomeBrandTag.
+  ///
+  /// In ar, this message translates to:
+  /// **'من المربّي'**
+  String get kgHomeBrandTag;
+
+  /// No description provided for @kgHomeBackToAlmorabbi.
+  ///
+  /// In ar, this message translates to:
+  /// **'العودة للمربّي'**
+  String get kgHomeBackToAlmorabbi;
+
+  /// No description provided for @kgHomeTodayCardTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'روضة البيت'**
+  String get kgHomeTodayCardTitle;
+
+  /// No description provided for @kgHomeTodayOpenDay.
+  ///
+  /// In ar, this message translates to:
+  /// **'افتح جلسة اليوم'**
+  String get kgHomeTodayOpenDay;
+
+  /// No description provided for @kgHomeTodayInviteTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'روضة البيت — تأسيس منزلي لسن ٤–٦'**
+  String get kgHomeTodayInviteTitle;
+
+  /// No description provided for @kgHomeTodayInviteSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'خمسة أيام في الأسبوع تقودها أنت أو الأم، والطفل بعيد عن الشاشة. مجاني بالكامل.'**
+  String get kgHomeTodayInviteSubtitle;
+
+  /// No description provided for @kgHomeTodayExplore.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابدأ روضة البيت'**
+  String get kgHomeTodayExplore;
+
+  /// No description provided for @kgHomeAutoOpenTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'فتح التطبيق على «روضة البيت» مباشرةً'**
+  String get kgHomeAutoOpenTitle;
+
+  /// No description provided for @kgHomeAutoOpenSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'يفتح جلسة هذا الطفل عند تشغيل التطبيق، ويمكنك العودة للمربّي في أي وقت.'**
+  String get kgHomeAutoOpenSubtitle;
+
+  /// No description provided for @kgHomePinShortcutTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'إضافة أيقونة «روضة البيت» للشاشة الرئيسية'**
+  String get kgHomePinShortcutTitle;
+
+  /// No description provided for @kgHomePinShortcutSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'أيقونة مستقلة على هاتفك تفتح روضة البيت بلمسة واحدة.'**
+  String get kgHomePinShortcutSubtitle;
+
+  /// No description provided for @kgHomePinShortcutSent.
+  ///
+  /// In ar, this message translates to:
+  /// **'أُرسل طلب تثبيت الأيقونة إلى الشاشة الرئيسية.'**
+  String get kgHomePinShortcutSent;
+
+  /// No description provided for @kgHomePinShortcutUnsupported.
+  ///
+  /// In ar, this message translates to:
+  /// **'مشغّل الهاتف لا يدعم إضافة أيقونات مختصرة هنا.'**
+  String get kgHomePinShortcutUnsupported;
 }
 
 class _AppLocalizationsDelegate

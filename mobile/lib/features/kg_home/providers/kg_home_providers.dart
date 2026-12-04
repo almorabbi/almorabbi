@@ -17,13 +17,83 @@ library;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../api/tg_client.dart';
 import '../../../main.dart' show appConfigProvider;
 import '../../../state/chat_notifier.dart' show tgClientProvider;
+import '../../onboarding/providers/onboarding_providers.dart'
+    show sharedPreferencesProvider;
 import '../../program/providers/progress_providers.dart'
     show activeChildIdProvider;
 import '../data/kg_home_models.dart';
+
+const String kKgHomePendingOpenKey = 'tg.kg_home.pending_open';
+String kgHomeAutoOpenKey(int childId) => 'tg.kg_home.auto_open.$childId';
+String kgHomeInviteDismissedKey(int childId) =>
+    'tg.kg_home.invite_dismissed.$childId';
+
+bool isKgHomeReferrerRaw(String raw) {
+  final upper = raw.toUpperCase();
+  return RegExp(r'REF_(?:KG|KE)\d{2}\b').hasMatch(upper) ||
+      upper.contains('UTM_CONTENT=KG_HOME') ||
+      upper.contains('UTM_CONTENT=KG%5FHOME');
+}
+
+/// Deferred flag set by `/kg`, `/go?dest=kg_home`, or Play Install Referrer so
+/// «روضة البيت» opens as soon as onboarding completes and `app-config` enables it.
+final pendingKgHomeOpenProvider = StateProvider<bool>((ref) {
+  final prefs = ref.watch(sharedPreferencesProvider).valueOrNull;
+  return prefs?.getBool(kKgHomePendingOpenKey) ?? false;
+});
+
+Future<void> setPendingKgHomeOpen(
+  ProviderContainer? container,
+  bool value,
+) async {
+  try {
+    container?.read(pendingKgHomeOpenProvider.notifier).state = value;
+  } catch (_) {}
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(kKgHomePendingOpenKey, value);
+  } catch (_) {}
+}
+
+/// Per-child dedicated mode: when true, cold launch opens «روضة البيت» directly.
+final kgHomeAutoOpenProvider = StateProvider.family<bool, int>((ref, childId) {
+  final prefs = ref.watch(sharedPreferencesProvider).valueOrNull;
+  return prefs?.getBool(kgHomeAutoOpenKey(childId)) ?? false;
+});
+
+Future<void> setKgHomeAutoOpen(
+  WidgetRef ref,
+  int childId,
+  bool enabled,
+) async {
+  ref.read(kgHomeAutoOpenProvider(childId).notifier).state = enabled;
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(kgHomeAutoOpenKey(childId), enabled);
+  } catch (_) {}
+}
+
+/// Dismissible invitation state for eligible 4-6 children not yet enrolled.
+final kgHomeInviteDismissedProvider = StateProvider.family<bool, int>((
+  ref,
+  childId,
+) {
+  final prefs = ref.watch(sharedPreferencesProvider).valueOrNull;
+  return prefs?.getBool(kgHomeInviteDismissedKey(childId)) ?? false;
+});
+
+Future<void> dismissKgHomeInvite(WidgetRef ref, int childId) async {
+  ref.read(kgHomeInviteDismissedProvider(childId).notifier).state = true;
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(kgHomeInviteDismissedKey(childId), true);
+  } catch (_) {}
+}
 
 /// The server's switch for the programme. Absent means off: an older server,
 /// or one that has not turned the programme on, must not show the entry.

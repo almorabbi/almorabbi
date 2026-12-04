@@ -7841,4 +7841,49 @@ class AppLocalizationsEn extends AppLocalizations {
   String kgHomePointToBody(String word) {
     return 'Point to $word on your body';
   }
+
+  @override
+  String get kgHomeBrandTag => 'by Al-Morabbi';
+
+  @override
+  String get kgHomeBackToAlmorabbi => 'Back to Al-Morabbi';
+
+  @override
+  String get kgHomeTodayCardTitle => 'KG at Home';
+
+  @override
+  String get kgHomeTodayOpenDay => 'Open today\'s session';
+
+  @override
+  String get kgHomeTodayInviteTitle =>
+      'KG at Home — parent-led learning (ages 4–6)';
+
+  @override
+  String get kgHomeTodayInviteSubtitle =>
+      'Five calm days a week led by you while your child stays off the screen. Always free.';
+
+  @override
+  String get kgHomeTodayExplore => 'Open KG at Home';
+
+  @override
+  String get kgHomeAutoOpenTitle => 'Open directly on KG at Home';
+
+  @override
+  String get kgHomeAutoOpenSubtitle =>
+      'Opens this child\'s programme on launch; you can switch back to Al-Morabbi anytime.';
+
+  @override
+  String get kgHomePinShortcutTitle => 'Pin KG at Home icon to Home screen';
+
+  @override
+  String get kgHomePinShortcutSubtitle =>
+      'A dedicated shortcut icon on your phone for 1-tap access.';
+
+  @override
+  String get kgHomePinShortcutSent =>
+      'Shortcut pin request sent to your Home screen.';
+
+  @override
+  String get kgHomePinShortcutUnsupported =>
+      'Your launcher does not support pinned shortcuts here.';
 }

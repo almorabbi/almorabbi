@@ -15,6 +15,7 @@ import '../../child_memory/widgets/today_weekly_plan_card.dart';
 import '../../mawaqif/widgets/today_mawqif_card.dart';
 import '../../missions/today_mission_row.dart';
 import '../../onboarding/providers/onboarding_providers.dart';
+import 'today_kg_home_card.dart';
 
 class TodayLoopCards extends StatelessWidget {
   const TodayLoopCards({
@@ -54,6 +55,10 @@ class TodayLoopCards extends StatelessWidget {
           childId: child.id,
           childName: child.name,
           ageGroup: child.ageGroup,
+        ),
+        TodayKgHomeLoopRow(
+          key: ValueKey('kg-loop-${child.id}'),
+          childId: child.id,
         ),
       ],
     );

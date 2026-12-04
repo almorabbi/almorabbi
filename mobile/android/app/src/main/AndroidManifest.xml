@@ -67,6 +67,9 @@
                 <data android:scheme="https"
                       android:host="tg-api.alsaba.cloud"
                       android:pathPattern="/p/.*" />
+                <data android:scheme="https"
+                      android:host="tg-api.alsaba.cloud"
+                      android:pathPattern="/kg" />
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.

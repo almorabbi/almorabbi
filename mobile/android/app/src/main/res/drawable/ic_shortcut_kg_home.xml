@@ -1,0 +1,30 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Paper-Cut «نور والقناديل» emblem for «روضة البيت» shortcut -->
+    <path
+        android:fillColor="#0F6B5C"
+        android:pathData="M12,2 L36,2 A10,10 0 0,1 46,12 L46,36 A10,10 0 0,1 36,46 L12,46 A10,10 0 0,1 2,36 L2,12 A10,10 0 0,1 12,2 Z" />
+    <path
+        android:fillColor="#094A40"
+        android:pathData="M2,28 Q16,23 28,29 T46,27 L46,36 A10,10 0 0,1 36,46 L12,46 A10,10 0 0,1 2,36 Z" />
+    <!-- Open paper book base -->
+    <path
+        android:fillColor="#FBF1DE"
+        android:pathData="M11,29 Q17.5,26.5 24,30 Q30.5,26.5 37,29 L37,37 Q30.5,34.5 24,38 Q17.5,34.5 11,37 Z" />
+    <path
+        android:fillColor="#F4A492"
+        android:pathData="M23.2,29.8 L24.8,29.8 L24.8,37.8 L23.2,37.8 Z" />
+    <!-- Glowing brass lantern above -->
+    <path
+        android:fillColor="#F7C548"
+        android:pathData="M24,9 L28,13 L26.5,23 L21.5,23 L20,13 Z" />
+    <path
+        android:fillColor="#FBF1DE"
+        android:pathData="M24,13.5 C25.6,13.5 26.2,16.5 24,20.5 C21.8,16.5 22.4,13.5 24,13.5 Z" />
+    <path
+        android:fillColor="#F7C548"
+        android:pathData="M18.5,23 L29.5,23 L28.5,25.2 L19.5,25.2 Z" />
+</vector>
