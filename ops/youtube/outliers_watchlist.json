@@ -1,0 +1,142 @@
+{
+  "schema": "almorabbi.yt_outliers_watchlist/1",
+  "description": "Curated active YouTube reference channels for Al-Morabbi Recent Outliers Scout across values parenting, KG Home / homeschooling, and purposeful family stories/activities.",
+  "channels": [
+    {
+      "channel_id": "UCH0J6cLZzbHvm7aKeNrWLdA",
+      "title": "هالة سمير",
+      "handle": "@halasamir",
+      "uploads_playlist_id": "UUH0J6cLZzbHvm7aKeNrWLdA",
+      "niche": "values_parenting",
+      "lang": "ar"
+    },
+    {
+      "channel_id": "UCsQqxYEBQHILQS237kcoDKw",
+      "title": "Kareem Esmail",
+      "handle": "@kareemesmail",
+      "uploads_playlist_id": "UUsQqxYEBQHILQS237kcoDKw",
+      "niche": "values_parenting",
+      "lang": "ar"
+    },
+    {
+      "channel_id": "UCxxBjqJpvD7kPmta71yTZ3w",
+      "title": "هداية",
+      "handle": "@hedaiyah_",
+      "uploads_playlist_id": "UUxxBjqJpvD7kPmta71yTZ3w",
+      "niche": "values_parenting",
+      "lang": "ar"
+    },
+    {
+      "channel_id": "UC3vHW2h22WE-pNi5WJtRIjg",
+      "title": "Yaqeen Institute",
+      "handle": "@yaqeeninstituteofficial",
+      "uploads_playlist_id": "UU3vHW2h22WE-pNi5WJtRIjg",
+      "niche": "values_parenting",
+      "lang": "en"
+    },
+    {
+      "channel_id": "UCQcifo_12x84Uji6h1TVmKg",
+      "title": "Good Inside",
+      "handle": "@goodinside",
+      "uploads_playlist_id": "UUQcifo_12x84Uji6h1TVmKg",
+      "niche": "values_parenting",
+      "lang": "en"
+    },
+    {
+      "channel_id": "UC-DbgpAevCNrzZKTQ3SCABA",
+      "title": "BratBusters Parenting",
+      "handle": "@bratbustersparenting",
+      "uploads_playlist_id": "UU-DbgpAevCNrzZKTQ3SCABA",
+      "niche": "values_parenting",
+      "lang": "en"
+    },
+    {
+      "channel_id": "UCTHUvPgeS9qQC7ynFoHJufQ",
+      "title": "حكاوي فطومة",
+      "handle": "@fatoma57",
+      "uploads_playlist_id": "UUTHUvPgeS9qQC7ynFoHJufQ",
+      "niche": "kg_homeschooling",
+      "lang": "ar"
+    },
+    {
+      "channel_id": "UCU4TMJiRial2VwljGrXzuUQ",
+      "title": "أطفال يتعلمون | atfal tv",
+      "handle": "@اطفال-يتعلمون",
+      "uploads_playlist_id": "UUU4TMJiRial2VwljGrXzuUQ",
+      "niche": "kg_homeschooling",
+      "lang": "ar"
+    },
+    {
+      "channel_id": "UCxy0sOdOvcofJeex_2f09VA",
+      "title": "قناة محمد وريان | تأسيس ومرح",
+      "handle": "@rayan_2018",
+      "uploads_playlist_id": "UUxy0sOdOvcofJeex_2f09VA",
+      "niche": "kg_homeschooling",
+      "lang": "ar"
+    },
+    {
+      "channel_id": "UCfPyVJEBD7Di1YYjTdS2v8g",
+      "title": "Homeschool Pop",
+      "handle": "@homeschoolpop",
+      "uploads_playlist_id": "UUfPyVJEBD7Di1YYjTdS2v8g",
+      "niche": "kg_homeschooling",
+      "lang": "en"
+    },
+    {
+      "channel_id": "UC173BjJU9K7WaxYOElvQPEA",
+      "title": "Ammara’s Home Schooling For Preschoolers",
+      "handle": "@ammaraspreschoolcorner",
+      "uploads_playlist_id": "UU173BjJU9K7WaxYOElvQPEA",
+      "niche": "kg_homeschooling",
+      "lang": "en"
+    },
+    {
+      "channel_id": "UCWIdqSQekeGmUWlSFeCiEnA",
+      "title": "Osratouna tv - قناة أسرتنا",
+      "handle": "@osratouna",
+      "uploads_playlist_id": "UUWIdqSQekeGmUWlSFeCiEnA",
+      "niche": "family_stories_activities",
+      "lang": "ar"
+    },
+    {
+      "channel_id": "UCtlcIZVBdFPSAtCoNZsTusg",
+      "title": "Learn with Zakaria - تعلم مع زكريا",
+      "handle": "@learnwithzakaria",
+      "uploads_playlist_id": "UUtlcIZVBdFPSAtCoNZsTusg",
+      "niche": "family_stories_activities",
+      "lang": "ar"
+    },
+    {
+      "channel_id": "UCvr9YT7AwMTxKDqou3e_OUQ",
+      "title": "زاد الحروف",
+      "handle": "@zadalhorof",
+      "uploads_playlist_id": "UUvr9YT7AwMTxKDqou3e_OUQ",
+      "niche": "family_stories_activities",
+      "lang": "ar"
+    },
+    {
+      "channel_id": "UC2mcPN2YDX31oaLnfZScx_g",
+      "title": "آدم ومشمش",
+      "handle": "@adamwamishmish",
+      "uploads_playlist_id": "UU2mcPN2YDX31oaLnfZScx_g",
+      "niche": "family_stories_activities",
+      "lang": "ar"
+    },
+    {
+      "channel_id": "UCfEOy302XpjN00cQ2GW4aZA",
+      "title": "SIRAJ",
+      "handle": "@sirajshowofficial",
+      "uploads_playlist_id": "UUfEOy302XpjN00cQ2GW4aZA",
+      "niche": "family_stories_activities",
+      "lang": "ar"
+    },
+    {
+      "channel_id": "UCplrUBlHqn2Zewnqsi3lLfQ",
+      "title": "قصص محمود وجوهر",
+      "handle": "@mahmodjawhar01",
+      "uploads_playlist_id": "UUplrUBlHqn2Zewnqsi3lLfQ",
+      "niche": "family_stories_activities",
+      "lang": "ar"
+    }
+  ]
+}
