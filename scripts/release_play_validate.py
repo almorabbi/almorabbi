@@ -28,7 +28,17 @@ def check_report(report, source_sha, version, aab_sha256):
         raise ValueError('missing verified local upload certificate')
 
 
-def validate_edit(service, media, version_code, notes, *, expected_aab_sha256):
+def is_changes_not_sent_for_review_error(exc):
+    status = getattr(getattr(exc, 'resp', None), 'status', None)
+    if status != 400:
+        return False
+    raw = getattr(exc, 'content', b'')
+    body = raw.decode('utf-8', errors='replace') if isinstance(raw, (bytes, bytearray)) else str(raw or '')
+    return 'changesNotSentForReview' in body or 'changesNotSentForReview' in str(exc)
+
+
+def validate_edit(service, media, version_code, notes, *, expected_aab_sha256,
+                  changes_not_sent_for_review=False):
     if not re.fullmatch(r'[0-9a-f]{64}', expected_aab_sha256):
         raise ValueError('invalid expected AAB SHA256')
     edits = service.edits()
@@ -44,7 +54,18 @@ def validate_edit(service, media, version_code, notes, *, expected_aab_sha256):
         edits.tracks().update(packageName=PACKAGE, editId=edit_id, track='production',
                               body={'releases': [{'versionCodes': [str(version_code)],
                                                   'status': 'completed', 'releaseNotes': notes}]}).execute()
-        edits.validate(packageName=PACKAGE, editId=edit_id).execute()
+        try:
+            edits.validate(packageName=PACKAGE, editId=edit_id).execute()
+            return 'succeeded'
+        except Exception as exc:
+            # Google Play API v3 edits.validate has no changesNotSentForReview
+            # parameter; after a policy rejection Play rejects edits.validate()
+            # with HTTP 400 instructing the caller to commit with
+            # changesNotSentForReview=true. Allow ONLY that exact error when the
+            # operator explicitly opted into post-rejection mode.
+            if changes_not_sent_for_review and is_changes_not_sent_for_review_error(exc):
+                return 'deferred_to_console_review'
+            raise
     finally:
         # No commit method exists in this tool. A failed cleanup is a failure,
         # not a green receipt; the exception remains visible to the operator.
@@ -66,6 +87,7 @@ def main():
         p.add_argument('--'+key, type=Path, required=True)
     for key in ['source-sha', 'version', 'expected-aab-sha256', 'expected-upload-cert-sha256']:
         p.add_argument('--'+key, required=True)
+    p.add_argument('--changes-not-sent-for-review', action='store_true')
     args = p.parse_args()
     try:
         if args.receipt.exists():
@@ -106,15 +128,20 @@ def main():
             credentials = service_account.Credentials.from_service_account_file(str(args.sa), scopes=['https://www.googleapis.com/auth/androidpublisher'])
             service = build('androidpublisher', 'v3', credentials=credentials, cache_discovery=False)
             media = MediaFileUpload(str(copy), mimetype='application/octet-stream', resumable=True, chunksize=8*1024*1024)
-            validate_edit(service, media, int(args.version.split('+')[1]), notes,
-                          expected_aab_sha256=args.expected_aab_sha256)
+            outcome = validate_edit(service, media, int(args.version.split('+')[1]), notes,
+                                    expected_aab_sha256=args.expected_aab_sha256,
+                                    changes_not_sent_for_review=args.changes_not_sent_for_review)
             receipt_data = {'schema': 'tg.play_validate_only/1', 'package': PACKAGE,
                             'version': args.version, 'source_sha': args.source_sha,
                             'aab_sha256': args.expected_aab_sha256,
                             'upload_certificate_sha256': report['upload_certificate_sha256'],
-                            'play_upload_accepted': True, 'edits_validate_succeeded': True,
+                            'play_upload_accepted': True,
+                            'edits_validate_succeeded': outcome == 'succeeded',
                             'own_edit_deleted': True, 'committed': False, 'notes_sha256': notes_sha256,
                             'unsigned_manifest_sha256': report['unsigned_manifest_sha256']}
+            if args.changes_not_sent_for_review:
+                receipt_data['changes_not_sent_for_review'] = True
+                receipt_data['validate_outcome'] = outcome
             with os.fdopen(os.open(args.receipt, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as receipt:
                 receipt.write(json.dumps(receipt_data, indent=2)+'\n')
         print('Play accepted and validated this exact bundle; our edit deleted; nothing published.')

@@ -223,11 +223,28 @@ def upload(
 
         # 4. تحقق
         _log("4/5  مراجعة …")
-        publisher.validate(packageName=PACKAGE_NAME, editId=edit_id).execute()
+        changes_not_sent = False
+        try:
+            publisher.validate(packageName=PACKAGE_NAME, editId=edit_id).execute()
+        except HttpError as exc:
+            body_text = (
+                exc.content.decode("utf-8", errors="replace")
+                if isinstance(getattr(exc, "content", None), (bytes, bytearray))
+                else str(exc)
+            )
+            if getattr(exc.resp, "status", None) == 400 and "changesNotSentForReview" in body_text:
+                _log("     ! Play يتطلّب changesNotSentForReview=true بعد رفض سابق؛ سيُحفظ التعديل لإرساله من Play Console.")
+                changes_not_sent = True
+            else:
+                raise
 
         # 5. أكمّل التعديل (commit)
         _log("5/5  تأكيد ونشر …")
-        publisher.commit(packageName=PACKAGE_NAME, editId=edit_id).execute()
+        publisher.commit(
+            packageName=PACKAGE_NAME,
+            editId=edit_id,
+            changesNotSentForReview=changes_not_sent,
+        ).execute()
 
     except HttpError as exc:
         # ألغِ التعديل لو حدث خطأ

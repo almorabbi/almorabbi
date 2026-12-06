@@ -77,3 +77,41 @@
 # enable() call and attribute those calls to androidx. A few hundred bytes.
 -keep class androidx.activity.EdgeToEdge { *; }
 -keepnames class androidx.activity.EdgeToEdge* { *; }
+
+# --- AndroidX Room & WorkManager under R8 fullMode ---
+# room-runtime 2.5.x (transitive via androidx.work:work-runtime:2.9.1 from
+# quranlab_tajweedformer) ships bare `-keep class * extends RoomDatabase`
+# without `<init>();`. Under android.enableR8.fullMode=true, R8 strips
+# WorkDatabase_Impl.<init>(), crashing InitializationProvider /
+# WorkManagerInitializer before Application.onCreate() on cold start
+# ("Failed to create an instance of class androidx.work.impl.WorkDatabase.canonicalName").
+# Likewise, work-runtime 2.9.1 and versionedparcelable ship bare `-keep class`
+# rules without `<init>` specs needed for reflective instantiation.
+-keep class * extends androidx.room.RoomDatabase {
+    <init>();
+}
+-keepnames class androidx.room.RoomDatabase
+-keep class * extends androidx.work.InputMerger {
+    <init>();
+}
+-keep class * extends androidx.work.Worker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}
+-keep class androidx.work.WorkerParameters { *; }
+-keep public class androidx.versionedparcelable.ParcelImpl {
+    public <init>(...);
+}
+
+# --- Quran Lab TajweedFormer V4 (JNI + reflective Play Integrity probe) ---
+# tajweedformer-4.1.0 consumer rules keep CoreNative and ReferenceNative,
+# but omit OpusNative (bound by libtajweedformer_opus.so) and rename-sensitive
+# Class.forName probes in PlayIntegrity$Companion.
+-keep class ai.quranlab.tajweedformer.sharing.OpusNative {
+    native <methods>;
+}
+-keep class ai.quranlab.tajweedformer.flutter.TajweedFormerPlugin {
+    public <init>();
+}
+-keepnames class com.google.android.play.core.integrity.IntegrityManagerFactory
+-keepnames class com.google.android.gms.tasks.Tasks
+

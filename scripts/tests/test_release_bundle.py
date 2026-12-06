@@ -285,3 +285,22 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn('git rev-parse HEAD', steps)
         self.assertIn('--source-sha "$GITHUB_SHA"', steps)
         self.assertIn('sha256sum --check', steps)
+
+    def test_r8_full_mode_retains_room_workmanager_and_tajweed_keep_rules(self):
+        gradle_props = (ROOT / 'mobile/android/gradle.properties').read_text()
+        self.assertIn('android.enableR8.fullMode=true', gradle_props)
+        rules = (ROOT / 'mobile/android/app/proguard-rules.pro').read_text()
+        # Room 2.5.x + WorkManager 2.9.x strip no-arg <init>() under R8 fullMode
+        # without explicit constructor member specs, crashing WorkManagerInitializer
+        # inside InitializationProvider before Application.onCreate().
+        self.assertRegex(
+            rules,
+            r'-keep class \* extends androidx\.room\.RoomDatabase \{\s*<init>\(\);\s*\}',
+        )
+        self.assertRegex(
+            rules,
+            r'-keep class \* extends androidx\.work\.InputMerger \{\s*<init>\(\);\s*\}',
+        )
+        self.assertIn('ai.quranlab.tajweedformer.sharing.OpusNative', rules)
+        self.assertIn('com.google.android.play.core.integrity.IntegrityManagerFactory', rules)
+

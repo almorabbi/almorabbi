@@ -15,7 +15,7 @@ import release_play_validate as validator
 PACKAGE = validator.PACKAGE
 
 
-def check_validation_receipt(receipt, report, notes_sha256):
+def check_validation_receipt(receipt, report, notes_sha256, *, changes_not_sent_for_review=False):
     expected = {'schema': 'tg.play_validate_only/1', 'package': PACKAGE,
                 'notes_sha256': notes_sha256}
     for key in ['source_sha', 'version', 'aab_sha256', 'upload_certificate_sha256',
@@ -24,14 +24,26 @@ def check_validation_receipt(receipt, report, notes_sha256):
     for key, value in expected.items():
         if receipt.get(key) != value:
             raise ValueError('validation receipt mismatch: ' + key)
-    for key in ['play_upload_accepted', 'edits_validate_succeeded', 'own_edit_deleted']:
+    for key in ['play_upload_accepted', 'own_edit_deleted']:
         if receipt.get(key) is not True:
             raise ValueError('validation receipt is incomplete: ' + key)
+    if changes_not_sent_for_review:
+        if receipt.get('changes_not_sent_for_review') is not True:
+            raise ValueError('validation receipt mismatch: changes_not_sent_for_review')
+        if not (receipt.get('edits_validate_succeeded') is True
+                or receipt.get('validate_outcome') == 'deferred_to_console_review'):
+            raise ValueError('validation receipt is incomplete: edits_validate_succeeded')
+    else:
+        if receipt.get('changes_not_sent_for_review', False) is not False:
+            raise ValueError('validation receipt requires --changes-not-sent-for-review')
+        if receipt.get('edits_validate_succeeded') is not True:
+            raise ValueError('validation receipt is incomplete: edits_validate_succeeded')
     if receipt.get('committed') is not False:
         raise ValueError('expected a validate-only receipt')
 
 
-def publish_edit(service, media, version_code, notes, *, expected_aab_sha256, record):
+def publish_edit(service, media, version_code, notes, *, expected_aab_sha256, record,
+                 changes_not_sent_for_review=False):
     if not re.fullmatch(r'[0-9a-f]{64}', expected_aab_sha256):
         raise ValueError('invalid expected AAB SHA256')
     edits = service.edits()
@@ -53,17 +65,25 @@ def publish_edit(service, media, version_code, notes, *, expected_aab_sha256, re
         edits.tracks().update(packageName=PACKAGE, editId=edit_id, track='production',
                               body={'releases': [{'versionCodes': [str(version_code)],
                                                   'status': 'completed', 'releaseNotes': notes}]}).execute()
-        edits.validate(packageName=PACKAGE, editId=edit_id).execute()
+        try:
+            edits.validate(packageName=PACKAGE, editId=edit_id).execute()
+        except Exception as exc:
+            if not (changes_not_sent_for_review and validator.is_changes_not_sent_for_review_error(exc)):
+                raise
+            record({'validate_outcome': 'deferred_to_console_review'})
         # Flush intent before the single irreversible request. If its response
         # is lost, stop for reconciliation rather than retrying or claiming live.
-        record({'stage': 'commit_attempted', 'edit_id': edit_id})
+        record({'stage': 'commit_attempted', 'edit_id': edit_id,
+                'changes_not_sent_for_review': bool(changes_not_sent_for_review)})
         commit_attempted = True
         edits.commit(packageName=PACKAGE, editId=edit_id,
-                     changesNotSentForReview=False).execute()
+                     changesNotSentForReview=bool(changes_not_sent_for_review)).execute()
         committed = True
-        record({'stage': 'committed', 'edit_id': edit_id})
+        record({'stage': 'committed', 'edit_id': edit_id,
+                'changes_not_sent_for_review': bool(changes_not_sent_for_review)})
         return {'committed': True, 'release_status': 'completed',
                 'track': 'production', 'rollout_percent': 100,
+                'changes_not_sent_for_review': bool(changes_not_sent_for_review),
                 'availability_verified': False}
     except Exception:
         if commit_attempted and not committed:
@@ -82,6 +102,7 @@ def main():
         parser.add_argument('--' + key, type=Path, required=True)
     for key in ['source-sha', 'version', 'expected-aab-sha256', 'expected-upload-cert-sha256']:
         parser.add_argument('--' + key, required=True)
+    parser.add_argument('--changes-not-sent-for-review', action='store_true')
     args = parser.parse_args()
     state = {'schema': 'tg.play_publish/1', 'package': PACKAGE,
              'source_sha': args.source_sha, 'version': args.version,
@@ -129,7 +150,8 @@ def main():
             validator.check_report(report, args.source_sha, args.version, args.expected_aab_sha256)
             if report != original:
                 raise ValueError('signed manifest differs from freshly inspected artifact')
-            check_validation_receipt(json.loads(validation_path.read_text()), report, notes_sha)
+            check_validation_receipt(json.loads(validation_path.read_text()), report, notes_sha,
+                                     changes_not_sent_for_review=args.changes_not_sent_for_review)
             record({'stage': 'preflight_verified', 'notes_sha256': notes_sha,
                     'unsigned_manifest_sha256': report['unsigned_manifest_sha256'],
                     'upload_certificate_sha256': report['upload_certificate_sha256'],
@@ -143,7 +165,8 @@ def main():
             media = MediaFileUpload(str(aab), mimetype='application/octet-stream',
                                     resumable=True, chunksize=8 * 1024 * 1024)
             publish_edit(service, media, int(args.version.split('+')[1]), notes,
-                         expected_aab_sha256=args.expected_aab_sha256, record=record)
+                         expected_aab_sha256=args.expected_aab_sha256, record=record,
+                         changes_not_sent_for_review=args.changes_not_sent_for_review)
         print('Exact validated bundle committed to production at 100%; Play review/availability must be checked separately.')
         return 0
     except Exception as exc:

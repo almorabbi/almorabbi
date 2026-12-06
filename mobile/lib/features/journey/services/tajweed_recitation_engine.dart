@@ -422,9 +422,18 @@ class QuranLabTajweedEngine implements RecitationEngine {
     if (!isConfigured) {
       return {'configured': false, 'phase': _state.value.phase.name};
     }
-    final client = await _getClient();
-    final d = await client.diagnose();
-    return Map<String, Object?>.from(jsonDecode(d.json) as Map);
+    try {
+      final client = await _getClient();
+      final d = await client.diagnose();
+      return Map<String, Object?>.from(jsonDecode(d.json) as Map);
+    } catch (e) {
+      final code = e is TajweedError ? e.code : e.runtimeType.toString();
+      return {
+        'configured': true,
+        'phase': _state.value.phase.name,
+        'error': code,
+      };
+    }
   }
 
   @override
@@ -433,7 +442,7 @@ class QuranLabTajweedEngine implements RecitationEngine {
     final c = _client;
     _client = null;
     if (c != null) {
-      unawaited(c.close());
+      unawaited(c.close().catchError((Object _) {}));
     }
     _state.dispose();
   }

@@ -222,3 +222,29 @@ class ValidateTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(calls[-1][0], 'delete')
         self.assertEqual(receipt, 'created concurrently; preserve')
+
+    def test_post_rejection_mode_accepts_only_changes_not_sent_for_review_400(self):
+        import types
+        class PostRejection400(Exception):
+            resp = types.SimpleNamespace(status=400)
+            content = b'{"error":{"code":400,"message":"Please set changesNotSentForReview to true."}}'
+        class Other400(Exception):
+            resp = types.SimpleNamespace(status=400)
+            content = b'{"error":{"code":400,"message":"Invalid release notes."}}'
+        play = Play()
+        play.validate = lambda **kw: (play.calls.append(('validate', kw)), Request(error=PostRejection400()))[1]
+        with self.assertRaises(PostRejection400):
+            self.tool.validate_edit(play, object(), 114, [], expected_aab_sha256='b'*64)
+        self.assertEqual(play.calls[-1][0], 'delete')
+        play2 = Play()
+        play2.validate = lambda **kw: (play2.calls.append(('validate', kw)), Request(error=PostRejection400()))[1]
+        outcome = self.tool.validate_edit(play2, object(), 114, [], expected_aab_sha256='b'*64,
+                                          changes_not_sent_for_review=True)
+        self.assertEqual(outcome, 'deferred_to_console_review')
+        self.assertEqual(play2.calls[-1][0], 'delete')
+        play3 = Play()
+        play3.validate = lambda **kw: (play3.calls.append(('validate', kw)), Request(error=Other400()))[1]
+        with self.assertRaises(Other400):
+            self.tool.validate_edit(play3, object(), 114, [], expected_aab_sha256='b'*64,
+                                    changes_not_sent_for_review=True)
+        self.assertEqual(play3.calls[-1][0], 'delete')

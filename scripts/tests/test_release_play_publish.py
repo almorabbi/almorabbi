@@ -204,6 +204,37 @@ class PublishTests(unittest.TestCase):
                 if tamper == 'journal':
                     self.assertEqual(written, 'preserve')
 
+    def test_post_rejection_publish_binds_deferred_receipt_and_commits_with_flag(self):
+        class PostRejection400(Exception):
+            resp = types.SimpleNamespace(status=400)
+            content = b'{"error":{"code":400,"message":"Please set changesNotSentForReview to true."}}'
+        receipt = {'schema': 'tg.play_validate_only/1', 'package': 'com.alsaba.almorabbi',
+                   'source_sha': 'a' * 40, 'version': '1.0.69+114', 'aab_sha256': 'b' * 64,
+                   'upload_certificate_sha256': 'c' * 64, 'unsigned_manifest_sha256': 'd' * 64,
+                   'notes_sha256': 'e' * 64, 'play_upload_accepted': True,
+                   'edits_validate_succeeded': False, 'validate_outcome': 'deferred_to_console_review',
+                   'changes_not_sent_for_review': True, 'own_edit_deleted': True, 'committed': False}
+        report = {'source_sha': 'a' * 40, 'version': '1.0.69+114', 'aab_sha256': 'b' * 64,
+                  'upload_certificate_sha256': 'c' * 64, 'unsigned_manifest_sha256': 'd' * 64}
+        with self.assertRaises(ValueError):
+            self.tool.check_validation_receipt(receipt, report, 'e' * 64, changes_not_sent_for_review=False)
+        self.tool.check_validation_receipt(receipt, report, 'e' * 64, changes_not_sent_for_review=True)
+        play, events = Play(), []
+        def fail_validate(**kw):
+            play.calls.append(('validate', kw))
+            class Req:
+                def execute(self_inner):
+                    raise PostRejection400()
+            return Req()
+        play.validate = fail_validate
+        result = self.tool.publish_edit(
+            play, object(), 114, [{'language': 'ar', 'text': 'جديد'}, {'language': 'en-US', 'text': 'New'}],
+            expected_aab_sha256='b' * 64, record=events.append, changes_not_sent_for_review=True,
+        )
+        self.assertTrue(play.calls[-1][1]['changesNotSentForReview'])
+        self.assertTrue(result['changes_not_sent_for_review'])
+        self.assertEqual(events[-1]['stage'], 'committed')
+
 
 if __name__ == '__main__':
     unittest.main()
