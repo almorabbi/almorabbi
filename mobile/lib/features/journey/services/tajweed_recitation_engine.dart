@@ -408,8 +408,13 @@ class QuranLabTajweedEngine implements RecitationEngine {
   @override
   Future<void> openSharingSettings() async {
     if (!isConfigured) return;
-    final client = await _getClient();
-    await client.sharing.openSettings();
+    try {
+      final client = await _getClient();
+      await client.sharing.openSettings();
+    } catch (e) {
+      final tag = e is TajweedError ? e.code : e.runtimeType.toString();
+      debugPrint('[TajweedRecitationEngine] openSharingSettings failed: $tag');
+    }
   }
 
   @override

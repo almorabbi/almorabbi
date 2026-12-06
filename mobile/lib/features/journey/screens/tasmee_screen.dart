@@ -13,7 +13,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/analytics.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/app_colors.dart';
-import '../../../theme/app_theme.dart';
 import '../../quran/models/surah_names.dart';
 import '../../quran/providers/quran_providers.dart';
 import '../../routine/providers/child_mode_providers.dart';
@@ -445,6 +444,7 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final c = context.colors;
     final verses = ref
         .watch(quranDataProvider)
         .maybeWhen(
@@ -470,14 +470,14 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
               children: [
                 Icon(
                   Icons.hearing_outlined,
-                  color: AppTheme.textSecondary,
+                  color: c.textSecondary,
                   size: 18,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     l10n.tasmeeHint,
-                    style: TextStyle(color: AppTheme.textSecondary),
+                    style: TextStyle(color: c.textSecondary),
                   ),
                 ),
               ],
@@ -511,7 +511,7 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
                           ' ﴿${_ar(ayah)}﴾ ',
                           style: TextStyle(
                             fontSize: 18,
-                            color: AppTheme.primary,
+                            color: c.primary,
                           ),
                         ),
                       ],
@@ -857,9 +857,7 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
         ];
       case RecitationEnginePhase.error:
         final code = state.errorCode ?? '';
-        if (code == 'invalid_key' ||
-            code == 'server_rejected' ||
-            code == 'sdk_too_old') {
+        if (code == 'invalid_key') {
           return [
             Text(
               l10n.tasmeeSmartKeyMissing,

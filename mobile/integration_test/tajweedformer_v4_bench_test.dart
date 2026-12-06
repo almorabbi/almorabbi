@@ -2,13 +2,23 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:almorabbi/features/child_memory/screens/privacy_screen.dart';
+import 'package:almorabbi/features/journey/screens/tasmee_screen.dart';
 import 'package:almorabbi/features/journey/services/tajweed_feedback_engine.dart';
 import 'package:almorabbi/features/journey/services/tajweed_recitation_engine.dart';
+import 'package:almorabbi/features/onboarding/providers/onboarding_providers.dart';
+import 'package:almorabbi/l10n/app_localizations.dart';
+import 'package:almorabbi/theme/app_theme.dart';
 
 const String _benchDir = '/data/user/0/com.alsaba.almorabbi/files/tf_bench';
 
@@ -235,6 +245,131 @@ void main() {
       final afterInferRssBytes = ProcessInfo.currentRss;
       await Future<void>.delayed(const Duration(seconds: 3));
 
+      // Live emulator UI checks & light/dark PNG capture on the ready model.
+      final prefs = await SharedPreferences.getInstance();
+      final tasmeeLightKey = GlobalKey();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWith((_) async => prefs),
+            recitationEngineProvider.overrideWith((_) => engine!),
+          ],
+          child: RepaintBoundary(
+            key: tasmeeLightKey,
+            child: MaterialApp(
+              debugShowCheckedModeBanner: false,
+              locale: const Locale('ar'),
+              theme: AppTheme.light(),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: const TasmeeScreen(
+                childId: 7,
+                childName: 'سارة',
+                surah: 78,
+                from: 1,
+                to: 5,
+              ),
+            ),
+          ),
+        ),
+      );
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 150));
+        if (find.byKey(const ValueKey('tasmee-smart-toggle')).evaluate().isNotEmpty &&
+            find.byKey(const ValueKey('w-1-0')).evaluate().isNotEmpty) {
+          break;
+        }
+      }
+      expect(find.byKey(const ValueKey('tasmee-smart-toggle')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('tasmee-smart-toggle')));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byKey(const ValueKey('tasmee-smart-listen')), findsOneWidget);
+      final tasmeeLightBytes = await _capturePng(
+        tester,
+        tasmeeLightKey,
+        '$_benchDir/tasmee_light.png',
+      );
+
+      final tasmeeDarkKey = GlobalKey();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWith((_) async => prefs),
+            recitationEngineProvider.overrideWith((_) => engine!),
+          ],
+          child: RepaintBoundary(
+            key: tasmeeDarkKey,
+            child: MaterialApp(
+              debugShowCheckedModeBanner: false,
+              locale: const Locale('ar'),
+              theme: AppTheme.dark(),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: const TasmeeScreen(
+                childId: 7,
+                childName: 'سارة',
+                surah: 78,
+                from: 1,
+                to: 5,
+                initialMode: RecitationMode.baraemKg,
+                lockBaraemMode: true,
+              ),
+            ),
+          ),
+        ),
+      );
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 150));
+        if (find.byKey(const ValueKey('tasmee-smart-toggle')).evaluate().isNotEmpty &&
+            find.byKey(const ValueKey('w-1-0')).evaluate().isNotEmpty) {
+          break;
+        }
+      }
+      await tester.tap(find.byKey(const ValueKey('tasmee-smart-toggle')));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byKey(const ValueKey('tasmee-mode-baraem')), findsOneWidget);
+      expect(find.byKey(const ValueKey('tasmee-smart-listen')), findsOneWidget);
+      final tasmeeDarkBytes = await _capturePng(
+        tester,
+        tasmeeDarkKey,
+        '$_benchDir/tasmee_dark.png',
+      );
+
+      final privacyDarkKey = GlobalKey();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWith((_) async => prefs),
+            recitationEngineProvider.overrideWith((_) => engine!),
+          ],
+          child: RepaintBoundary(
+            key: privacyDarkKey,
+            child: MaterialApp(
+              debugShowCheckedModeBanner: false,
+              locale: const Locale('ar'),
+              theme: AppTheme.dark(),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: const PrivacyScreen(),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
+      final privacySharingFinder = find.byKey(const ValueKey('tasmee-privacy-sharing'));
+      expect(privacySharingFinder, findsOneWidget);
+      final privacyDarkBytes = await _capturePng(
+        tester,
+        privacyDarkKey,
+        '$_benchDir/privacy_dark.png',
+      );
+      await tester.ensureVisible(privacySharingFinder);
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tap(privacySharingFinder);
+      await tester.pump(const Duration(milliseconds: 500));
+      debugPrint('V4BENCH_PHASE=UI_DONE');
+
       await engine.removeModel();
       await Future<void>.delayed(const Duration(seconds: 3));
       debugPrint('V4BENCH_PHASE=MODEL_REMOVED');
@@ -262,6 +397,12 @@ void main() {
           'afterInferRss': afterInferRssBytes,
           'afterRemoveRss': afterRemoveRssBytes,
         },
+        'uiChecks': {
+          'tasmeeLightBytes': tasmeeLightBytes,
+          'tasmeeDarkBytes': tasmeeDarkBytes,
+          'privacyDarkBytes': privacyDarkBytes,
+          'privacySharingRowFound': true,
+        },
         'clipCount': clipResults.length,
         'clips': clipResults,
       };
@@ -277,6 +418,26 @@ void main() {
       } catch (_) {}
     }
   });
+}
+
+Future<int> _capturePng(
+  WidgetTester tester,
+  GlobalKey boundaryKey,
+  String path,
+) async {
+  await tester.pump();
+  final boundary =
+      boundaryKey.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+  final bytes = await tester.runAsync(() async {
+    final image = await boundary.toImage(pixelRatio: 2.0);
+    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    return byteData!.buffer.asUint8List();
+  });
+  expect(bytes, isNotNull);
+  expect(bytes!.length, greaterThan(5000), reason: 'Screenshot too small: $path');
+  File(path).writeAsBytesSync(bytes);
+  return bytes.length;
 }
 
 Map<String, Object?> _evalToJson(TasmeeFeedbackResult res) {

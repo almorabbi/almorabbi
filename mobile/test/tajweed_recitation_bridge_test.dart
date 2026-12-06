@@ -409,7 +409,16 @@ void main() {
       engine: engine,
       theme: AppTheme.dark(),
       initialMode: RecitationMode.baraemKg,
+      lockBaraemMode: true,
     );
+
+    // Manual Tasmee header & ayah markers also read context.colors dark tokens.
+    final hintIcon = tester.widget<Icon>(find.byIcon(Icons.hearing_outlined));
+    expect(hintIcon.color, AppPalette.dark.textSecondary);
+    final hintText = tester.widget<Text>(find.textContaining('اسمع من طفلك'));
+    expect(hintText.style?.color, AppPalette.dark.textSecondary);
+    final ayahMarker = tester.widget<Text>(find.textContaining('﴿١﴾'));
+    expect(ayahMarker.style?.color, AppPalette.dark.primary);
 
     await tester.tap(find.byKey(const ValueKey('tasmee-smart-toggle')));
     await tester.pumpAndSettle();
@@ -420,17 +429,28 @@ void main() {
     final cardBox = cardContainer.decoration! as BoxDecoration;
     expect(cardBox.color, AppPalette.dark.surfaceAlt);
 
+    // Mode badge uses dark warningBg/warningFg.
+    final badgeFinder = find.descendant(
+      of: find.byKey(const ValueKey('tasmee-smart-toggle')),
+      matching: find.textContaining('وضع البراعم'),
+    );
+    final badgeText = tester.widget<Text>(badgeFinder);
+    expect(badgeText.style?.color, AppPalette.dark.warningFg);
+    final badgeContainer = tester.widget<Container>(
+      find.ancestor(
+        of: badgeFinder,
+        matching: find.byType(Container),
+      ).first,
+    );
+    expect((badgeContainer.decoration! as BoxDecoration).color, AppPalette.dark.warningBg);
+
     final baraemChip = tester.widget<ChoiceChip>(
       find.byKey(const ValueKey('tasmee-mode-baraem')),
     );
+    expect(baraemChip.onSelected, isNull);
     expect(baraemChip.selectedColor, AppPalette.dark.primary);
+    expect(baraemChip.disabledColor, AppPalette.dark.primary);
     expect(baraemChip.labelStyle?.color, AppPalette.dark.onPrimary);
-
-    final itqanChip = tester.widget<ChoiceChip>(
-      find.byKey(const ValueKey('tasmee-mode-itqan')),
-    );
-    expect(itqanChip.backgroundColor, AppPalette.dark.surface);
-    expect(itqanChip.labelStyle?.color, AppPalette.dark.ink);
 
     final dlBtn = tester.widget<FilledButton>(
       find.byKey(const ValueKey('tasmee-smart-download')),
@@ -443,6 +463,97 @@ void main() {
       dlBtn.style?.foregroundColor?.resolve({}),
       AppPalette.dark.onPrimary,
     );
+  });
+
+  testWidgets('dark mode unlocked shows both chips with theme surface and ink', (tester) async {
+    final engine = _FakeEngine(configured: true);
+    await _pumpTasmee(
+      tester,
+      engine: engine,
+      theme: AppTheme.dark(),
+      initialMode: RecitationMode.baraemKg,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('tasmee-smart-toggle')));
+    await tester.pumpAndSettle();
+
+    final itqanChip = tester.widget<ChoiceChip>(
+      find.byKey(const ValueKey('tasmee-mode-itqan')),
+    );
+    expect(itqanChip.backgroundColor, AppPalette.dark.surface);
+    expect(itqanChip.labelStyle?.color, AppPalette.dark.ink);
+  });
+
+  testWidgets('error branches distinguish invalid_key, download_failed, sdk/server/unknown, and mic', (tester) async {
+    for (final code in ['sdk_too_old', 'server_rejected', 'unknown']) {
+      await tester.pumpWidget(const SizedBox.shrink());
+      final engine = _FakeEngine(configured: true);
+      engine._state.value = RecitationEngineState(
+        phase: RecitationEnginePhase.error,
+        errorCode: code,
+      );
+      await _pumpTasmee(tester, engine: engine, theme: AppTheme.dark());
+      await tester.tap(find.byKey(const ValueKey('tasmee-smart-toggle')));
+      await tester.pumpAndSettle();
+
+      final errText = tester.widget<Text>(
+        find.byKey(const ValueKey('tasmee-smart-error-text')),
+      );
+      expect(errText.data, isNot(contains('مفتاح')));
+      expect(errText.data, contains('تعذّر تشغيل التسميع'));
+      final actionText = tester.widget<Text>(
+        find.descendant(
+          of: find.byKey(const ValueKey('tasmee-smart-error-action')),
+          matching: find.byType(Text),
+        ),
+      );
+      expect(actionText.data, contains('إعادة المحاولة'));
+      expect(actionText.data, isNot(contains('تحميل')));
+    }
+
+    // download_failed shows download prompt
+    await tester.pumpWidget(const SizedBox.shrink());
+    final dlEngine = _FakeEngine(configured: true);
+    dlEngine._state.value = const RecitationEngineState(
+      phase: RecitationEnginePhase.error,
+      errorCode: 'download_failed',
+    );
+    await _pumpTasmee(tester, engine: dlEngine, theme: AppTheme.dark());
+    await tester.tap(find.byKey(const ValueKey('tasmee-smart-toggle')));
+    await tester.pumpAndSettle();
+    final dlActionText = tester.widget<Text>(
+      find.descendant(
+        of: find.byKey(const ValueKey('tasmee-smart-error-action')),
+        matching: find.byType(Text),
+      ),
+    );
+    expect(dlActionText.data, contains('تحميل'));
+
+    // invalid_key shows key-missing with no retry/download action button
+    await tester.pumpWidget(const SizedBox.shrink());
+    final keyEngine = _FakeEngine(configured: true);
+    keyEngine._state.value = const RecitationEngineState(
+      phase: RecitationEnginePhase.error,
+      errorCode: 'invalid_key',
+    );
+    await _pumpTasmee(tester, engine: keyEngine, theme: AppTheme.dark());
+    await tester.tap(find.byKey(const ValueKey('tasmee-smart-toggle')));
+    await tester.pumpAndSettle();
+    final keyErrText = tester.widget<Text>(
+      find.byKey(const ValueKey('tasmee-smart-error-text')),
+    );
+    expect(keyErrText.data, contains('مفتاح'));
+    expect(find.byKey(const ValueKey('tasmee-smart-error-action')), findsNothing);
+  });
+
+  testWidgets('QuranLabTajweedEngine.openSharingSettings handles plugin failures without throwing or mutating state', (tester) async {
+    final engine = QuranLabTajweedEngine(apiKey: 'dummy_non_secret_test_key');
+    addTearDown(engine.dispose);
+
+    expect(engine.state.value.phase, RecitationEnginePhase.notDownloaded);
+    await tester.runAsync(() => engine.openSharingSettings());
+    expect(engine.state.value.phase, RecitationEnginePhase.notDownloaded);
+    expect(engine.state.value.errorCode, isNull);
   });
 
   testWidgets('non-network microphone error shows mic guidance without download prompt', (tester) async {
