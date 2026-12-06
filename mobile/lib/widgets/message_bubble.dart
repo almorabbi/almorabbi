@@ -25,6 +25,8 @@ import '../features/companion/widgets/noor_presence.dart';
 import '../theme/app_colors.dart';
 import 'ui/brand_glyph.dart';
 import 'package:flutter/services.dart';
+import '../features/a2ui/a2ui_surface_view.dart';
+import '../features/a2ui/noor_a2ui_catalog.dart';
 import '../features/share/share_service.dart';
 
 /// Noor's moon window beside an answer. The halo paints ×1.3 around it, so
@@ -79,6 +81,12 @@ class MessageBubble extends StatelessWidget {
   /// taps, so one answer never makes two promises.
   final bool tryKept;
 
+  /// Dispatches an A2UI 1.0 `renderer_to_agent` envelope back to the agent.
+  final A2uiActionCallback? onA2uiAction;
+
+  /// Launches offline Smart Tasmee directly from a `SurahPracticeCard`.
+  final A2uiOpenTasmeeCallback? onOpenTasmee;
+
   const MessageBubble({
     super.key,
     required this.message,
@@ -91,6 +99,8 @@ class MessageBubble extends StatelessWidget {
     this.tryLabel,
     this.onTry,
     this.tryKept = false,
+    this.onA2uiAction,
+    this.onOpenTasmee,
   });
 
   @override
@@ -130,7 +140,12 @@ class MessageBubble extends StatelessWidget {
                 height: 1.5,
               ),
             )
-          : _AssistantBody(message: message, onFeedback: onFeedback),
+          : _AssistantBody(
+              message: message,
+              onFeedback: onFeedback,
+              onA2uiAction: onA2uiAction,
+              onOpenTasmee: onOpenTasmee,
+            ),
     );
 
     // Assistant rows get Noor (only on the first bubble of a group);
@@ -213,7 +228,14 @@ class MessageBubble extends StatelessWidget {
 class _AssistantBody extends StatelessWidget {
   final ChatMessageUI message;
   final ValueChanged<String>? onFeedback;
-  const _AssistantBody({required this.message, this.onFeedback});
+  final A2uiActionCallback? onA2uiAction;
+  final A2uiOpenTasmeeCallback? onOpenTasmee;
+  const _AssistantBody({
+    required this.message,
+    this.onFeedback,
+    this.onA2uiAction,
+    this.onOpenTasmee,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -250,6 +272,15 @@ class _AssistantBody extends StatelessWidget {
           )
         else
           const SizedBox.shrink(),
+        if (message.a2uiMessages.isNotEmpty &&
+            !(r?.isEmergency ?? false) &&
+            !(r?.isBanned ?? false) &&
+            !(r?.needsHumanReview ?? false))
+          A2uiSurfaceView(
+            rawMessages: message.a2uiMessages,
+            onAction: onA2uiAction,
+            onOpenTasmee: onOpenTasmee,
+          ),
         if (message.isStreaming)
           Padding(
             padding: const EdgeInsets.only(top: 6),

@@ -3,6 +3,8 @@ import json
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.services.a2ui_builder import validate_a2ui_action
+
 # Request-size ceilings (audit M6). Every byte of a question is fed to the
 # classifier, the embedder, BM25 and the LLM; unbounded fields let one request
 # carry megabytes through all of them. The app caps its composer at 2000
@@ -37,6 +39,17 @@ class UserMessage(BaseModel):
     conversation_history: list[ConversationTurn] = Field(
         default_factory=list, max_length=MAX_HISTORY_TURNS
     )
+    # Declarative A2UI 1.0 opt-in & inbound interactive action (additive;
+    # older 2.1.1 / 2.2.0 clients omit both and receive unchanged responses).
+    supports_a2ui: bool = False
+    a2ui_action: dict | None = None
+
+    @field_validator("a2ui_action")
+    @classmethod
+    def _valid_a2ui_action(cls, v: dict | None) -> dict | None:
+        if v is None:
+            return None
+        return validate_a2ui_action(v)
 
     @field_validator("conversation_history")
     @classmethod

@@ -7916,4 +7916,44 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get tasmeeSmartDisclaimer =>
       'التقييم الآلي مساعد للمراجعة فقط وقد يخطئ، ولا يغني عن معلم متقن ولا يُعدّ حكمًا شرعيًا.';
+
+  @override
+  String a2uiPlanProgress(int done, int total) {
+    return '$done / $total';
+  }
+
+  @override
+  String get a2uiPlanSubmit => 'شارك التقدّم للمتابعة';
+
+  @override
+  String get a2uiPlanSubmitted => 'تم إرسال التقدّم';
+
+  @override
+  String get a2uiSurahOfflineBadge => 'أوفلاين بالكامل';
+
+  @override
+  String get a2uiSurahStartBtn => 'ابدأ التسميع الآن';
+
+  @override
+  String a2uiSurahAyatRange(int from, int to) {
+    return 'الآيات $from – $to';
+  }
+
+  @override
+  String get a2uiSurahModeBaraem => 'وضع البراعم';
+
+  @override
+  String get a2uiSurahModeItqan => 'وضع الإتقان والتجويد';
+
+  @override
+  String get a2uiCompareAvoid => 'تجنّب';
+
+  @override
+  String get a2uiCompareTry => 'جرّب بدلًا منه';
+
+  @override
+  String get a2uiActivityDoneBtn => 'أتممنا النشاط — اقترح التالي';
+
+  @override
+  String get a2uiCompareAltBtn => 'اقترح بديلًا أبسط';
 }

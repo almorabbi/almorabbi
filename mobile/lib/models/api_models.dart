@@ -82,6 +82,17 @@ class AssistantReply {
     return raw is num ? raw.toInt() : null;
   }
 
+  /// Declarative A2UI 1.0 surface envelopes attached to this reply
+  /// (`metadata.a2ui`), empty on older servers or when suppressed by safety.
+  List<Map<String, dynamic>> get a2uiMessages {
+    final raw = metadata?['a2ui'];
+    if (raw is! List) return const [];
+    return [
+      for (final item in raw)
+        if (item is Map) Map<String, dynamic>.from(item),
+    ];
+  }
+
   /// True when the server signalled an out-of-scope / banned request.
   bool get isBanned => mode == ReplyMode.banned;
 
@@ -257,6 +268,12 @@ class AssistantQuery {
   /// Servers that predate it ignore the field.
   final int? childId;
 
+  /// Opt-in flag advertising A2UI 1.0 declarative UI support.
+  final bool supportsA2ui;
+
+  /// Optional validated `renderer_to_agent` action envelope dispatched back.
+  final Map<String, dynamic>? a2uiAction;
+
   const AssistantQuery({
     required this.ageGroup,
     required this.severity,
@@ -264,6 +281,8 @@ class AssistantQuery {
     this.behaviorType,
     this.sessionId,
     this.childId,
+    this.supportsA2ui = true,
+    this.a2uiAction,
   });
 
   Map<String, dynamic> toJson() => {
@@ -274,6 +293,8 @@ class AssistantQuery {
         'message_text': messageText,
         if (sessionId != null) 'session_id': sessionId,
         if (childId != null && childId! > 0) 'child_id': childId,
+        'supports_a2ui': supportsA2ui,
+        if (a2uiAction != null) 'a2ui_action': a2uiAction,
       };
 }
 

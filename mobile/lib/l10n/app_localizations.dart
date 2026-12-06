@@ -13345,6 +13345,78 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'التقييم الآلي مساعد للمراجعة فقط وقد يخطئ، ولا يغني عن معلم متقن ولا يُعدّ حكمًا شرعيًا.'**
   String get tasmeeSmartDisclaimer;
+
+  /// No description provided for @a2uiPlanProgress.
+  ///
+  /// In ar, this message translates to:
+  /// **'{done} / {total}'**
+  String a2uiPlanProgress(int done, int total);
+
+  /// No description provided for @a2uiPlanSubmit.
+  ///
+  /// In ar, this message translates to:
+  /// **'شارك التقدّم للمتابعة'**
+  String get a2uiPlanSubmit;
+
+  /// No description provided for @a2uiPlanSubmitted.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم إرسال التقدّم'**
+  String get a2uiPlanSubmitted;
+
+  /// No description provided for @a2uiSurahOfflineBadge.
+  ///
+  /// In ar, this message translates to:
+  /// **'أوفلاين بالكامل'**
+  String get a2uiSurahOfflineBadge;
+
+  /// No description provided for @a2uiSurahStartBtn.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابدأ التسميع الآن'**
+  String get a2uiSurahStartBtn;
+
+  /// No description provided for @a2uiSurahAyatRange.
+  ///
+  /// In ar, this message translates to:
+  /// **'الآيات {from} – {to}'**
+  String a2uiSurahAyatRange(int from, int to);
+
+  /// No description provided for @a2uiSurahModeBaraem.
+  ///
+  /// In ar, this message translates to:
+  /// **'وضع البراعم'**
+  String get a2uiSurahModeBaraem;
+
+  /// No description provided for @a2uiSurahModeItqan.
+  ///
+  /// In ar, this message translates to:
+  /// **'وضع الإتقان والتجويد'**
+  String get a2uiSurahModeItqan;
+
+  /// No description provided for @a2uiCompareAvoid.
+  ///
+  /// In ar, this message translates to:
+  /// **'تجنّب'**
+  String get a2uiCompareAvoid;
+
+  /// No description provided for @a2uiCompareTry.
+  ///
+  /// In ar, this message translates to:
+  /// **'جرّب بدلًا منه'**
+  String get a2uiCompareTry;
+
+  /// No description provided for @a2uiActivityDoneBtn.
+  ///
+  /// In ar, this message translates to:
+  /// **'أتممنا النشاط — اقترح التالي'**
+  String get a2uiActivityDoneBtn;
+
+  /// No description provided for @a2uiCompareAltBtn.
+  ///
+  /// In ar, this message translates to:
+  /// **'اقترح بديلًا أبسط'**
+  String get a2uiCompareAltBtn;
 }
 
 class _AppLocalizationsDelegate

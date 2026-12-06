@@ -179,6 +179,12 @@ class TgTurnEvent extends TgStreamEvent {
   const TgTurnEvent(this.messageId);
 }
 
+/// Declarative A2UI 1.0 envelope emitted over SSE (`event: a2ui`).
+class TgA2uiEvent extends TgStreamEvent {
+  final Map<String, dynamic> message;
+  const TgA2uiEvent(this.message);
+}
+
 /// SharedPreferences key holding the child a child-mode surface was opened
 /// for (written by `ChildModeNotifier` on entry, removed on exit). The child
 /// token is renewed for this child.
@@ -844,6 +850,9 @@ class TgClient {
       ..headers['Accept'] = 'text/event-stream'
       ..headers['Authorization'] = 'Bearer $tok'
       ..body = jsonEncode(q.toJson());
+    if (q.supportsA2ui) {
+      request.headers['X-A2UI-Version'] = '1.0';
+    }
 
     final http.StreamedResponse response;
     try {
@@ -935,10 +944,14 @@ class TgClient {
     if (sid == null || tok == null) {
       throw TgApiError(401, AppL10n.current.noActiveSession);
     }
+    final headers = <String, String>{
+      ..._authHeaders(tok),
+      if (q.supportsA2ui) 'X-A2UI-Version': '1.0',
+    };
     final resp = await _http
         .post(
           Uri.parse('$_baseUrl/api/assistant/query'),
-          headers: _authHeaders(tok),
+          headers: headers,
           body: jsonEncode(q.toJson()),
         )
         .timeout(AppConfig.httpTimeout);
@@ -3688,6 +3701,8 @@ class TgClient {
       case 'turn':
         final id = m['message_id'];
         return id is int ? TgTurnEvent(id) : null;
+      case 'a2ui':
+        return TgA2uiEvent(m);
       default:
         return null;
     }

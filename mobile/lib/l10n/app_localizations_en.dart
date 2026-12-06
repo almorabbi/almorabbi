@@ -7960,4 +7960,44 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tasmeeSmartDisclaimer =>
       'Automated feedback is an assistive aid only, may make mistakes, and is neither a religious ruling nor a substitute for a qualified teacher.';
+
+  @override
+  String a2uiPlanProgress(int done, int total) {
+    return '$done / $total';
+  }
+
+  @override
+  String get a2uiPlanSubmit => 'Share progress';
+
+  @override
+  String get a2uiPlanSubmitted => 'Progress shared';
+
+  @override
+  String get a2uiSurahOfflineBadge => 'Fully offline';
+
+  @override
+  String get a2uiSurahStartBtn => 'Start Tasmee Now';
+
+  @override
+  String a2uiSurahAyatRange(int from, int to) {
+    return 'Ayat $from – $to';
+  }
+
+  @override
+  String get a2uiSurahModeBaraem => 'Sprouts Mode';
+
+  @override
+  String get a2uiSurahModeItqan => 'Mastery & Tajweed';
+
+  @override
+  String get a2uiCompareAvoid => 'Avoid';
+
+  @override
+  String get a2uiCompareTry => 'Try instead';
+
+  @override
+  String get a2uiActivityDoneBtn => 'Done — suggest next step';
+
+  @override
+  String get a2uiCompareAltBtn => 'Suggest simpler alternative';
 }

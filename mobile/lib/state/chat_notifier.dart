@@ -24,6 +24,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../features/program/providers/progress_providers.dart';
 import '../models/api_models.dart';
 import '../models/enums.dart';
+import '../features/a2ui/a2ui_protocol.dart';
 import 'package:almorabbi/l10n/l10n_global.dart';
 import '../core/failures.dart';
 
@@ -66,6 +67,9 @@ class ChatMessageUI {
   /// failure sets (a rating that failed to save included).
   bool interrupted;
 
+  /// Declarative A2UI 1.0 surface envelopes attached to this assistant turn.
+  List<Map<String, dynamic>> a2uiMessages;
+
   ChatMessageUI({
     required this.id,
     required this.role,
@@ -76,6 +80,7 @@ class ChatMessageUI {
     this.feedback,
     this.turnId,
     this.interrupted = false,
+    this.a2uiMessages = const [],
   });
 
   ChatMessageUI copyWith({
@@ -86,6 +91,7 @@ class ChatMessageUI {
     String? feedback,
     bool clearError = false,
     bool clearFeedback = false,
+    List<Map<String, dynamic>>? a2uiMessages,
   }) {
     return ChatMessageUI(
       id: id,
@@ -97,6 +103,7 @@ class ChatMessageUI {
       feedback: clearFeedback ? null : (feedback ?? this.feedback),
       turnId: turnId,
       interrupted: interrupted,
+      a2uiMessages: a2uiMessages ?? this.a2uiMessages,
     );
   }
 }
@@ -350,7 +357,26 @@ class ChatNotifier extends StateNotifier<ChatState> {
   }
 
   /// Append the user's message and kick off streaming.
-  Future<void> sendMessage(String text) async {
+  Future<void> sendMessage(String text) => _dispatchTurn(text);
+
+  /// Dispatch an A2UI 1.0 `renderer_to_agent` action envelope as a chat turn.
+  Future<void> sendA2uiAction(A2uiActionEnvelope envelope) {
+    final fallback = switch (envelope.name) {
+      'plan_progress_submit' => 'تم إرسال تقدّم الخطة التربوية.',
+      'activity_completed' => 'جرّبنا النشاط، اقترح لنا الخطوة التالية.',
+      'ask_variant' => 'اقترح بديلًا أبسط مناسبًا لعمر طفلنا.',
+      _ => 'متابعة الخطوة التفاعلية',
+    };
+    final display = (envelope.userMessage?.trim().isNotEmpty ?? false)
+        ? envelope.userMessage!.trim()
+        : fallback;
+    return _dispatchTurn(display, a2uiAction: envelope.toJson());
+  }
+
+  Future<void> _dispatchTurn(
+    String text, {
+    Map<String, dynamic>? a2uiAction,
+  }) async {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
     // If a turn is still streaming, interrupt it (keeping the partial)
@@ -411,6 +437,8 @@ class ChatNotifier extends StateNotifier<ChatState> {
       messageText: trimmed,
       sessionId: sid,
       childId: activeChildId?.call(),
+      supportsA2ui: true,
+      a2uiAction: a2uiAction,
     );
 
     try {
@@ -429,6 +457,8 @@ class ChatNotifier extends StateNotifier<ChatState> {
             messageText: query.messageText,
             sessionId: s.sessionId,
             childId: query.childId,
+            supportsA2ui: query.supportsA2ui,
+            a2uiAction: query.a2uiAction,
           );
           await _stream(retry, placeholder.id);
           return;
@@ -462,15 +492,22 @@ class ChatNotifier extends StateNotifier<ChatState> {
               case TgTokenEvent(:final delta):
                 _pendingDelta.write(delta);
                 _flushTimer ??= Timer(_flushEvery, _flushPending);
+              case TgA2uiEvent(:final message):
+                _updateAssistant(assistantId, (m) {
+                  m.a2uiMessages = [...m.a2uiMessages, message];
+                });
               case TgDoneEvent(:final reply):
                 // The reply text is authoritative; drop any batched remainder.
                 _flushTimer?.cancel();
                 _flushTimer = null;
                 _pendingDelta.clear();
                 _updateAssistant(assistantId, (m) {
+                  final fromMeta = reply.a2uiMessages;
                   m
                     ..content = reply.replyText
                     ..reply = reply
+                    ..a2uiMessages =
+                        fromMeta.isNotEmpty ? fromMeta : m.a2uiMessages
                     ..isStreaming = false
                     ..error = null;
                 });
@@ -772,6 +809,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
                   // and so does one still streaming: if the process dies
                   // now, it was cut.
                   if (m.turnId != null) 'turn_id': m.turnId,
+                  if (m.a2uiMessages.isNotEmpty) 'a2ui_messages': m.a2uiMessages,
                   if (m.interrupted || (m.role == 'assistant' && m.isStreaming))
                     'interrupted': true,
                 },
@@ -1086,6 +1124,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
       if (data['session_id'] != sid) return null;
       return (data['messages'] as List).map((m) {
         final interrupted = m['interrupted'] == true;
+        final rawA2ui = m['a2ui_messages'];
         return ChatMessageUI(
           id: _nextId(),
           role: m['role'] as String,
@@ -1094,6 +1133,12 @@ class ChatNotifier extends StateNotifier<ChatState> {
           turnId: m['turn_id'] is int ? m['turn_id'] as int : null,
           interrupted: interrupted,
           error: interrupted ? AppL10n.current.chatConnectionInterrupted : null,
+          a2uiMessages: rawA2ui is List
+              ? [
+                  for (final item in rawA2ui)
+                    if (item is Map) Map<String, dynamic>.from(item),
+                ]
+              : const [],
         );
       }).toList();
     } catch (_) {

@@ -2958,5 +2958,19 @@
   "tasmeeSmartSharingBtn": "إعدادات مشاركة التلاوة",
   "tasmeeSmartMicError": "تعذّر الوصول للميكروفون — اسمح بإذن الميكروفون من إعدادات الجهاز، أو أكمل بالتسميع اليدوي بالأسفل.",
   "tasmeeSmartEngineError": "تعذّر تشغيل التسميع الصوتي الآن — حاول مرة أخرى أو أكمل بالتسميع اليدوي بالأسفل.",
-  "tasmeeSmartDisclaimer": "التقييم الآلي مساعد للمراجعة فقط وقد يخطئ، ولا يغني عن معلم متقن ولا يُعدّ حكمًا شرعيًا."
+  "tasmeeSmartDisclaimer": "التقييم الآلي مساعد للمراجعة فقط وقد يخطئ، ولا يغني عن معلم متقن ولا يُعدّ حكمًا شرعيًا.",
+  "a2uiPlanProgress": "{done} / {total}",
+  "@a2uiPlanProgress": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+  "a2uiPlanSubmit": "شارك التقدّم للمتابعة",
+  "a2uiPlanSubmitted": "تم إرسال التقدّم",
+  "a2uiSurahOfflineBadge": "أوفلاين بالكامل",
+  "a2uiSurahStartBtn": "ابدأ التسميع الآن",
+  "a2uiSurahAyatRange": "الآيات {from} – {to}",
+  "@a2uiSurahAyatRange": {"placeholders": {"from": {"type": "int"}, "to": {"type": "int"}}},
+  "a2uiSurahModeBaraem": "وضع البراعم",
+  "a2uiSurahModeItqan": "وضع الإتقان والتجويد",
+  "a2uiCompareAvoid": "تجنّب",
+  "a2uiCompareTry": "جرّب بدلًا منه",
+  "a2uiActivityDoneBtn": "أتممنا النشاط — اقترح التالي",
+  "a2uiCompareAltBtn": "اقترح بديلًا أبسط"
 }

@@ -15,6 +15,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
 from app.models.api import ConversationTurn, UserMessage, AssistantReply
+from app.services.a2ui_builder import action_to_prompt_text, build_a2ui_messages
 from app.services.guardrails import (
     apply_guardrails, is_emergency, emergency_reply, evaluate_guardrails,
     _build_fallback_message, is_medical_query, medical_referral_reply,
@@ -510,6 +511,8 @@ async def draft_reply(request: Request, user_message: UserMessage):
     # The caller's own device: cloud redaction and the answer cache are scoped
     # to THIS family's children (audit M4/M5).
     caller_device = getattr(request.state, "device_id", None)
+    supports_a2ui = _wants_a2ui(request, user_message)
+    user_message = _with_a2ui_prompt(user_message)
 
     # ── Session: validate + persist the incoming user message ────────
     # NB: every sqlite / model-inference call below goes through
@@ -534,7 +537,7 @@ async def draft_reply(request: Request, user_message: UserMessage):
     try:
         return await _draft_answer(
             user_message, policies, caller_device, session_id, user_msg_id,
-            memory_proven=memory_proven,
+            memory_proven=memory_proven, supports_a2ui=supports_a2ui,
         )
     except HTTPException:
         raise
@@ -553,7 +556,8 @@ async def draft_reply(request: Request, user_message: UserMessage):
 
 async def _draft_answer(
     user_message: UserMessage, policies: dict, caller_device: str | None,
-    session_id: str | None, user_msg_id: int | None, *, memory_proven: bool = False,
+    session_id: str | None, user_msg_id: int | None, *,
+    memory_proven: bool = False, supports_a2ui: bool = False,
 ) -> AssistantReply:
     """/draft after the question is stored: guards → retrieval → LLM."""
     # ── Step 0: Banned intent check ──────────────────────────────────
@@ -714,6 +718,10 @@ async def _draft_answer(
                     needs_human_review=decision["needs_human_review"],
                     escalation_target=decision["escalate_to"],
                     mode="llm_generated",
+                )
+                _attach_a2ui(
+                    reply, user_message=user_message,
+                    query_text=query_text, supports_a2ui=supports_a2ui,
                 )
                 return await asyncio.to_thread(_finalize, reply, session_id)
 
@@ -907,7 +915,53 @@ async def _draft_answer(
         flag=",".join(f for f in ("no_results" if not retrieved_units else "", guarded.flag) if f),
     )
 
+    _attach_a2ui(
+        reply, user_message=user_message,
+        query_text=query_text, supports_a2ui=supports_a2ui,
+    )
     return await asyncio.to_thread(_finalize, reply, session_id)
+
+
+def _wants_a2ui(request: Request, user_message: UserMessage) -> bool:
+    return bool(
+        user_message.supports_a2ui
+        or request.headers.get("X-A2UI-Version", "").strip() == "1.0"
+    )
+
+
+def _with_a2ui_prompt(user_message: UserMessage) -> UserMessage:
+    if user_message.a2ui_action and not (user_message.message_text or "").strip():
+        hint = user_message.a2ui_action.get("action", {}).get("userMessage") or ""
+        lang = detect_reply_language(hint or user_message.behavior_type or "")
+        return user_message.model_copy(
+            update={"message_text": action_to_prompt_text(user_message.a2ui_action, lang)}
+        )
+    return user_message
+
+
+def _attach_a2ui(
+    reply: AssistantReply,
+    *,
+    user_message: UserMessage,
+    query_text: str,
+    supports_a2ui: bool,
+) -> list[dict]:
+    if not supports_a2ui:
+        return []
+    lang = detect_reply_language(query_text or reply.reply_text or "")
+    msgs = build_a2ui_messages(
+        reply_text=reply.reply_text or "",
+        query_text=query_text,
+        age_group=user_message.age_group or "unspecified",
+        domain=reply.domain,
+        mode=reply.mode,
+        needs_human_review=reply.needs_human_review,
+        severity=reply.severity,
+        lang=lang,
+    )
+    if msgs:
+        reply.metadata = {**(reply.metadata or {}), "a2ui": msgs}
+    return msgs
 
 
 async def _require_owned_session(request: Request, session_id: str) -> None:
@@ -968,6 +1022,8 @@ async def stream_reply(request: Request, user_message: UserMessage) -> Streaming
     # The caller's own device: cloud redaction and the answer cache are scoped
     # to THIS family's children (audit M4/M5).
     caller_device = getattr(request.state, "device_id", None)
+    supports_a2ui = _wants_a2ui(request, user_message)
+    user_message = _with_a2ui_prompt(user_message)
     session_id = user_message.session_id
 
     # ── Session: validate + persist incoming user message ────────────
@@ -993,7 +1049,7 @@ async def stream_reply(request: Request, user_message: UserMessage) -> Streaming
     memory_proven = await asyncio.to_thread(request_proven, request)   # see /draft
     work = asyncio.create_task(_stream_answer(
         user_message, policies, caller_device, session_id, user_msg_id, control,
-        memory_proven=memory_proven,
+        memory_proven=memory_proven, supports_a2ui=supports_a2ui,
     ))
     _PIPELINES.add(work)
     work.add_done_callback(_PIPELINES.discard)
@@ -1079,7 +1135,8 @@ async def _pipeline_failed(exc: BaseException, control: _TurnControl | None,
 async def _stream_answer(
     user_message: UserMessage, policies: dict, caller_device: str | None,
     session_id: str | None, user_msg_id: int | None,
-    control: _TurnControl | None = None, *, memory_proven: bool = False,
+    control: _TurnControl | None = None, *,
+    memory_proven: bool = False, supports_a2ui: bool = False,
 ) -> StreamingResponse:
     """/stream after the question is stored: guards → retrieval → SSE."""
 
@@ -1099,12 +1156,18 @@ async def _stream_answer(
         # runs — tag the question from the reply so the rows that matter
         # most are not the ones left unlabelled. Both writes go through
         # to_thread: this handler runs on the event loop.
+        a2ui_single = _attach_a2ui(
+            reply, user_message=user_message,
+            query_text=query_input, supports_a2ui=supports_a2ui,
+        )
         await _tag_user_message(user_msg_id, reply.domain, reply.severity)
         await asyncio.to_thread(_finalize, reply, session_id)
         if control is not None:
             control.release()
 
         def one():
+            for msg in a2ui_single:
+                yield _sse("a2ui", msg)
             yield _sse("done", reply.model_dump())
         return StreamingResponse(one(), media_type="text/event-stream", headers=_SSE_HEADERS)
 
@@ -1625,6 +1688,10 @@ async def _stream_answer(
                                 if stream_mode == "llm_generated" else 0,
                             },
                         )
+                        a2ui_msgs = _attach_a2ui(
+                            reply, user_message=user_message,
+                            query_text=query_text, supports_a2ui=supports_a2ui,
+                        )
                         truncated = chunk.result.truncated if chunk.result else None
                         await asyncio.to_thread(
                             _persist, final_text, stream_mode,
@@ -1657,6 +1724,8 @@ async def _stream_answer(
                                 primary_domain, severity, final_text,
                                 generation_revision=generation_revision,
                             )
+                        for msg in a2ui_msgs:
+                            yield _sse("a2ui", msg)
                         yield _sse("done", reply.model_dump())
                     elif chunk.delta:
                         last_token_at = time.monotonic()

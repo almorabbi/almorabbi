@@ -38,6 +38,9 @@ import '../state/connectivity_provider.dart';
 import '../theme/app_theme.dart';
 import '../theme/design_tokens.dart';
 import '../widgets/message_bubble.dart';
+import '../features/journey/screens/tasmee_screen.dart' show startTasmee;
+import '../features/journey/services/tajweed_feedback_engine.dart'
+    show RecitationMode;
 import '../l10n/app_localizations.dart';
 import 'package:almorabbi/widgets/ui/loading_view.dart';
 
@@ -445,6 +448,29 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
                               ? null
                               : () => _keepStep(
                                   m, tryStep, tryChildId!, tryName),
+                          onA2uiAction: (env) {
+                            unawaited(Haptics.selection());
+                            notifier.sendA2uiAction(env);
+                            _scrollToBottom();
+                          },
+                          onOpenTasmee: (surah, fromAyah, toAyah, mode) {
+                            unawaited(
+                              startTasmee(
+                                context,
+                                ref,
+                                childId: activeChild?.id ?? 0,
+                                childName:
+                                    _realName(activeChild?.name) ??
+                                    AppLocalizations.of(context).noorYourChild,
+                                surah: surah,
+                                fromAyah: fromAyah,
+                                toAyah: toAyah,
+                                initialMode: mode == 'itqanTajweed'
+                                    ? RecitationMode.itqanTajweed
+                                    : RecitationMode.baraemKg,
+                              ),
+                            );
+                          },
                         )
                             .animate()
                             .fadeIn(duration: 250.ms)

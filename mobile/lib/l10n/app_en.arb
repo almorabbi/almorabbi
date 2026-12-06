@@ -2633,5 +2633,19 @@
   "tasmeeSmartSharingBtn": "Recitation sharing settings",
   "tasmeeSmartMicError": "Microphone access is required for voice checking — grant mic permission in settings, or use manual Tasmee below.",
   "tasmeeSmartEngineError": "Voice check could not start right now — please try again or continue with manual Tasmee below.",
-  "tasmeeSmartDisclaimer": "Automated feedback is an assistive aid only, may make mistakes, and is neither a religious ruling nor a substitute for a qualified teacher."
+  "tasmeeSmartDisclaimer": "Automated feedback is an assistive aid only, may make mistakes, and is neither a religious ruling nor a substitute for a qualified teacher.",
+  "a2uiPlanProgress": "{done} / {total}",
+  "@a2uiPlanProgress": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+  "a2uiPlanSubmit": "Share progress",
+  "a2uiPlanSubmitted": "Progress shared",
+  "a2uiSurahOfflineBadge": "Fully offline",
+  "a2uiSurahStartBtn": "Start Tasmee Now",
+  "a2uiSurahAyatRange": "Ayat {from} – {to}",
+  "@a2uiSurahAyatRange": {"placeholders": {"from": {"type": "int"}, "to": {"type": "int"}}},
+  "a2uiSurahModeBaraem": "Sprouts Mode",
+  "a2uiSurahModeItqan": "Mastery & Tajweed",
+  "a2uiCompareAvoid": "Avoid",
+  "a2uiCompareTry": "Try instead",
+  "a2uiActivityDoneBtn": "Done — suggest next step",
+  "a2uiCompareAltBtn": "Suggest simpler alternative"
 }
