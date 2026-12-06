@@ -11,6 +11,7 @@ import 'package:almorabbi/features/quran/providers/quran_providers.dart';
 import 'package:almorabbi/features/routine/providers/child_mode_providers.dart';
 import 'package:almorabbi/l10n/app_localizations.dart';
 import 'package:almorabbi/state/chat_notifier.dart' show tgClientProvider;
+import 'package:almorabbi/theme/app_palette.dart';
 import 'package:almorabbi/theme/app_theme.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -138,6 +139,7 @@ Future<ProviderContainer> _pumpTasmee(
   int surah = 112,
   int from = 1,
   int to = 4,
+  ThemeData? theme,
 }) async {
   await tester.runAsync(() async {
     GoogleFonts.amiriQuran();
@@ -176,7 +178,7 @@ Future<ProviderContainer> _pumpTasmee(
       container: container,
       child: MaterialApp(
         locale: const Locale('ar'),
-        theme: AppTheme.light(),
+        theme: theme ?? AppTheme.light(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: TasmeeScreen(
@@ -398,6 +400,73 @@ void main() {
     expect(find.byKey(const ValueKey('tasmee-mode-itqan')), findsNothing);
     expect(find.byKey(const ValueKey('tasmee-smart-unsupported')), findsNothing);
     expect(find.byKey(const ValueKey('tasmee-smart-download')), findsOneWidget);
+  });
+
+  testWidgets('dark mode card uses theme dark surfaceAlt and WCAG AA contrast controls', (tester) async {
+    final engine = _FakeEngine(configured: true);
+    await _pumpTasmee(
+      tester,
+      engine: engine,
+      theme: AppTheme.dark(),
+      initialMode: RecitationMode.baraemKg,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('tasmee-smart-toggle')));
+    await tester.pumpAndSettle();
+
+    final cardContainer = tester.widget<Container>(
+      find.byKey(const ValueKey('tasmee-smart-card')),
+    );
+    final cardBox = cardContainer.decoration! as BoxDecoration;
+    expect(cardBox.color, AppPalette.dark.surfaceAlt);
+
+    final baraemChip = tester.widget<ChoiceChip>(
+      find.byKey(const ValueKey('tasmee-mode-baraem')),
+    );
+    expect(baraemChip.selectedColor, AppPalette.dark.primary);
+    expect(baraemChip.labelStyle?.color, AppPalette.dark.onPrimary);
+
+    final itqanChip = tester.widget<ChoiceChip>(
+      find.byKey(const ValueKey('tasmee-mode-itqan')),
+    );
+    expect(itqanChip.backgroundColor, AppPalette.dark.surface);
+    expect(itqanChip.labelStyle?.color, AppPalette.dark.ink);
+
+    final dlBtn = tester.widget<FilledButton>(
+      find.byKey(const ValueKey('tasmee-smart-download')),
+    );
+    expect(
+      dlBtn.style?.backgroundColor?.resolve({}),
+      AppPalette.dark.primary,
+    );
+    expect(
+      dlBtn.style?.foregroundColor?.resolve({}),
+      AppPalette.dark.onPrimary,
+    );
+  });
+
+  testWidgets('non-network microphone error shows mic guidance without download prompt', (tester) async {
+    final engine = _FakeEngine(configured: true);
+    engine._state.value = const RecitationEngineState(
+      phase: RecitationEnginePhase.error,
+      errorCode: 'microphone_denied',
+    );
+    await _pumpTasmee(tester, engine: engine, theme: AppTheme.dark());
+
+    await tester.tap(find.byKey(const ValueKey('tasmee-smart-toggle')));
+    await tester.pumpAndSettle();
+
+    final errText = tester.widget<Text>(
+      find.byKey(const ValueKey('tasmee-smart-error-text')),
+    );
+    expect(errText.data, contains('الميكروفون'));
+    final actionText = tester.widget<Text>(
+      find.descendant(
+        of: find.byKey(const ValueKey('tasmee-smart-error-action')),
+        matching: find.byType(Text),
+      ),
+    );
+    expect(actionText.data, isNot(contains('تحميل')));
   });
 
   testWidgets(

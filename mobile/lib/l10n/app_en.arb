@@ -2631,5 +2631,7 @@
   "tasmeeSmartEncourageRetry": "Try reading the highlighted word once more slowly.",
   "tasmeeSmartSurahUnsupported": "Smart voice check currently covers Juz Amma (all 37 surahs) and Al-Fatiha — manual Tasmee below works for all surahs.",
   "tasmeeSmartSharingBtn": "Recitation sharing settings",
+  "tasmeeSmartMicError": "Microphone access is required for voice checking — grant mic permission in settings, or use manual Tasmee below.",
+  "tasmeeSmartEngineError": "Voice check could not start right now — please try again or continue with manual Tasmee below.",
   "tasmeeSmartDisclaimer": "Automated feedback is an assistive aid only, may make mistakes, and is neither a religious ruling nor a substitute for a qualified teacher."
 }

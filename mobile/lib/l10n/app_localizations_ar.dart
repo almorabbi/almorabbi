@@ -7906,6 +7906,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get tasmeeSmartSharingBtn => 'إعدادات مشاركة التلاوة';
 
   @override
+  String get tasmeeSmartMicError =>
+      'تعذّر الوصول للميكروفون — اسمح بإذن الميكروفون من إعدادات الجهاز، أو أكمل بالتسميع اليدوي بالأسفل.';
+
+  @override
+  String get tasmeeSmartEngineError =>
+      'تعذّر تشغيل التسميع الصوتي الآن — حاول مرة أخرى أو أكمل بالتسميع اليدوي بالأسفل.';
+
+  @override
   String get tasmeeSmartDisclaimer =>
       'التقييم الآلي مساعد للمراجعة فقط وقد يخطئ، ولا يغني عن معلم متقن ولا يُعدّ حكمًا شرعيًا.';
 }

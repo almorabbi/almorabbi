@@ -182,11 +182,17 @@ class TasmeeScreen extends ConsumerStatefulWidget {
 }
 
 class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
-  static const Color _noorEmerald = Color(0xFF0F6B5C);
-  static const Color _noorDeepTeal = Color(0xFF094A40);
-  static const Color _noorCream = Color(0xFFFBF1DE);
-  static const Color _noorGold = Color(0xFFF7C548);
-  static const Color _noorCoral = Color(0xFFF4A492);
+  static const Set<String> _networkOrModelErrors = {
+    'needs_connection',
+    'network_not_permitted',
+    'download_failed',
+    'model_missing',
+    'model_invalid',
+    'signature_invalid',
+    'checksum_mismatch',
+    'model_unavailable',
+    'model_incompatible',
+  };
 
   /// `ayah:word` → the slip the parent marked there.
   final Map<String, SlipType> _marks = {};
@@ -534,22 +540,26 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
   }
 
   Widget _buildSmartTasmeeCard(AppLocalizations l10n) {
+    final c = context.colors;
     final engine = ref.watch(recitationEngineProvider);
     final inChildMode = ref.watch(childModeProvider.select((s) => s.active));
     final lockedBaraem = widget.lockBaraemMode || inChildMode;
     final activeMode = _activeModeFor(inChildMode);
-    final modeLabel = activeMode == RecitationMode.baraemKg
+    final baraemSelected = activeMode == RecitationMode.baraemKg;
+    final itqanSelected = activeMode == RecitationMode.itqanTajweed;
+    final modeLabel = baraemSelected
         ? l10n.tasmeeSmartModeBaraem
         : l10n.tasmeeSmartModeItqan;
     return ValueListenableBuilder<RecitationEngineState>(
       valueListenable: engine.state,
       builder: (context, state, _) {
         return Container(
+          key: const ValueKey('tasmee-smart-card'),
           margin: const EdgeInsets.fromLTRB(16, 10, 16, 4),
           decoration: BoxDecoration(
-            color: _noorCream,
+            color: c.surfaceAlt,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: _noorEmerald.withValues(alpha: .35)),
+            border: Border.all(color: c.primary.withValues(alpha: .35)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -565,17 +575,17 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.mic_none_rounded,
-                        color: _noorEmerald,
+                        color: c.primary,
                         size: 20,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           l10n.tasmeeSmartTitle,
-                          style: const TextStyle(
-                            color: _noorDeepTeal,
+                          style: TextStyle(
+                            color: c.ink,
                             fontWeight: FontWeight.w800,
                             fontSize: 13.5,
                           ),
@@ -587,13 +597,13 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: _noorGold.withValues(alpha: .35),
+                          color: c.warningBg,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
                           modeLabel,
-                          style: const TextStyle(
-                            color: _noorDeepTeal,
+                          style: TextStyle(
+                            color: c.warningFg,
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
                           ),
@@ -604,7 +614,7 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
                         _smartExpanded
                             ? Icons.expand_less_rounded
                             : Icons.expand_more_rounded,
-                        color: _noorDeepTeal,
+                        color: c.ink,
                       ),
                     ],
                   ),
@@ -625,8 +635,19 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
                             ChoiceChip(
                               key: const ValueKey('tasmee-mode-baraem'),
                               label: Text(l10n.tasmeeSmartModeBaraem),
-                              selected: activeMode == RecitationMode.baraemKg,
-                              selectedColor: _noorGold.withValues(alpha: .45),
+                              selected: baraemSelected,
+                              backgroundColor: c.surface,
+                              selectedColor: c.primary,
+                              disabledColor:
+                                  baraemSelected ? c.primary : c.surface,
+                              checkmarkColor: c.onPrimary,
+                              side: BorderSide(
+                                color: c.primary.withValues(alpha: .35),
+                              ),
+                              labelStyle: TextStyle(
+                                color: baraemSelected ? c.onPrimary : c.ink,
+                                fontWeight: FontWeight.w700,
+                              ),
                               onSelected: lockedBaraem
                                   ? null
                                   : (_) => setState(
@@ -637,10 +658,17 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
                               ChoiceChip(
                                 key: const ValueKey('tasmee-mode-itqan'),
                                 label: Text(l10n.tasmeeSmartModeItqan),
-                                selected:
-                                    activeMode == RecitationMode.itqanTajweed,
-                                selectedColor:
-                                    _noorEmerald.withValues(alpha: .22),
+                                selected: itqanSelected,
+                                backgroundColor: c.surface,
+                                selectedColor: c.primary,
+                                checkmarkColor: c.onPrimary,
+                                side: BorderSide(
+                                  color: c.primary.withValues(alpha: .35),
+                                ),
+                                labelStyle: TextStyle(
+                                  color: itqanSelected ? c.onPrimary : c.ink,
+                                  fontWeight: FontWeight.w700,
+                                ),
                                 onSelected: (_) => setState(
                                   () => _mode = RecitationMode.itqanTajweed,
                                 ),
@@ -649,11 +677,11 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          activeMode == RecitationMode.baraemKg
+                          baraemSelected
                               ? l10n.tasmeeSmartBaraemDesc
                               : l10n.tasmeeSmartItqanDesc,
-                          style: const TextStyle(
-                            color: _noorDeepTeal,
+                          style: TextStyle(
+                            color: c.ink,
                             fontSize: 12.5,
                           ),
                         ),
@@ -669,15 +697,15 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
                               key: const ValueKey('tasmee-smart-sharing'),
                               onPressed: () =>
                                   unawaited(engine.openSharingSettings()),
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.privacy_tip_outlined,
                                 size: 16,
-                                color: _noorDeepTeal,
+                                color: c.ink,
                               ),
                               label: Text(
                                 l10n.tasmeeSmartSharingBtn,
-                                style: const TextStyle(
-                                  color: _noorDeepTeal,
+                                style: TextStyle(
+                                  color: c.ink,
                                   fontSize: 12,
                                 ),
                               ),
@@ -693,7 +721,7 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
                           l10n.tasmeeSmartDisclaimer,
                           key: const ValueKey('tasmee-smart-disclaimer'),
                           style: TextStyle(
-                            color: _noorDeepTeal.withValues(alpha: .78),
+                            color: c.textSecondary,
                             fontSize: 11.5,
                           ),
                         ),
@@ -713,6 +741,7 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
     RecitationEngine engine,
     RecitationEngineState state,
   ) {
+    final c = context.colors;
     final repoAsync = ref.watch(tasmeeRefRepositoryProvider);
     final isSupported = repoAsync.maybeWhen(
       data: (repo) => repo.supportsSurah(widget.surah),
@@ -724,12 +753,12 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
           key: const ValueKey('tasmee-smart-unsupported'),
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: context.colors.surface.withValues(alpha: .9),
+            color: c.surface,
             borderRadius: BorderRadius.circular(10),
           ),
           child: Text(
             l10n.tasmeeSmartSurahUnsupported,
-            style: TextStyle(color: context.colors.ink, fontSize: 12.5),
+            style: TextStyle(color: c.ink, fontSize: 12.5),
           ),
         ),
       ];
@@ -741,12 +770,12 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
             key: const ValueKey('tasmee-smart-unconfigured'),
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: context.colors.surface.withValues(alpha: .9),
+              color: c.surface,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
               l10n.tasmeeSmartKeyMissing,
-              style: TextStyle(color: context.colors.ink, fontSize: 12.5),
+              style: TextStyle(color: c.ink, fontSize: 12.5),
             ),
           ),
         ];
@@ -758,12 +787,15 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
               padding: const EdgeInsets.only(bottom: 6),
               child: Text(
                 l10n.tasmeeSmartNeedsConn,
-                style: const TextStyle(color: _noorDeepTeal, fontSize: 12),
+                style: TextStyle(color: c.ink, fontSize: 12),
               ),
             ),
           FilledButton.icon(
             key: const ValueKey('tasmee-smart-download'),
-            style: FilledButton.styleFrom(backgroundColor: _noorEmerald),
+            style: FilledButton.styleFrom(
+              backgroundColor: c.primary,
+              foregroundColor: c.onPrimary,
+            ),
             onPressed: _downloadModel,
             icon: const Icon(Icons.download_for_offline_outlined),
             label: Text(l10n.tasmeeSmartDownloadBtn),
@@ -775,13 +807,13 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
             value: state.totalBytes > 0
                 ? state.downloadedBytes / state.totalBytes
                 : null,
-            color: _noorEmerald,
-            backgroundColor: _noorEmerald.withValues(alpha: .15),
+            color: c.primary,
+            backgroundColor: c.track,
           ),
           const SizedBox(height: 6),
           Text(
             l10n.tasmeeSmartDownloading(state.downloadPercent),
-            style: const TextStyle(color: _noorDeepTeal, fontSize: 12.5),
+            style: TextStyle(color: c.ink, fontSize: 12.5),
           ),
         ];
       case RecitationEnginePhase.ready:
@@ -791,7 +823,10 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
               Expanded(
                 child: FilledButton.icon(
                   key: const ValueKey('tasmee-smart-listen'),
-                  style: FilledButton.styleFrom(backgroundColor: _noorEmerald),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: c.primary,
+                    foregroundColor: c.onPrimary,
+                  ),
                   onPressed: _startSmartListening,
                   icon: const Icon(Icons.mic_rounded),
                   label: Text(l10n.tasmeeSmartStartBtn),
@@ -802,7 +837,7 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
                 key: const ValueKey('tasmee-smart-delete'),
                 tooltip: l10n.tasmeeSmartRemoveBtn,
                 onPressed: () => unawaited(engine.removeModel()),
-                icon: const Icon(Icons.delete_outline, color: _noorDeepTeal),
+                icon: Icon(Icons.delete_outline, color: c.ink),
               ),
             ],
           ),
@@ -811,25 +846,52 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
         return [
           FilledButton.icon(
             key: const ValueKey('tasmee-smart-stop'),
-            style: FilledButton.styleFrom(backgroundColor: _noorDeepTeal),
+            style: FilledButton.styleFrom(
+              backgroundColor: c.primary,
+              foregroundColor: c.onPrimary,
+            ),
             onPressed: _stopSmartListening,
             icon: const Icon(Icons.stop_circle_outlined),
             label: Text(l10n.tasmeeSmartStopBtn),
           ),
         ];
       case RecitationEnginePhase.error:
-        final friendly = state.errorCode == 'invalid_key'
-            ? l10n.tasmeeSmartKeyMissing
-            : l10n.tasmeeSmartNeedsConn;
+        final code = state.errorCode ?? '';
+        if (code == 'invalid_key' ||
+            code == 'server_rejected' ||
+            code == 'sdk_too_old') {
+          return [
+            Text(
+              l10n.tasmeeSmartKeyMissing,
+              key: const ValueKey('tasmee-smart-error-text'),
+              style: TextStyle(color: c.ink, fontSize: 12.5),
+            ),
+          ];
+        }
+        final isNetworkOrModel = _networkOrModelErrors.contains(code);
+        final isMicError =
+            code == 'microphone_denied' || code == 'microphone_unavailable';
+        final msg = isNetworkOrModel
+            ? l10n.tasmeeSmartNeedsConn
+            : isMicError
+                ? l10n.tasmeeSmartMicError
+                : l10n.tasmeeSmartEngineError;
         return [
           Text(
-            friendly,
-            style: const TextStyle(color: _noorDeepTeal, fontSize: 12.5),
+            msg,
+            key: const ValueKey('tasmee-smart-error-text'),
+            style: TextStyle(color: c.ink, fontSize: 12.5),
           ),
           const SizedBox(height: 6),
           OutlinedButton(
-            onPressed: _downloadModel,
-            child: Text(l10n.tasmeeSmartDownloadBtn),
+            key: const ValueKey('tasmee-smart-error-action'),
+            style: OutlinedButton.styleFrom(foregroundColor: c.ink),
+            onPressed: isNetworkOrModel
+                ? _downloadModel
+                : () => unawaited(engine.checkAvailability()),
+            child: Text(
+              isNetworkOrModel ? l10n.tasmeeSmartDownloadBtn : l10n.retry,
+            ),
           ),
         ];
     }
@@ -839,14 +901,15 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
     AppLocalizations l10n,
     TasmeeFeedbackResult res,
   ) {
+    final c = context.colors;
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
     return Container(
       key: const ValueKey('tasmee-smart-feedback'),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: res.hasGentleRetry
-            ? _noorCoral.withValues(alpha: .22)
-            : _noorEmerald.withValues(alpha: .10),
+            ? c.warningBg
+            : c.primary.withValues(alpha: .12),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
@@ -856,8 +919,8 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
             res.hasGentleRetry
                 ? l10n.tasmeeSmartEncourageRetry
                 : l10n.tasmeeSmartEncourageClean,
-            style: const TextStyle(
-              color: _noorDeepTeal,
+            style: TextStyle(
+              color: res.hasGentleRetry ? c.warningFg : c.ink,
               fontWeight: FontWeight.w700,
               fontSize: 12.5,
             ),
@@ -868,7 +931,7 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
             Text(
               l10n.tasmeeSmartHeardLabel(_lastHeardTokensText!),
               style: TextStyle(
-                color: _noorDeepTeal.withValues(alpha: .8),
+                color: res.hasGentleRetry ? c.warningFg : c.textSecondary,
                 fontSize: 11.5,
               ),
             ),
@@ -880,15 +943,15 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
               spacing: 6,
               runSpacing: 4,
               children: [
-                for (final c in res.cues)
+                for (final cue in res.cues)
                   Chip(
-                    backgroundColor: context.colors.surface,
-                    side: BorderSide(color: _noorEmerald.withValues(alpha: .4)),
+                    backgroundColor: c.surface,
+                    side: BorderSide(color: c.primary.withValues(alpha: .4)),
                     label: Text(
-                      '${c.wordText}: ${isAr ? c.labelAr : c.labelEn}',
+                      '${cue.wordText}: ${isAr ? cue.labelAr : cue.labelEn}',
                       style: TextStyle(
                         fontSize: 11.5,
-                        color: context.colors.ink,
+                        color: c.ink,
                       ),
                     ),
                   ),
@@ -921,6 +984,7 @@ class _Word extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.colors;
     final style = slip == null ? null : slipStyle[slip]!;
     final BoxDecoration? decoration;
     if (style != null) {
@@ -932,17 +996,17 @@ class _Word extends StatelessWidget {
     } else {
       decoration = switch (matchStatus) {
         WordMatchStatus.matched => BoxDecoration(
-            color: const Color(0xFF0F6B5C).withValues(alpha: .12),
+            color: c.primary.withValues(alpha: .14),
             borderRadius: BorderRadius.circular(6),
           ),
         WordMatchStatus.current => BoxDecoration(
-            color: context.colors.warningBg,
+            color: c.warningBg,
             borderRadius: BorderRadius.circular(6),
           ),
         WordMatchStatus.tryAgainGently => BoxDecoration(
-            color: const Color(0xFFF4A492).withValues(alpha: .24),
-            border: const Border(
-              bottom: BorderSide(color: Color(0xFFF4A492), width: 2.5),
+            color: c.accent.withValues(alpha: .18),
+            border: Border(
+              bottom: BorderSide(color: c.accentDeep, width: 2.5),
             ),
             borderRadius: BorderRadius.circular(6),
           ),
@@ -963,7 +1027,7 @@ class _Word extends StatelessWidget {
               style: GoogleFonts.amiriQuran(
                 fontSize: 26,
                 height: 1.9,
-                color: AppTheme.textPrimary,
+                color: c.ink,
               ),
             ),
             if (style != null) Icon(style.$2, size: 14, color: style.$1),

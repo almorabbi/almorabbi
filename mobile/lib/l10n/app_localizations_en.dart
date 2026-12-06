@@ -7950,6 +7950,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tasmeeSmartSharingBtn => 'Recitation sharing settings';
 
   @override
+  String get tasmeeSmartMicError =>
+      'Microphone access is required for voice checking — grant mic permission in settings, or use manual Tasmee below.';
+
+  @override
+  String get tasmeeSmartEngineError =>
+      'Voice check could not start right now — please try again or continue with manual Tasmee below.';
+
+  @override
   String get tasmeeSmartDisclaimer =>
       'Automated feedback is an assistive aid only, may make mistakes, and is neither a religious ruling nor a substitute for a qualified teacher.';
 }

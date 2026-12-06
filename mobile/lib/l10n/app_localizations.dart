@@ -13328,6 +13328,18 @@ abstract class AppLocalizations {
   /// **'إعدادات مشاركة التلاوة'**
   String get tasmeeSmartSharingBtn;
 
+  /// No description provided for @tasmeeSmartMicError.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر الوصول للميكروفون — اسمح بإذن الميكروفون من إعدادات الجهاز، أو أكمل بالتسميع اليدوي بالأسفل.'**
+  String get tasmeeSmartMicError;
+
+  /// No description provided for @tasmeeSmartEngineError.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تشغيل التسميع الصوتي الآن — حاول مرة أخرى أو أكمل بالتسميع اليدوي بالأسفل.'**
+  String get tasmeeSmartEngineError;
+
   /// No description provided for @tasmeeSmartDisclaimer.
   ///
   /// In ar, this message translates to:

@@ -42,8 +42,8 @@ android {
     defaultConfig {
         // Tutor Guardian — mobile app
         applicationId = "com.alsaba.almorabbi"
-        // ai.quranlab:tajweedformer:4.0.5 (Quran Lab Core SDK) requires
-        // Android 8.0+ (API 26), raised from Flutter default 24.
+        // Quran Lab Core SDK (quranlab_tajweedformer 4.x / Android SDK 4.1.0)
+        // requires Android 8.0+ (API 26), raised from Flutter default 24.
         minSdk = 26
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
