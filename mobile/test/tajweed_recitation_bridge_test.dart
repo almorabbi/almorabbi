@@ -444,13 +444,25 @@ void main() {
     );
     expect((badgeContainer.decoration! as BoxDecoration).color, AppPalette.dark.warningBg);
 
-    final baraemChip = tester.widget<ChoiceChip>(
+    expect(find.byType(ChoiceChip), findsNothing);
+    final baraemPill = tester.widget<Container>(
       find.byKey(const ValueKey('tasmee-mode-baraem')),
     );
-    expect(baraemChip.onSelected, isNull);
-    expect(baraemChip.selectedColor, AppPalette.dark.primary);
-    expect(baraemChip.disabledColor, AppPalette.dark.primary);
-    expect(baraemChip.labelStyle?.color, AppPalette.dark.onPrimary);
+    expect((baraemPill.decoration! as BoxDecoration).color, AppPalette.dark.primary);
+    final pillIcon = tester.widget<Icon>(
+      find.descendant(
+        of: find.byKey(const ValueKey('tasmee-mode-baraem')),
+        matching: find.byIcon(Icons.check_rounded),
+      ),
+    );
+    expect(pillIcon.color, AppPalette.dark.onPrimary);
+    final pillText = tester.widget<Text>(
+      find.descendant(
+        of: find.byKey(const ValueKey('tasmee-mode-baraem')),
+        matching: find.byType(Text),
+      ),
+    );
+    expect(pillText.style?.color, AppPalette.dark.onPrimary);
 
     final dlBtn = tester.widget<FilledButton>(
       find.byKey(const ValueKey('tasmee-smart-download')),
@@ -476,6 +488,13 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('tasmee-smart-toggle')));
     await tester.pumpAndSettle();
+
+    final baraemChip = tester.widget<ChoiceChip>(
+      find.byKey(const ValueKey('tasmee-mode-baraem')),
+    );
+    expect(baraemChip.selected, isTrue);
+    expect(baraemChip.selectedColor, AppPalette.dark.primary);
+    expect(baraemChip.labelStyle?.color, AppPalette.dark.onPrimary);
 
     final itqanChip = tester.widget<ChoiceChip>(
       find.byKey(const ValueKey('tasmee-mode-itqan')),

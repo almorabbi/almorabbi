@@ -622,7 +622,10 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
               ),
               if (_smartExpanded)
                 ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 280),
+                  constraints: BoxConstraints(
+                    maxHeight: (MediaQuery.sizeOf(context).height * 0.45)
+                        .clamp(240.0, 380.0),
+                  ),
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                     child: Column(
@@ -632,29 +635,61 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
                           spacing: 8,
                           runSpacing: 6,
                           children: [
-                            ChoiceChip(
-                              key: const ValueKey('tasmee-mode-baraem'),
-                              label: Text(l10n.tasmeeSmartModeBaraem),
-                              selected: baraemSelected,
-                              backgroundColor: c.surface,
-                              selectedColor: c.primary,
-                              disabledColor:
-                                  baraemSelected ? c.primary : c.surface,
-                              checkmarkColor: c.onPrimary,
-                              side: BorderSide(
-                                color: c.primary.withValues(alpha: .35),
+                            if (lockedBaraem)
+                              Semantics(
+                                selected: true,
+                                child: Container(
+                                  key: const ValueKey('tasmee-mode-baraem'),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: c.primary,
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.check_rounded,
+                                        size: 16,
+                                        color: c.onPrimary,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Flexible(
+                                        child: Text(
+                                          l10n.tasmeeSmartModeBaraem,
+                                          style: TextStyle(
+                                            color: c.onPrimary,
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              )
+                            else ...[
+                              ChoiceChip(
+                                key: const ValueKey('tasmee-mode-baraem'),
+                                label: Text(l10n.tasmeeSmartModeBaraem),
+                                selected: baraemSelected,
+                                backgroundColor: c.surface,
+                                selectedColor: c.primary,
+                                checkmarkColor: c.onPrimary,
+                                side: BorderSide(
+                                  color: c.primary.withValues(alpha: .35),
+                                ),
+                                labelStyle: TextStyle(
+                                  color: baraemSelected ? c.onPrimary : c.ink,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                                onSelected: (_) => setState(
+                                  () => _mode = RecitationMode.baraemKg,
+                                ),
                               ),
-                              labelStyle: TextStyle(
-                                color: baraemSelected ? c.onPrimary : c.ink,
-                                fontWeight: FontWeight.w700,
-                              ),
-                              onSelected: lockedBaraem
-                                  ? null
-                                  : (_) => setState(
-                                      () => _mode = RecitationMode.baraemKg,
-                                    ),
-                            ),
-                            if (!lockedBaraem)
                               ChoiceChip(
                                 key: const ValueKey('tasmee-mode-itqan'),
                                 label: Text(l10n.tasmeeSmartModeItqan),
@@ -673,6 +708,7 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
                                   () => _mode = RecitationMode.itqanTajweed,
                                 ),
                               ),
+                            ],
                           ],
                         ),
                         const SizedBox(height: 6),
