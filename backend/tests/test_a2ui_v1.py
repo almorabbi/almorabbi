@@ -131,6 +131,8 @@ def test_comparison_and_kg_activity_cards():
         (False, "خفيف", "banned"),
         (False, "خفيف", "emergency"),
         (False, "خفيف", "fiqh_guard"),
+        (False, "خفيف", "refusal"),
+        (False, "خفيف", "error"),
         (False, "خفيف", "conversational"),
     ],
 )
@@ -260,3 +262,53 @@ def test_backward_compatibility_for_legacy_211_and_220_clients():
     )
     synthesized = _with_a2ui_prompt(action_only)
     assert "روضة البيت" in synthesized.message_text
+
+
+def test_teen_age_group_uses_itqan_and_parenting_prose_never_hijacks_surah():
+    # 13-15 teens must get itqanTajweed (not baraemKg via substring '3'/'5').
+    teen_surah = build_a2ui_messages(
+        reply_text="ابدأ بتلاوة سورة الملك أو النبأ بتجويد متقن.",
+        query_text="تسميع سورة النبأ",
+        age_group="13-15",
+        domain="quran",
+    )
+    cs_teen = _assert_valid_create_surface(teen_surah[0], "SurahPracticeCard")
+    assert cs_teen["dataModel"]["practice"]["mode"] == "itqanTajweed"
+
+    # Parenting question containing 'الناس' + numbered plan must emit ActionablePlanCard, not Surah 114.
+    shy_plan = build_a2ui_messages(
+        reply_text="1. شجّع الطفل تدريجيًا على التحية.\n2. لا تجبره على الحديث أمام الحضور.",
+        query_text="ابني يخجل من الكلام أمام الناس فماذا أفعل؟",
+        age_group="4-6",
+        domain="parenting",
+    )
+    assert len(shy_plan) == 1
+    _assert_valid_create_surface(shy_plan[0], "ActionablePlanCard")
+
+
+def test_malformed_action_context_rejected_cleanly_without_500():
+    bad_checked = {
+        "version": "1.0",
+        "action": {
+            "name": "plan_progress_submit",
+            "surfaceId": "plan_surface",
+            "sourceComponentId": "plan_card_root",
+            "timestamp": "2026-12-06T12:00:00Z",
+            "context": {"checked": 123},
+        },
+    }
+    with pytest.raises(ValidationError):
+        UserMessage(age_group="4-6", severity="خفيف", a2ui_action=bad_checked)
+
+    # action_to_prompt_text stays safe and honors lang='en' fallback.
+    open_env = {
+        "version": "1.0",
+        "action": {
+            "name": "open_tasmee",
+            "surfaceId": "surah_practice_112",
+            "sourceComponentId": "surah_card_root",
+            "timestamp": "2026-12-06T12:00:00Z",
+            "context": {},
+        },
+    }
+    assert "interactive card" in action_to_prompt_text(open_env, "en")

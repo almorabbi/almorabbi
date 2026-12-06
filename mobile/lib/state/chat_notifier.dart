@@ -503,11 +503,13 @@ class ChatNotifier extends StateNotifier<ChatState> {
                 _pendingDelta.clear();
                 _updateAssistant(assistantId, (m) {
                   final fromMeta = reply.a2uiMessages;
+                  final safeA2ui = reply.allowsA2ui
+                      ? (fromMeta.isNotEmpty ? fromMeta : m.a2uiMessages)
+                      : const <Map<String, dynamic>>[];
                   m
                     ..content = reply.replyText
                     ..reply = reply
-                    ..a2uiMessages =
-                        fromMeta.isNotEmpty ? fromMeta : m.a2uiMessages
+                    ..a2uiMessages = safeA2ui
                     ..isStreaming = false
                     ..error = null;
                 });
@@ -683,6 +685,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
       m
         ..isStreaming = false
         ..interrupted = interrupted
+        ..a2uiMessages = const []
         ..error = message;
     });
     state = state.copyWith(phase: ChatPhase.error, errorBanner: message);

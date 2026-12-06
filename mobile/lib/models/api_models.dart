@@ -16,6 +16,7 @@ class AssistantReply {
   final bool needsHumanReview;
   final EscalationTarget escalationTarget;
   final ReplyMode mode;
+  final String? modeWire;
   final String? sessionId;
   final Map<String, dynamic>? metadata;
 
@@ -30,12 +31,14 @@ class AssistantReply {
     required this.needsHumanReview,
     required this.escalationTarget,
     required this.mode,
+    this.modeWire,
     required this.sessionId,
     this.metadata,
     this.followUps = const [],
   });
 
   factory AssistantReply.fromJson(Map<String, dynamic> json) {
+    final rawMode = json['mode'] is String ? json['mode'] as String : null;
     return AssistantReply(
       replyText: (json['reply_text'] ?? '') as String,
       domain: Domain.fromWire(json['domain'] as String?),
@@ -43,7 +46,8 @@ class AssistantReply {
       needsHumanReview: (json['needs_human_review'] ?? false) as bool,
       escalationTarget:
           EscalationTarget.fromWire(json['escalation_target']),
-      mode: ReplyMode.fromWire(json['mode'] as String?),
+      mode: ReplyMode.fromWire(rawMode),
+      modeWire: rawMode,
       sessionId: json['session_id'] as String?,
       metadata: json['metadata'] is Map
           ? Map<String, dynamic>.from(json['metadata'] as Map)
@@ -99,7 +103,23 @@ class AssistantReply {
   /// True when the server returned a full safety escalation reply.
   bool get isEmergency =>
       mode == ReplyMode.emergency ||
+      severity == Severity.emergency ||
       escalationTarget == EscalationTarget.emergencyServices;
+
+  /// True when declarative A2UI surfaces are safe to display on this turn.
+  bool get allowsA2ui {
+    if (isEmergency || isBanned || needsHumanReview) return false;
+    final wire = (modeWire ?? mode.name).trim();
+    const suppressedModes = {
+      'banned',
+      'emergency',
+      'refusal',
+      'error',
+      'conversational',
+      'fiqh_guard',
+    };
+    return !suppressedModes.contains(wire);
+  }
 }
 
 /// Response from `POST /api/chat/sessions`.

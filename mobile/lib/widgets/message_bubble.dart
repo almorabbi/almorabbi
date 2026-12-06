@@ -273,9 +273,8 @@ class _AssistantBody extends StatelessWidget {
         else
           const SizedBox.shrink(),
         if (message.a2uiMessages.isNotEmpty &&
-            !(r?.isEmergency ?? false) &&
-            !(r?.isBanned ?? false) &&
-            !(r?.needsHumanReview ?? false))
+            message.error == null &&
+            (r == null || r.allowsA2ui))
           A2uiSurfaceView(
             rawMessages: message.a2uiMessages,
             onAction: onA2uiAction,

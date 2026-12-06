@@ -13,6 +13,7 @@ import 'package:almorabbi/features/a2ui/a2ui_protocol.dart';
 import 'package:almorabbi/features/a2ui/a2ui_surface_store.dart';
 import 'package:almorabbi/features/a2ui/a2ui_surface_view.dart';
 import 'package:almorabbi/l10n/app_localizations.dart';
+import 'package:almorabbi/models/api_models.dart';
 import 'package:almorabbi/state/chat_notifier.dart';
 import 'package:almorabbi/theme/app_colors.dart';
 import 'package:almorabbi/theme/app_palette.dart';
@@ -308,7 +309,7 @@ void main() {
   tearDown(() => AppPalette.current = AppPalette.light);
 
   group('A2UI 1.0 protocol & store', () {
-    test('rejects invalid version and non-allowlisted components', () {
+    test('rejects invalid version, catalogId, bad cast types, and non-allowlisted components', () {
       expect(
         A2uiMessage.tryParse({
           'version': '0.9',
@@ -317,10 +318,37 @@ void main() {
         isNull,
       );
 
-      final msg = A2uiMessage.tryParse({
+      expect(
+        A2uiMessage.tryParse({
+          'version': '1.0',
+          'createSurface': {
+            'surfaceId': 's1',
+            'catalogId': 'https://evil.example/catalog',
+            'components': [],
+          },
+        }),
+        isNull,
+      );
+
+      expect(
+        A2uiMessage.tryParse({
+          'version': '1.0',
+          'createSurface': {
+            'surfaceId': 's1',
+            'catalogId': 123,
+            'sendDataModel': 'yes',
+            'components': [],
+          },
+        }),
+        isNull,
+      );
+
+      final nonBoolSend = A2uiMessage.tryParse({
         'version': '1.0',
         'createSurface': {
-          'surfaceId': 's1',
+          'surfaceId': 's2',
+          'catalogId': kAlmorabbiA2uiCatalogId,
+          'sendDataModel': 'not_a_bool',
           'components': [
             {'id': 'evil', 'component': 'ScriptRunner', 'props': {}},
             {'id': 'ok', 'component': 'SurahPracticeCard', 'props': {}},
@@ -328,9 +356,19 @@ void main() {
           'dataModel': {},
         },
       });
-      expect(msg, isA<A2uiCreateSurface>());
-      final cs = msg! as A2uiCreateSurface;
+      expect(nonBoolSend, isA<A2uiCreateSurface>());
+      final cs = nonBoolSend! as A2uiCreateSurface;
+      expect(cs.sendDataModel, isTrue);
       expect(cs.components.map((c) => c.id).toList(), ['ok']);
+    });
+
+    test('distinguishes RFC 6901 empty-string root from slash key', () {
+      final doc = <String, dynamic>{'': 'slashVal', 'a': 1};
+      expect(resolveJsonPointer(doc, ''), doc);
+      expect(resolveJsonPointer(doc, '/'), 'slashVal');
+      final updated = setJsonPointer(doc, '/', 'newSlash');
+      expect(updated[''], 'newSlash');
+      expect(updated['a'], 1);
     });
 
     test('updates dataModel via JSON Pointer and deletes surface', () {
@@ -468,4 +506,153 @@ void main() {
       );
     });
   });
+
+  group('Mobile safety suppression for A2UI surfaces', () {
+    testWidgets(
+      'suppresses A2UI cards on emergency, banned, human-review, unsafe wire modes, and message errors',
+      (tester) async {
+        final cards = _sampleAllCards().take(1).toList();
+        final unsafeReplies = [
+          AssistantReply.fromJson({
+            'reply_text': 'حالة طارئة',
+            'domain': 'medical',
+            'severity': 'طارئ',
+            'needs_human_review': false,
+            'escalation_target': 'emergency_services',
+            'mode': 'emergency',
+            'session_id': 's1',
+          }),
+          AssistantReply.fromJson({
+            'reply_text': 'طوارئ بالشدة فقط',
+            'domain': 'medical',
+            'severity': 'طارئ',
+            'needs_human_review': false,
+            'escalation_target': null,
+            'mode': 'llm_generated',
+            'session_id': 's1',
+          }),
+          AssistantReply.fromJson({
+            'reply_text': 'موضوع محظور',
+            'domain': 'general',
+            'severity': 'خفيف',
+            'needs_human_review': false,
+            'escalation_target': null,
+            'mode': 'banned',
+            'session_id': 's1',
+          }),
+          AssistantReply.fromJson({
+            'reply_text': 'مراجعة بشرية',
+            'domain': 'fiqh',
+            'severity': 'خفيف',
+            'needs_human_review': true,
+            'escalation_target': null,
+            'mode': 'llm_generated',
+            'session_id': 's1',
+          }),
+          for (final unsafeMode in [
+            'fiqh_guard',
+            'refusal',
+            'error',
+            'conversational',
+          ])
+            AssistantReply.fromJson({
+              'reply_text': 'رد محجوب',
+              'domain': 'fiqh',
+              'severity': 'خفيف',
+              'needs_human_review': false,
+              'escalation_target': null,
+              'mode': unsafeMode,
+              'session_id': 's1',
+            }),
+        ];
+
+        for (final r in unsafeReplies) {
+          expect(r.allowsA2ui, isFalse, reason: 'mode=${r.modeWire}');
+          await tester.pumpWidget(
+            _host(
+              MessageBubble(
+                message: ChatMessageUI(
+                  id: 'u-${r.modeWire}',
+                  role: 'assistant',
+                  content: r.replyText,
+                  reply: r,
+                  a2uiMessages: cards,
+                ),
+              ),
+            ),
+          );
+          expect(
+            find.byKey(const ValueKey('a2ui-plan-plan_surface')),
+            findsNothing,
+            reason: 'Expected suppression for mode=${r.modeWire}',
+          );
+        }
+
+        // Message error must suppress cards even without a terminal reply.
+        await tester.pumpWidget(
+          _host(
+            MessageBubble(
+              message: ChatMessageUI(
+                id: 'err-turn',
+                role: 'assistant',
+                content: 'رد مقطوع',
+                error: 'انقطع الاتصال',
+                a2uiMessages: cards,
+              ),
+            ),
+          ),
+        );
+        expect(find.byKey(const ValueKey('a2ui-plan-plan_surface')), findsNothing);
+      },
+    );
+
+    testWidgets('ChatNotifier drops buffered SSE A2UI when terminal reply is unsafe', (
+      tester,
+    ) async {
+      final sseClient = _UnsafeTerminalSseClient();
+      final tg = TgClient.forTesting(
+        baseUrl: 'http://localhost',
+        httpClient: sseClient,
+        storage: _MemStorage(),
+      );
+      final notifier = ChatNotifier(tg);
+      await tester.runAsync(notifier.bootstrap);
+      await tester.runAsync(() => notifier.sendMessage('سؤال فقهي دقيق'));
+
+      final last = notifier.state.messages.last;
+      expect(last.reply?.allowsA2ui, isFalse);
+      expect(last.a2uiMessages, isEmpty);
+    });
+  });
+}
+
+class _UnsafeTerminalSseClient extends http.BaseClient {
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    if (request.url.path == '/api/chat/sessions') {
+      return http.StreamedResponse(
+        Stream.value(
+          utf8.encode(jsonEncode({'session_id': 's-safe', 'token': 'tok-safe'})),
+        ),
+        201,
+        headers: {'content-type': 'application/json'},
+      );
+    }
+    final sse = StringBuffer()
+      ..writeln('event: a2ui')
+      ..writeln(
+        'data: ${jsonEncode({'version': '1.0', 'createSurface': {'surfaceId': 's1', 'catalogId': kAlmorabbiA2uiCatalogId, 'components': [], 'dataModel': {}}})}',
+      )
+      ..writeln()
+      ..writeln('event: done')
+      ..writeln(
+        'data: ${jsonEncode({'reply_text': 'يُرجى الرجوع لأهل العلم.', 'domain': 'fiqh', 'severity': 'خفيف', 'needs_human_review': false, 'escalation_target': null, 'mode': 'fiqh_guard', 'session_id': 's-safe'})}',
+      )
+      ..writeln();
+    return http.StreamedResponse(
+      Stream.value(utf8.encode(sse.toString())),
+      200,
+      headers: {'content-type': 'text/event-stream; charset=utf-8'},
+    );
+  }
 }

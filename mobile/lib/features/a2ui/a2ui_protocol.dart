@@ -23,8 +23,9 @@ const Set<String> kAllowedA2uiActions = {
 };
 
 /// Resolves an RFC 6901 JSON Pointer (`"/plan/checked/0"`) against [root].
+/// Empty string `""` denotes the whole document; `"/"` denotes the `""` key.
 Object? resolveJsonPointer(Object? root, String pointer) {
-  if (pointer.isEmpty || pointer == '/') return root;
+  if (pointer.isEmpty) return root;
   if (!pointer.startsWith('/')) return null;
   final parts = pointer.substring(1).split('/');
   Object? current = root;
@@ -44,13 +45,14 @@ Object? resolveJsonPointer(Object? root, String pointer) {
 }
 
 /// Returns a deep-copied data model with [pointer] set to [value].
+/// Empty string `""` replaces the root map; `"/"` writes to key `""`.
 Map<String, dynamic> setJsonPointer(
   Map<String, dynamic> root,
   String pointer,
   Object? value,
 ) {
   final copy = _deepCopyMap(root);
-  if (pointer.isEmpty || pointer == '/') {
+  if (pointer.isEmpty) {
     return value is Map ? _deepCopyMap(value) : copy;
   }
   if (!pointer.startsWith('/')) return copy;
@@ -144,18 +146,24 @@ sealed class A2uiMessage {
       final p = raw['createSurface'] as Map;
       final sid = p['surfaceId'];
       if (sid is! String || sid.isEmpty) return null;
+      final rawCatalog = p['catalogId'];
+      if (rawCatalog != null &&
+          (rawCatalog is! String || rawCatalog != kAlmorabbiA2uiCatalogId)) {
+        return null;
+      }
       final rawComps = p['components'];
       final comps = <A2uiComponentDef>[
         if (rawComps is List)
           for (final item in rawComps) ?A2uiComponentDef.tryParse(item),
       ];
       final dm = p['dataModel'];
+      final sendDm = p['sendDataModel'];
       return A2uiCreateSurface(
         surfaceId: sid,
-        catalogId: p['catalogId'] as String? ?? kAlmorabbiA2uiCatalogId,
+        catalogId: (rawCatalog is String) ? rawCatalog : kAlmorabbiA2uiCatalogId,
         components: comps,
         dataModel: dm is Map ? _deepCopyMap(dm) : const {},
-        sendDataModel: (p['sendDataModel'] as bool?) ?? true,
+        sendDataModel: sendDm is bool ? sendDm : true,
       );
     }
 

@@ -220,26 +220,41 @@ def _extract_comparison_rows(reply_text: str) -> list[dict[str, str]]:
     return rows
 
 
+_STRONG_AR_TASMEE_KEYWORDS = (
+    "تسميع", "تلاوه", "حفظ", "تجويد", "مراجعه سوره", "ترديد",
+)
+_AMBIGUOUS_AR_SURAHS = frozenset({
+    "الناس", "العصر", "الفجر", "البلد", "الشمس", "الليل", "الضحي",
+    "التين", "القدر", "الفيل", "قريش", "النصر", "الشرح", "العلق", "البينه",
+})
+
+
 def _detect_tasmee_surah(query_text: str, reply_text: str) -> tuple[int, str, str, int] | None:
     combined = f"{query_text}\n{reply_text}"
     norm = _norm_ar(combined)
-    has_intent = any(k in norm for k in _AR_TASMEE_KEYWORDS) or any(
-        k in norm for k in _EN_TASMEE_KEYWORDS
+    norm_query = _norm_ar(query_text)
+    has_strong_intent = (
+        any(k in norm for k in _STRONG_AR_TASMEE_KEYWORDS)
+        or any(k in norm for k in _EN_TASMEE_KEYWORDS)
+        or "سوره " in norm
     )
-    if not has_intent:
+    if not has_strong_intent:
         return None
 
-    # Prefer Juz Amma (114 down to 78) then Al-Fatiha (1) by explicit surah name match.
+    # Prefer explicit "سورة <name>" / "surah <name>"; ambiguous nouns like
+    # "الناس" or "العصر" require "سورة <name>" so parenting prose ("أمام الناس")
+    # never hijacks an ActionablePlanCard.
     for num, (ar_name, en_name, total_ayat) in _TASMEE_SURAHS.items():
         canon_num = 96 if num == 9600 else num
         ar_norm = _norm_ar(ar_name)
         en_norm = en_name.lower()
-        if (
-            f"سوره {ar_norm}" in norm
-            or f"سورة {ar_name}" in combined
-            or re.search(rf"(?<!\w){re.escape(ar_norm)}(?!\w)", norm)
-            or en_norm in norm
-        ):
+        explicit_ar = f"سوره {ar_norm}" in norm or f"سورة {ar_name}" in combined
+        explicit_en = f"surah {en_norm}" in norm or en_norm in norm_query
+        standalone_ar = (
+            ar_norm not in _AMBIGUOUS_AR_SURAHS
+            and re.search(rf"(?<!\w){re.escape(ar_norm)}(?!\w)", norm_query) is not None
+        )
+        if explicit_ar or explicit_en or standalone_ar:
             _, final_ar, final_en, final_ayat = (
                 canon_num, *_TASMEE_SURAHS[canon_num]
             )
@@ -317,7 +332,13 @@ def _build_surah_surface(
     surface_id = f"surah_practice_{surah_num}"
     is_ar = lang == "ar"
     norm_age = (age_group or "").strip().lower()
-    baraem = norm_age in _BARAEEM_AGES or "روضة" in age_group or "3" in norm_age or "5" in norm_age
+    exact_baraem_ages = _BARAEEM_AGES | {"3-6", "3-4", "4-5", "0-2", "2-3"}
+    baraem = (
+        norm_age in exact_baraem_ages
+        or "روضه" in _norm_ar(age_group or "")
+        or "kg" in norm_age
+        or "براعم" in norm_age
+    )
     mode = "baraemKg" if baraem else "itqanTajweed"
     to_ayah = min(total_ayat, 10 if total_ayat > 20 else total_ayat)
     tip = (
@@ -539,6 +560,16 @@ def validate_a2ui_action(raw: Any) -> dict[str, Any]:
     ctx = action.get("context")
     if not isinstance(ctx, dict):
         raise ValueError("a2ui_action.action.context must be an object")
+    if "steps" in ctx and (
+        not isinstance(ctx["steps"], list)
+        or not all(isinstance(s, str) for s in ctx["steps"])
+    ):
+        raise ValueError("a2ui_action.action.context.steps must be a list of strings")
+    if "checked" in ctx and (
+        not isinstance(ctx["checked"], list)
+        or not all(isinstance(b, bool) for b in ctx["checked"])
+    ):
+        raise ValueError("a2ui_action.action.context.checked must be a list of booleans")
     user_msg = action.get("userMessage")
     if user_msg is not None and not isinstance(user_msg, str):
         raise ValueError("a2ui_action.action.userMessage must be a string")
@@ -552,12 +583,16 @@ def action_to_prompt_text(action_env: dict[str, Any], lang: str = "ar") -> str:
     if user_msg:
         return user_msg[:1000]
     name = action["name"]
-    ctx = action.get("context") or {}
+    ctx = action.get("context")
+    if not isinstance(ctx, dict):
+        ctx = {}
     if name == "plan_progress_submit":
-        steps = ctx.get("steps") or []
-        checked = ctx.get("checked") or []
+        raw_steps = ctx.get("steps")
+        raw_checked = ctx.get("checked")
+        steps = raw_steps if isinstance(raw_steps, list) else []
+        checked = raw_checked if isinstance(raw_checked, list) else []
         done = sum(1 for item in checked if item is True)
-        total = len(steps) if isinstance(steps, list) else len(checked)
+        total = len(steps) if steps else len(checked)
         if lang == "en":
             return f"I completed {done} of {total} steps from the plan. What should we focus on next?"
         return f"أتممت {done} من {total} خطوات في الخطة التربوية، ما الخطوة التالية المناسبة؟"
@@ -569,4 +604,6 @@ def action_to_prompt_text(action_env: dict[str, Any], lang: str = "ar") -> str:
         if lang == "en":
             return "Please suggest a simpler alternative suited to our child's age."
         return "اقترح بديلًا أبسط مناسبًا لعمر طفلنا."
+    if lang == "en":
+        return "Continuing from the interactive card."
     return "تم التفاعل مع البطاقة التفاعلية."
