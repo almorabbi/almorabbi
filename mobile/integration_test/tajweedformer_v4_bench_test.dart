@@ -284,7 +284,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('tasmee-smart-toggle')));
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.byKey(const ValueKey('tasmee-smart-listen')), findsOneWidget);
-      final tasmeeLightBytes = await _capturePng(
+      final tasmeeLightPng = await _capturePng(
         tester,
         tasmeeLightKey,
         '$_benchDir/tasmee_light.png',
@@ -329,7 +329,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.byKey(const ValueKey('tasmee-mode-baraem')), findsOneWidget);
       expect(find.byKey(const ValueKey('tasmee-smart-listen')), findsOneWidget);
-      final tasmeeDarkBytes = await _capturePng(
+      final tasmeeDarkPng = await _capturePng(
         tester,
         tasmeeDarkKey,
         '$_benchDir/tasmee_dark.png',
@@ -359,7 +359,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       final privacySharingFinder = find.byKey(const ValueKey('tasmee-privacy-sharing'));
       expect(privacySharingFinder, findsOneWidget);
-      final privacyDarkBytes = await _capturePng(
+      final privacyDarkPng = await _capturePng(
         tester,
         privacyDarkKey,
         '$_benchDir/privacy_dark.png',
@@ -398,9 +398,9 @@ void main() {
           'afterRemoveRss': afterRemoveRssBytes,
         },
         'uiChecks': {
-          'tasmeeLightBytes': tasmeeLightBytes,
-          'tasmeeDarkBytes': tasmeeDarkBytes,
-          'privacyDarkBytes': privacyDarkBytes,
+          'tasmeeLightBytes': tasmeeLightPng.length,
+          'tasmeeDarkBytes': tasmeeDarkPng.length,
+          'privacyDarkBytes': privacyDarkPng.length,
           'privacySharingRowFound': true,
         },
         'clipCount': clipResults.length,
@@ -408,7 +408,14 @@ void main() {
       };
 
       outFile.writeAsStringSync(const JsonEncoder.withIndent('  ').convert(payload));
-      binding.reportData = <String, dynamic>{'bench': payload};
+      binding.reportData = <String, dynamic>{
+        'bench': payload,
+        'screenshots': <String, String>{
+          'tasmee_light.png': base64Encode(tasmeeLightPng),
+          'tasmee_dark.png': base64Encode(tasmeeDarkPng),
+          'privacy_dark.png': base64Encode(privacyDarkPng),
+        },
+      };
     } finally {
       engine?.dispose();
       try {
@@ -420,7 +427,7 @@ void main() {
   });
 }
 
-Future<int> _capturePng(
+Future<Uint8List> _capturePng(
   WidgetTester tester,
   GlobalKey boundaryKey,
   String path,
@@ -437,7 +444,7 @@ Future<int> _capturePng(
   expect(bytes, isNotNull);
   expect(bytes!.length, greaterThan(5000), reason: 'Screenshot too small: $path');
   File(path).writeAsBytesSync(bytes);
-  return bytes.length;
+  return bytes;
 }
 
 Map<String, Object?> _evalToJson(TasmeeFeedbackResult res) {
