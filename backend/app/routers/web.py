@@ -502,7 +502,7 @@ def kg_landing(request: Request) -> HTMLResponse:
 @router.get("/sitemap.xml")
 def sitemap(request: Request) -> Response:
     base = f"{request.url.scheme}://{request.url.netloc}"
-    urls = [f"{base}/go", f"{base}/kg"]
+    urls = [f"{base}/go", f"{base}/kg", f"{base}/scenarios"]
     for p in cl.get_paths():
         urls.append(f"{base}/p/{p.get('id')}")
         for ls in cl.get_lessons_for_path(p.get("id")):

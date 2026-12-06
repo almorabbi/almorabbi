@@ -88,9 +88,17 @@ CAMPAIGN_CHANNELS: dict[str, tuple[str, str]] = {
     "KG": ("kg_home", "social"),       # «روضة البيت» Arabic launch — KG01…
     "KE": ("kg_home_en", "social"),    # «KG at Home» English launch — KE01…
 }
-# Exactly four characters. Personal codes are six, so no typo of one can land
-# here (see the module docstring). ASCII digits only: \d would also match «٠».
-CAMPAIGN_RE = re.compile(r"^(?:" + "|".join(CAMPAIGN_CHANNELS) + r")[0-9]{2}$")
+# Named three-letter campaign prefixes (kept narrow: 'I', '0' and '1' never
+# appear in DEVICE_CODE_ALPHABET, so SIM[0-9]{2} can never collide with or be a
+# one-edit typo of a six-character personal referral code).
+NAMED_CAMPAIGN_CHANNELS: dict[str, tuple[str, str]] = {
+    "SIM": ("scenarios_sim", "web"),   # «5 مواقف في بيتنا» interactive simulator — SIM01…
+}
+# Exactly four characters (two channel letters + two ASCII digits) or an
+# explicit NAMED_CAMPAIGN_CHANNELS prefix + two ASCII digits.
+CAMPAIGN_RE = re.compile(
+    r"^(?:" + "|".join((*CAMPAIGN_CHANNELS, *NAMED_CAMPAIGN_CHANNELS)) + r")[0-9]{2}$"
+)
 # Device codes (referral.py hands them out): exactly six characters from an
 # alphabet without 0/O/1/I, so they read aloud unambiguously.
 DEVICE_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -144,9 +152,14 @@ def is_campaign_code(code: str | None) -> bool:
     return bool(code) and bool(CAMPAIGN_RE.match(code))
 
 
+def _channel_pair(code: str) -> tuple[str, str]:
+    prefix = code[:-2]
+    return NAMED_CAMPAIGN_CHANNELS.get(prefix) or CAMPAIGN_CHANNELS[prefix]
+
+
 def campaign_channel(code: str) -> str | None:
     """`'DA01'` → `'preacher_ar'`; None for anything that is not a campaign code."""
-    return CAMPAIGN_CHANNELS[code[:2]][0] if is_campaign_code(code) else None
+    return _channel_pair(code)[0] if is_campaign_code(code) else None
 
 
 def campaign_owner(code: str) -> str:
@@ -171,7 +184,8 @@ def attribution_utm(code: str | None, params: Mapping[str, str]) -> dict[str, st
     """utm_* for the Play link: a campaign code's channel, overridden by the URL's own."""
     utm: dict[str, str] = {}
     if is_campaign_code(code):
-        source, medium = CAMPAIGN_CHANNELS[code[:2]]
+        assert code is not None
+        source, medium = _channel_pair(code)
         utm = {"utm_source": source, "utm_medium": medium, "utm_campaign": code}
     if (code and code[:2] in ("KG", "KE")) or params.get("dest") == "kg_home":
         utm["utm_content"] = "kg_home"

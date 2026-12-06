@@ -1,0 +1,2183 @@
+<!DOCTYPE html>
+<html lang="{{HTML_LANG}}" dir="{{HTML_DIR}}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!--
+  «5 مواقف في بيتنا — قرار واحد يغيّر يوم طفلك»
+  Rendered by backend/app/routers/scenarios.py at /scenarios.
+  100% client-side deterministic parenting engine ($0 API cost, zero server storage).
+  Identity: «نور والقناديل» Paper-Cut (#0F6B5C, #094A40, #FBF1DE, #F7C548, #F4A492).
+  Silent warm home symbols only — never any faces or people.
+-->
+<title>{{PAGE_TITLE}}</title>
+<meta name="description" content="{{PAGE_DESC}}">
+<meta name="theme-color" content="#0F6B5C">
+<meta name="color-scheme" content="light">
+<link rel="canonical" href="{{CANONICAL_URL}}">
+<link rel="alternate" hreflang="ar" href="{{ALT_AR_URL}}">
+<link rel="alternate" hreflang="en" href="{{ALT_EN_URL}}">
+<link rel="alternate" hreflang="x-default" href="{{ALT_AR_URL}}">
+<link rel="icon" type="image/png" sizes="32x32" href="/ui/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/ui/icons/apple-touch-icon.png">
+<link rel="manifest" href="/ui/manifest.json">
+<link rel="preload" href="/ui/assets/fonts/cairo-extrabold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/ui/assets/fonts/cairo-semibold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/ui/assets/fonts/cairo-regular.woff2" as="font" type="font/woff2" crossorigin>
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{OG_SITE_NAME}}">
+<meta property="og:locale" content="{{OG_LOCALE}}">
+<meta property="og:locale:alternate" content="{{OG_ALT_LOCALE}}">
+<meta property="og:title" content="{{PAGE_TITLE}}">
+<meta property="og:description" content="{{PAGE_DESC}}">
+<meta property="og:image" content="{{OG_IMAGE}}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{OG_IMAGE_ALT}}">
+<meta property="og:url" content="{{CANONICAL_URL}}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{PAGE_TITLE}}">
+<meta name="twitter:description" content="{{PAGE_DESC}}">
+<meta name="twitter:image" content="{{OG_IMAGE}}">
+
+<style>
+@font-face{font-family:Cairo;font-weight:400;font-display:swap;src:url(/ui/assets/fonts/cairo-regular.woff2) format("woff2")}
+@font-face{font-family:Cairo;font-weight:600;font-display:swap;src:url(/ui/assets/fonts/cairo-semibold.woff2) format("woff2")}
+@font-face{font-family:Cairo;font-weight:800;font-display:swap;src:url(/ui/assets/fonts/cairo-extrabold.woff2) format("woff2")}
+
+:root{
+  --em:#0F6B5C;
+  --em2:#12806D;
+  --em3:#0D6A5A;
+  --sh:#094A40;
+  --iv:#FBF1DE;
+  --iv2:#EADBC0;
+  --iv3:#D9C7A7;
+  --paper:#FDF8EE;
+  --gold:#F7C548;
+  --coral:#F4A492;
+  --mint:#7ED3A6;
+  --mint2:#A8E6C4;
+  --ink:#0F3D36;
+  --muted:#3D5F58;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{
+  font-family:Cairo,Tajawal,"Noto Naskh Arabic",Tahoma,system-ui,sans-serif;
+  background:var(--paper);
+  color:var(--ink);
+  line-height:1.72;
+  -webkit-font-smoothing:antialiased;
+  min-height:100dvh;
+  display:flex;
+  flex-direction:column;
+}
+svg{display:block}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+
+.sr-only{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+  overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;
+}
+
+.wrap{max-width:940px;margin-inline:auto;padding-inline:18px;width:100%}
+
+/* Top header */
+.top{background:var(--em);color:var(--iv);border-bottom:1px solid rgba(251,241,222,.14)}
+.top-inner{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding-block:12px;flex-wrap:wrap;
+}
+.brand{
+  display:inline-flex;align-items:center;gap:10px;text-decoration:none;
+  color:var(--iv);font-weight:800;font-size:19px;
+}
+.brand-mark{
+  width:36px;height:36px;border-radius:10px;
+  background:var(--iv);border:1.5px solid var(--sh);
+  box-shadow:3px 4px 0 var(--sh);
+  display:inline-flex;align-items:center;justify-content:center;flex:none;
+}
+.brand-mark svg{width:26px;height:26px}
+.top-actions{display:flex;align-items:center;gap:10px}
+.lang-btn{
+  background:rgba(9,74,64,.55);color:var(--iv);
+  border:2px solid rgba(251,241,222,.45);border-radius:999px;
+  padding:4px 14px;font-size:13.5px;font-weight:800;
+  transition:background-color .15s ease,transform .12s ease;
+}
+.lang-btn:hover{background:var(--sh)}
+.lang-btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.home-link{
+  font-size:13.5px;font-weight:600;color:var(--mint2);text-decoration:none;
+  padding:4px 10px;border-radius:999px;
+}
+.home-link:hover{text-decoration:underline}
+
+/* Hero */
+.hero{
+  position:relative;background:var(--em);color:var(--iv);
+  padding:18px 0 0;overflow:hidden;
+}
+.hero-grid{
+  display:grid;gap:16px;align-items:center;padding-bottom:14px;
+}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--sh);color:var(--gold);
+  border-radius:999px;padding:5px 14px;font-size:13.5px;font-weight:800;
+  box-shadow:2px 3px 0 rgba(5,48,42,.5);margin-bottom:10px;
+}
+.eyebrow svg{width:18px;height:18px;flex:none}
+.hero h1{
+  font-weight:800;font-size:clamp(24px,5.5vw,38px);line-height:1.28;
+  margin-bottom:8px;letter-spacing:-.2px;
+}
+.hero-sub{
+  font-size:clamp(15px,3.6vw,17.5px);color:#E8F4EC;max-width:40em;
+  margin-bottom:10px;
+}
+.privacy-pill{
+  display:inline-flex;align-items:center;gap:7px;
+  font-size:13px;font-weight:600;color:var(--mint2);
+  background:rgba(9,74,64,.48);border:1px solid rgba(168,230,196,.28);
+  border-radius:12px;padding:5px 12px;
+}
+.privacy-pill svg{width:16px;height:16px;flex:none}
+.hero-art{width:100%;max-width:290px;margin-inline:auto}
+.strip{width:100%;height:46px;margin-top:-6px}
+
+@media (min-width:780px){
+  .hero-grid{grid-template-columns:1.25fr .75fr;gap:26px}
+  .strip{height:64px}
+}
+
+/* Dashboard: 5 Lanterns + 2 Native Styled Progress Meters (sticky on tablet/desktop, natural flow on small phones so it never crowds choices) */
+.dashboard-wrap{
+  position:relative;z-index:30;
+  background:rgba(253,248,238,.96);
+  border-bottom:2px solid var(--iv2);
+  padding-block:10px 12px;
+}
+@media (min-width:640px){
+  .dashboard-wrap{
+    position:sticky;top:0;
+    backdrop-filter:blur(10px);
+  }
+}
+.dashboard{
+  display:grid;gap:10px;
+}
+.step-row{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
+.step-badge{
+  font-size:13.5px;font-weight:800;color:var(--em);
+  background:var(--iv);border:2px solid var(--iv2);
+  border-radius:999px;padding:3px 13px;box-shadow:2px 3px 0 var(--iv2);
+}
+.lantern-track{
+  display:flex;align-items:center;gap:6px;list-style:none;
+}
+.lantern-node{
+  width:34px;height:34px;border-radius:11px;
+  background:var(--iv);border:2px solid var(--iv2);
+  display:flex;align-items:center;justify-content:center;
+  transition:background-color .2s ease,border-color .2s ease,transform .2s ease;
+}
+.lantern-node svg{width:24px;height:24px}
+.lantern-node.is-current{
+  border-color:var(--em);
+  box-shadow:2px 3px 0 var(--sh);
+  transform:translateY(-1px);
+}
+.lantern-node.is-lit{
+  background:var(--em);border-color:var(--sh);
+  box-shadow:2px 3px 0 var(--sh);
+}
+.lantern-node.is-done-dim{
+  background:#E5D7BE;border-color:var(--iv3);
+}
+
+.meters-grid{
+  display:grid;grid-template-columns:1fr;gap:10px;
+}
+@media (min-width:640px){
+  .meters-grid{grid-template-columns:1fr 1fr;gap:14px}
+}
+.meter-card{
+  background:#fff;border:2px solid var(--iv2);border-radius:16px;
+  padding:9px 13px;box-shadow:3px 4px 0 var(--iv2);
+}
+.meter-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin-bottom:5px;font-size:13.5px;font-weight:800;color:var(--ink);
+}
+.meter-label{display:inline-flex;align-items:center;gap:6px}
+.meter-dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.meter-dot.safety{background:var(--gold);border:1.5px solid var(--sh)}
+.meter-dot.calm{background:var(--em2);border:1.5px solid var(--sh)}
+.meter-val-wrap{display:inline-flex;align-items:center;gap:6px;direction:ltr}
+.meter-score{font-weight:800;font-size:14px;color:var(--em)}
+.meter-delta{
+  font-size:12px;font-weight:800;padding:1px 7px;border-radius:999px;
+  opacity:0;transition:opacity .2s ease;
+}
+.meter-delta.show{opacity:1}
+.meter-delta.pos{background:#DCF5E7;color:#094A40}
+.meter-delta.neg{background:#FDE3DC;color:#7D2719}
+
+/* Modern Web Guidance native <progress> styling */
+progress.warm-progress{
+  appearance:none;
+  border:0 solid;
+  overflow:clip;
+  display:block;
+  inline-size:100%;
+  block-size:11px;
+  --progress-bar-radius:999px;
+  border-radius:var(--progress-bar-radius);
+  background:var(--iv);
+  box-shadow:inset 0 1px 2px rgb(9 74 64 / 0.14);
+}
+progress.warm-progress::-webkit-progress-bar{
+  background:transparent;
+}
+progress.warm-progress::-webkit-progress-value{
+  background:var(--progress-bar-fill, var(--em));
+  border-radius:var(--progress-bar-radius);
+  transition:inline-size .42s cubic-bezier(.22,1,.36,1);
+}
+progress.warm-progress::-moz-progress-bar{
+  background:var(--progress-bar-fill, var(--em));
+  border-radius:var(--progress-bar-radius);
+  transition:inline-size .42s cubic-bezier(.22,1,.36,1);
+}
+progress.warm-progress.safety-bar{
+  --progress-bar-fill:linear-gradient(90deg,#E5A923,#F7C548);
+}
+progress.warm-progress.calm-bar{
+  --progress-bar-fill:linear-gradient(90deg,#0F6B5C,#7ED3A6);
+}
+
+/* Main interactive stage */
+main.stage-main{flex:1;padding-block:20px 44px}
+
+.scenario-shell{
+  view-transition-name:scenario-card;
+  background:#fff;
+  border:2px solid var(--iv2);
+  border-radius:26px;
+  padding:20px 18px 24px;
+  box-shadow:6px 7px 0 var(--iv2);
+}
+@media (min-width:740px){
+  .scenario-shell{padding:26px 28px 30px}
+}
+
+.scenario-top{
+  display:grid;gap:18px;align-items:center;margin-bottom:20px;
+}
+@media (min-width:740px){
+  .scenario-top{grid-template-columns:250px 1fr;gap:24px}
+}
+.scene-frame{
+  background:var(--em);
+  border-radius:22px;
+  box-shadow:5px 6px 0 var(--sh);
+  overflow:hidden;
+  width:100%;max-width:280px;margin-inline:auto;
+  border:2px solid var(--sh);
+}
+.scene-frame svg{width:100%;height:auto}
+
+.scenario-kicker{
+  display:inline-block;font-weight:800;font-size:13px;
+  color:var(--em);background:rgba(15,107,92,.1);
+  border-radius:999px;padding:3px 13px;margin-bottom:8px;
+}
+.scenario-title{
+  font-size:clamp(20px,4.6vw,26px);font-weight:800;line-height:1.35;
+  color:var(--ink);margin-bottom:8px;outline:none;
+}
+.scenario-moment{
+  font-size:clamp(15.5px,3.6vw,17.5px);color:#23423C;
+  background:var(--iv);border-inline-start:4px solid var(--gold);
+  padding:12px 14px;border-radius:14px;
+}
+
+.prompt-label{
+  font-weight:800;font-size:15px;color:var(--em);
+  margin-bottom:10px;display:block;
+}
+.choices-list{
+  display:grid;gap:11px;
+}
+.choice-btn{
+  width:100%;text-align:start;
+  display:flex;align-items:flex-start;gap:12px;
+  background:var(--paper);color:var(--ink);
+  border:2px solid var(--iv2);border-radius:18px;
+  padding:14px 16px;
+  box-shadow:3px 4px 0 var(--iv2);
+  transition:transform .12s ease,box-shadow .12s ease,border-color .15s ease,background-color .15s ease;
+}
+.choice-btn:hover:not(:disabled){
+  border-color:var(--em);
+  background:#fff;
+  transform:translate(-1px,-1px);
+  box-shadow:4px 5px 0 var(--sh);
+}
+.choice-btn:focus-visible{
+  outline:3px solid var(--gold);outline-offset:2px;
+}
+.choice-btn:disabled{cursor:default}
+.choice-letter{
+  flex:none;width:30px;height:30px;border-radius:10px;
+  background:var(--iv);border:2px solid var(--iv3);
+  color:var(--em);font-weight:800;font-size:14px;
+  display:inline-flex;align-items:center;justify-content:center;
+  margin-top:2px;
+}
+.choice-text{font-size:15.5px;font-weight:600;line-height:1.6}
+
+.choice-btn.is-picked.tone-balanced{
+  background:#EDF9F2;border-color:var(--em);
+  box-shadow:4px 5px 0 var(--sh);
+}
+.choice-btn.is-picked.tone-balanced .choice-letter{
+  background:var(--gold);border-color:var(--sh);color:var(--ink);
+}
+.choice-btn.is-picked.tone-harsh,
+.choice-btn.is-picked.tone-permissive{
+  background:#FFF5F1;border-color:var(--coral);
+  box-shadow:4px 5px 0 var(--sh);
+}
+.choice-btn.is-picked.tone-harsh .choice-letter,
+.choice-btn.is-picked.tone-permissive .choice-letter{
+  background:var(--coral);border-color:var(--sh);color:var(--ink);
+}
+.choice-btn.is-faded{
+  opacity:.58;box-shadow:none;
+}
+
+/* Warm Parenting Whisper box */
+.whisper-box{
+  margin-top:18px;
+  background:var(--iv);
+  border:2px solid var(--em);
+  border-radius:20px;
+  padding:16px 18px;
+  box-shadow:4px 5px 0 var(--sh);
+}
+.whisper-box[hidden]{display:none}
+.whisper-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  margin-bottom:8px;
+}
+.whisper-tag{
+  display:inline-flex;align-items:center;gap:7px;
+  font-weight:800;font-size:14.5px;color:var(--em);
+}
+.whisper-tag svg{width:20px;height:20px;flex:none}
+.whisper-deltas{display:flex;gap:8px;flex-wrap:wrap;font-size:12.5px;font-weight:800}
+.delta-chip{
+  padding:2px 10px;border-radius:999px;border:1.5px solid rgba(9,74,64,.2);
+}
+.delta-chip.up{background:#DCF5E7;color:#094A40}
+.delta-chip.down{background:#FDE3DC;color:#7D2719}
+
+.whisper-lines p{
+  font-size:15.5px;color:var(--ink);line-height:1.7;
+}
+.whisper-lines p + p{margin-top:5px;color:#274740}
+.whisper-alt{
+  margin-top:10px;padding-top:10px;border-top:1px dashed var(--iv3);
+  font-size:14.5px;color:var(--em);font-weight:600;
+}
+.whisper-actions{
+  margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
+.next-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  background:var(--em);color:var(--iv);
+  border:2px solid var(--sh);border-radius:15px;
+  padding:10px 24px;font-weight:800;font-size:16px;
+  box-shadow:4px 5px 0 var(--sh);
+  transition:transform .12s ease,box-shadow .12s ease;
+}
+.next-btn:hover{transform:translate(-1px,-1px);box-shadow:5px 6px 0 var(--sh)}
+.next-btn:active{transform:translate(2px,3px);box-shadow:1px 2px 0 var(--sh)}
+.retry-choice-btn{
+  background:transparent;border:0;color:var(--muted);
+  font-size:13.5px;font-weight:600;text-decoration:underline;padding:4px 6px;
+}
+
+/* Final Result Screen */
+.result-shell{
+  view-transition-name:scenario-card;
+  display:grid;gap:22px;
+}
+.result-shell[hidden]{display:none}
+.summary-panel{
+  background:var(--em);color:var(--iv);
+  border:2px solid var(--sh);border-radius:26px;
+  padding:24px 20px;box-shadow:6px 7px 0 var(--sh);
+}
+@media (min-width:760px){
+  .summary-panel{padding:30px 32px}
+}
+.summary-badge{
+  display:inline-flex;align-items:center;gap:7px;
+  background:var(--sh);color:var(--gold);
+  border-radius:999px;padding:4px 14px;font-size:13.5px;font-weight:800;
+  margin-bottom:10px;
+}
+.summary-badge svg{width:18px;height:18px}
+.summary-title{
+  font-size:clamp(22px,5vw,32px);font-weight:800;line-height:1.3;
+  margin-bottom:8px;color:var(--iv);outline:none;
+}
+.summary-body{font-size:16.5px;color:#E8F4EC;max-width:44em;margin-bottom:16px}
+.tonight-box{
+  background:rgba(9,74,64,.6);border:1.5px solid rgba(247,197,72,.45);
+  border-radius:16px;padding:13px 16px;margin-bottom:20px;
+}
+.tonight-box strong{display:block;color:var(--gold);font-size:14.5px;margin-bottom:3px}
+.tonight-box p{font-size:15px;color:var(--iv)}
+
+/* Primary tracked CTA */
+.install-cta-box{
+  background:var(--iv);color:var(--ink);
+  border:2px solid var(--sh);border-radius:22px;
+  padding:18px 18px;text-align:center;
+  box-shadow:5px 6px 0 var(--sh);
+}
+.install-cta-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  width:100%;max-width:560px;min-height:56px;
+  padding:12px 22px;border-radius:16px;
+  background:var(--gold);color:var(--ink);
+  border:2px solid var(--sh);
+  font-weight:800;font-size:clamp(15.5px,3.8vw,18px);
+  text-decoration:none;
+  box-shadow:4px 5px 0 var(--sh);
+  transition:transform .12s ease,box-shadow .12s ease;
+}
+.install-cta-btn:hover{transform:translate(-1px,-1px);box-shadow:5px 6px 0 var(--sh)}
+.install-cta-btn:active{transform:translate(2px,3px);box-shadow:1px 2px 0 var(--sh)}
+.install-cta-btn svg{width:22px;height:22px;flex:none}
+.install-cta-sub{
+  margin-top:9px;font-size:13.5px;font-weight:600;color:var(--muted);
+}
+
+/* Downloadable Card & Share Grid */
+.card-share-grid{
+  display:grid;gap:20px;align-items:start;
+}
+@media (min-width:780px){
+  .card-share-grid{grid-template-columns:340px 1fr;gap:24px}
+}
+.canvas-preview-card{
+  background:#fff;border:2px solid var(--iv2);border-radius:22px;
+  padding:14px;box-shadow:5px 6px 0 var(--iv2);text-align:center;
+}
+.canvas-preview-card canvas{
+  width:100%;max-width:320px;height:auto;border-radius:14px;
+  border:2px solid var(--sh);display:block;margin-inline:auto;
+}
+.canvas-caption{
+  font-size:13px;color:var(--muted);margin-top:8px;font-weight:600;
+}
+
+.share-panel{
+  background:#fff;border:2px solid var(--iv2);border-radius:22px;
+  padding:20px;box-shadow:5px 6px 0 var(--iv2);
+}
+.share-panel h3{
+  font-size:20px;font-weight:800;color:var(--em);margin-bottom:6px;
+}
+.share-panel p{
+  font-size:15px;color:var(--muted);margin-bottom:16px;
+}
+.share-buttons{
+  display:grid;gap:10px;
+}
+.btn-download-png{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  width:100%;padding:12px 18px;border-radius:15px;
+  background:var(--em);color:var(--iv);border:2px solid var(--sh);
+  font-weight:800;font-size:16px;box-shadow:3px 4px 0 var(--sh);
+}
+.btn-download-png:hover{background:var(--em2)}
+.btn-download-png svg{width:20px;height:20px;flex:none}
+
+.social-share-row{
+  display:grid;grid-template-columns:1fr 1fr;gap:10px;
+}
+@media (max-width:460px){
+  .social-share-row{grid-template-columns:1fr}
+}
+.btn-share-wa,.btn-share-x,.btn-copy-link,.btn-restart{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:10px 14px;border-radius:14px;font-weight:800;font-size:14.5px;
+  text-decoration:none;border:2px solid var(--iv2);
+  background:var(--paper);color:var(--ink);
+  box-shadow:2px 3px 0 var(--iv2);
+}
+.btn-share-wa{background:#EAF9F0;border-color:#1E7E52;color:#0F4C31}
+.btn-share-x{background:#F3F5F4;border-color:#26443E;color:#0F3D36}
+.btn-share-wa svg,.btn-share-x svg,.btn-copy-link svg{width:18px;height:18px;flex:none}
+.btn-restart{
+  margin-top:8px;width:100%;background:transparent;border-style:dashed;color:var(--em);
+  box-shadow:none;
+}
+.copy-feedback{
+  font-size:13px;font-weight:800;color:var(--em);min-height:20px;margin-top:6px;
+}
+
+/* Persistent Gentle Bottom Strip */
+.bottom-strip{
+  background:var(--iv);border-top:2px solid var(--iv2);
+  padding-block:14px;text-align:center;
+}
+.bottom-strip-inner{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.bottom-strip-text{font-size:14px;font-weight:600;color:var(--ink)}
+.bottom-strip-cta{
+  display:inline-flex;align-items:center;gap:7px;
+  background:var(--em);color:var(--iv);text-decoration:none;
+  font-weight:800;font-size:14px;padding:7px 16px;border-radius:999px;
+  box-shadow:2px 3px 0 var(--sh);
+}
+
+footer.site-foot{
+  background:var(--sh);color:var(--mint2);font-size:13.5px;padding-block:18px 24px;text-align:center;
+}
+footer.site-foot nav{
+  display:flex;justify-content:center;gap:8px 18px;flex-wrap:wrap;margin-bottom:6px;
+}
+footer.site-foot a{color:var(--iv);text-decoration:none}
+footer.site-foot a:hover{text-decoration:underline}
+
+@media (prefers-reduced-motion:no-preference){
+  .flame{animation:flicker 2.6s ease-in-out infinite}
+  .flame.d2{animation-delay:.8s}
+  .twinkle{animation:twinkle 3.2s ease-in-out infinite}
+}
+@keyframes flicker{0%,100%{opacity:1}45%{opacity:.78}65%{opacity:.95}}
+@keyframes twinkle{0%,100%{opacity:1}50%{opacity:.45}}
+
+@media (prefers-reduced-motion:reduce){
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*){
+    animation:none !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- Silent Paper-Cut Symbol Set (Zero faces, zero people) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- Pure geometric paper-cut crescent (no face) -->
+    <symbol id="crescent-pure" viewBox="0 0 120 120">
+      <path d="M62 22 A38 38 0 1 0 96 76 A31 31 0 0 1 62 22 Z" fill="#094A40" transform="translate(3 4)"/>
+      <path d="M62 22 A38 38 0 1 0 96 76 A31 31 0 0 1 62 22 Z" fill="#FBF1DE"/>
+      <path d="M95 75 A31 31 0 0 1 62 23" fill="none" stroke="#EADBC0" stroke-width="3" stroke-linecap="round"/>
+    </symbol>
+    <!-- Hanging paper lantern -->
+    <symbol id="lantern-body" viewBox="0 0 48 48">
+      <g transform="translate(-.8 -.2)" stroke-linejoin="round" stroke-linecap="round">
+        <g transform="translate(1.5 2)" fill="#094A40" stroke="#094A40">
+          <circle cx="24" cy="7.5" r="2.6" fill="none" stroke-width="2.2"/>
+          <path stroke-width="2" d="M14.5 17.5C14.5 13.5 20 12.5 24 9.5C28 12.5 33.5 13.5 33.5 17.5Z"/>
+          <path stroke-width="5" d="M16 19.5H32L35 27L31 35H17L13 27Z"/>
+          <path stroke-width="2" d="M18 37H30L28 41.5H20Z"/>
+        </g>
+        <g fill="#12806D" stroke="#12806D">
+          <circle cx="24" cy="7.5" r="2.6" fill="none" stroke-width="2.2"/>
+          <path stroke-width="2" d="M14.5 17.5C14.5 13.5 20 12.5 24 9.5C28 12.5 33.5 13.5 33.5 17.5Z"/>
+          <path stroke-width="5" d="M16 19.5H32L35 27L31 35H17L13 27Z"/>
+          <path stroke-width="2" d="M18 37H30L28 41.5H20Z"/>
+        </g>
+        <path fill="#FBF1DE" d="M16 19.5H32L35 27L31 35H17L13 27Z"/>
+      </g>
+    </symbol>
+    <symbol id="lantern-flame" viewBox="0 0 48 48">
+      <path transform="translate(-.8 -.2)" fill="#F7C548" d="M24 20.8C28 24.6 28.6 27.2 28.6 29A4.6 4.6 0 0 1 19.4 29C19.4 27.2 20 24.6 24 20.8Z"/>
+    </symbol>
+    <symbol id="star8" viewBox="0 0 48 48">
+      <polygon transform="translate(1.5 2)" fill="#094A40" points="24,8 27.8,14.9 35.3,12.7 33.1,20.2 40,24 33.1,27.8 35.3,35.3 27.8,33.1 24,40 20.2,33.1 12.7,35.3 14.9,27.8 8,24 14.9,20.2 12.7,12.7 20.2,14.9"/>
+      <polygon fill="#F7C548" points="24,8 27.8,14.9 35.3,12.7 33.1,20.2 40,24 33.1,27.8 35.3,35.3 27.8,33.1 24,40 20.2,33.1 12.7,35.3 14.9,27.8 8,24 14.9,20.2 12.7,12.7 20.2,14.9"/>
+    </symbol>
+    <symbol id="star-deco" viewBox="0 0 48 48">
+      <polygon fill="#13806C" points="24,8 27.8,14.9 35.3,12.7 33.1,20.2 40,24 33.1,27.8 35.3,35.3 27.8,33.1 24,40 20.2,33.1 12.7,35.3 14.9,27.8 8,24 14.9,20.2 12.7,12.7 20.2,14.9"/>
+    </symbol>
+    <symbol id="hills" viewBox="0 0 1440 120" preserveAspectRatio="none">
+      <path d="M0 44 C260 12 520 20 760 42 C1000 64 1220 34 1440 18 V120 H0 Z" fill="#094A40" transform="translate(0 6)"/>
+      <path d="M0 44 C260 12 520 20 760 42 C1000 64 1220 34 1440 18 V120 H0 Z" fill="#12806D"/>
+      <path d="M0 78 C240 58 500 64 760 76 C1020 88 1240 68 1440 60 V120 H0 Z" fill="#094A40" transform="translate(0 6)"/>
+      <path d="M0 78 C240 58 500 64 760 76 C1020 88 1240 68 1440 60 V120 H0 Z" fill="#0D6A5A"/>
+      <path d="M0 104 C280 92 560 98 820 102 C1080 106 1280 96 1440 92 V120 H0 Z" fill="#FDF8EE"/>
+    </symbol>
+
+    <!-- Scene 1: Tablet laid down + warm paper candle + open book -->
+    <symbol id="scene-1" viewBox="0 0 320 210">
+      <rect width="320" height="210" fill="#0F6B5C"/>
+      <use href="#star-deco" x="24" y="18" width="18" height="18"/>
+      <use href="#star8" class="twinkle" x="256" y="20" width="28" height="28"/>
+      <path d="M-10 142 C80 128 220 130 330 140 V215 H-10 Z" fill="#094A40" transform="translate(0 5)"/>
+      <path d="M-10 142 C80 128 220 130 330 140 V215 H-10 Z" fill="#12806D"/>
+      <!-- Warm wooden table -->
+      <rect x="30" y="148" width="260" height="18" rx="7" fill="#094A40" transform="translate(3 4)"/>
+      <rect x="30" y="148" width="260" height="18" rx="7" fill="#EADBC0"/>
+      <!-- Turned-off tablet resting flat -->
+      <g transform="translate(46 96)">
+        <rect x="3" y="4" width="96" height="54" rx="10" fill="#094A40"/>
+        <rect x="0" y="0" width="96" height="54" rx="10" fill="#D9C7A7"/>
+        <rect x="7" y="6" width="82" height="42" rx="6" fill="#0D6A5A"/>
+        <circle cx="89" cy="27" r="2.2" fill="#094A40"/>
+      </g>
+      <!-- Paper candle -->
+      <g transform="translate(160 76)">
+        <rect x="3" y="22" width="20" height="52" rx="4" fill="#094A40"/>
+        <rect x="0" y="18" width="20" height="52" rx="4" fill="#FBF1DE"/>
+        <rect x="0" y="18" width="20" height="9" rx="4" fill="#EADBC0"/>
+        <path class="flame" d="M10 1C14 7 16 10 16 14A6 6 0 0 1 4 14C4 10 6 7 10 1Z" fill="#F7C548"/>
+      </g>
+      <!-- Open book -->
+      <g transform="translate(200 100)">
+        <path d="M3 42 Q22 35 40 42 Q58 35 77 42 L77 12 Q58 5 40 12 Q22 5 3 12 Z" fill="#094A40" transform="translate(3 4)"/>
+        <path d="M3 42 Q22 35 40 42 V12 Q22 5 3 12 Z" fill="#FBF1DE"/>
+        <path d="M77 42 Q58 35 40 42 V12 Q58 5 77 12 Z" fill="#EADBC0"/>
+        <path d="M56 9 H63 V24 L59.5 21 L56 24 Z" fill="#F4A492"/>
+      </g>
+    </symbol>
+
+    <!-- Scene 2: Cracked ceramic cup + small green sprout + warm lantern -->
+    <symbol id="scene-2" viewBox="0 0 320 210">
+      <rect width="320" height="210" fill="#0F6B5C"/>
+      <use href="#star-deco" x="30" y="22" width="16" height="16"/>
+      <use href="#star8" class="twinkle" x="252" y="24" width="26" height="26"/>
+      <path d="M-10 146 C90 132 210 134 330 144 V215 H-10 Z" fill="#094A40" transform="translate(0 5)"/>
+      <path d="M-10 146 C90 132 210 134 330 144 V215 H-10 Z" fill="#12806D"/>
+      <ellipse cx="160" cy="162" rx="118" ry="18" fill="#094A40" transform="translate(3 4)"/>
+      <ellipse cx="160" cy="162" rx="118" ry="18" fill="#EADBC0"/>
+      <!-- Cracked cup + ceramic shard -->
+      <g transform="translate(66 86)">
+        <path d="M12 16 H64 L58 68 C57 74 51 78 44 78 H32 C25 78 19 74 18 68 Z" fill="#094A40" transform="translate(3 4)"/>
+        <path d="M12 16 H64 L58 68 C57 74 51 78 44 78 H32 C25 78 19 74 18 68 Z" fill="#FBF1DE"/>
+        <path d="M62 26 C76 26 76 50 60 52" fill="none" stroke="#FBF1DE" stroke-width="6" stroke-linecap="round"/>
+        <path d="M36 16 L31 33 L41 43 L34 58" fill="none" stroke="#F4A492" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <polygon points="0,72 14,66 10,79" fill="#FBF1DE"/>
+      </g>
+      <!-- Warm lantern -->
+      <use href="#lantern-body" x="144" y="64" width="54" height="54"/>
+      <use href="#lantern-flame" class="flame" x="144" y="64" width="54" height="54"/>
+      <!-- Terracotta pot with green sprout -->
+      <g transform="translate(212 94)">
+        <polygon points="12,38 48,38 43,68 17,68" fill="#094A40" transform="translate(3 4)"/>
+        <polygon points="12,38 48,38 43,68 17,68" fill="#F4A492"/>
+        <rect x="9" y="32" width="42" height="8" rx="3" fill="#EADBC0"/>
+        <path d="M30 32 V12" fill="none" stroke="#A8E6C4" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M30 22 C18 20 16 10 28 12 C28 18 30 22 30 22 Z" fill="#7ED3A6"/>
+        <path d="M30 18 C42 16 44 6 32 8 C32 14 30 18 30 18 Z" fill="#A8E6C4"/>
+      </g>
+    </symbol>
+
+    <!-- Scene 3: Wooden building blocks + calm hourglass -->
+    <symbol id="scene-3" viewBox="0 0 320 210">
+      <rect width="320" height="210" fill="#0F6B5C"/>
+      <use href="#star-deco" x="26" y="20" width="18" height="18"/>
+      <use href="#star8" class="twinkle" x="258" y="24" width="26" height="26"/>
+      <path d="M-10 144 C85 130 215 130 330 144 V215 H-10 Z" fill="#094A40" transform="translate(0 5)"/>
+      <path d="M-10 144 C85 130 215 130 330 144 V215 H-10 Z" fill="#12806D"/>
+      <rect x="34" y="152" width="252" height="20" rx="10" fill="#094A40" transform="translate(3 4)"/>
+      <rect x="34" y="152" width="252" height="20" rx="10" fill="#FBF1DE"/>
+      <!-- Wooden blocks -->
+      <g transform="translate(56 76)">
+        <rect x="3" y="42" width="44" height="36" rx="6" fill="#094A40"/>
+        <rect x="0" y="38" width="44" height="36" rx="6" fill="#F7C548"/>
+        <rect x="53" y="42" width="44" height="36" rx="6" fill="#094A40"/>
+        <rect x="50" y="38" width="44" height="36" rx="6" fill="#7ED3A6"/>
+        <polygon points="22,38 72,38 47,4" fill="#094A40" transform="translate(3 3)"/>
+        <polygon points="22,38 72,38 47,4" fill="#F4A492"/>
+      </g>
+      <!-- Calm wooden hourglass -->
+      <g transform="translate(198 74)">
+        <rect x="8" y="4" width="52" height="8" rx="4" fill="#094A40" transform="translate(2 3)"/>
+        <rect x="8" y="4" width="52" height="8" rx="4" fill="#EADBC0"/>
+        <path d="M16 12 H52 L38 40 L52 68 H16 L30 40 Z" fill="#094A40" transform="translate(3 3)"/>
+        <path d="M16 12 H52 L38 40 L52 68 H16 L30 40 Z" fill="#FBF1DE"/>
+        <polygon points="23,24 45,24 34,39" fill="#F7C548"/>
+        <polygon points="21,65 47,65 34,50" fill="#F7C548"/>
+        <rect x="8" y="68" width="52" height="8" rx="4" fill="#094A40" transform="translate(2 3)"/>
+        <rect x="8" y="68" width="52" height="8" rx="4" fill="#EADBC0"/>
+      </g>
+    </symbol>
+
+    <!-- Scene 4: Night bedroom window with pure crescent + stars + bedside lantern -->
+    <symbol id="scene-4" viewBox="0 0 320 210">
+      <rect width="320" height="210" fill="#0D6A5A"/>
+      <!-- Arched window -->
+      <g transform="translate(68 18)">
+        <path d="M4 72 A66 66 0 0 1 136 72 V154 H4 Z" fill="#094A40" transform="translate(4 5)"/>
+        <path d="M4 72 A66 66 0 0 1 136 72 V154 H4 Z" fill="#EADBC0"/>
+        <path d="M14 74 A56 56 0 0 1 126 74 V144 H14 Z" fill="#094A40"/>
+        <use href="#crescent-pure" x="28" y="22" width="64" height="64"/>
+        <use href="#star8" class="twinkle" x="88" y="34" width="24" height="24"/>
+        <path d="M14 122 C46 110 92 112 126 120 V144 H14 Z" fill="#0F6B5C"/>
+        <rect x="68" y="18" width="4" height="126" fill="#EADBC0"/>
+        <rect x="14" y="88" width="112" height="4" fill="#EADBC0"/>
+        <rect x="-4" y="150" width="148" height="12" rx="5" fill="#FBF1DE"/>
+      </g>
+      <!-- Bedside warm lantern on small table -->
+      <g transform="translate(222 104)">
+        <rect x="4" y="54" width="58" height="36" rx="8" fill="#094A40" transform="translate(3 4)"/>
+        <rect x="4" y="54" width="58" height="36" rx="8" fill="#EADBC0"/>
+        <use href="#lantern-body" x="9" y="8" width="48" height="48"/>
+        <use href="#lantern-flame" class="flame" x="9" y="8" width="48" height="48"/>
+      </g>
+    </symbol>
+
+    <!-- Scene 5: Warm dinner table + pitcher + loaf + glowing lantern + stars -->
+    <symbol id="scene-5" viewBox="0 0 320 210">
+      <rect width="320" height="210" fill="#0F6B5C"/>
+      <path d="M22 210 V88 A138 110 0 0 1 298 88 V210 Z" fill="#094A40" opacity=".42"/>
+      <use href="#star8" class="twinkle" x="48" y="24" width="24" height="24"/>
+      <use href="#star8" class="twinkle" x="248" y="28" width="22" height="22"/>
+      <line x1="160" y1="0" x2="160" y2="24" stroke="#EADBC0" stroke-width="2.4"/>
+      <use href="#lantern-body" x="136" y="20" width="48" height="48"/>
+      <use href="#lantern-flame" class="flame" x="136" y="20" width="48" height="48"/>
+      <!-- Warm dinner table -->
+      <rect x="34" y="148" width="252" height="18" rx="8" fill="#094A40" transform="translate(3 4)"/>
+      <rect x="34" y="148" width="252" height="18" rx="8" fill="#FBF1DE"/>
+      <!-- Ceramic pitcher -->
+      <g transform="translate(72 90)">
+        <path d="M18 8 H38 L34 22 C44 28 46 44 40 56 H16 C10 44 12 28 22 22 Z" fill="#094A40" transform="translate(3 3)"/>
+        <path d="M18 8 H38 L34 22 C44 28 46 44 40 56 H16 C10 44 12 28 22 22 Z" fill="#EADBC0"/>
+        <path d="M38 18 C50 18 50 38 39 40" fill="none" stroke="#EADBC0" stroke-width="5" stroke-linecap="round"/>
+      </g>
+      <!-- Warm bread & bowl -->
+      <g transform="translate(142 114)">
+        <path d="M8 22 C8 6 52 6 52 22 Z" fill="#F7C548"/>
+        <path d="M2 22 H58 C55 33 45 36 30 36 C15 36 5 33 2 22 Z" fill="#094A40" transform="translate(2 3)"/>
+        <path d="M2 22 H58 C55 33 45 36 30 36 C15 36 5 33 2 22 Z" fill="#F4A492"/>
+      </g>
+      <!-- Olive sprig -->
+      <g transform="translate(218 108)">
+        <path d="M8 36 Q22 20 38 10" fill="none" stroke="#A8E6C4" stroke-width="3" stroke-linecap="round"/>
+        <ellipse cx="18" cy="24" rx="7" ry="4" transform="rotate(-25 18 24)" fill="#7ED3A6"/>
+        <ellipse cx="30" cy="16" rx="7" ry="4" transform="rotate(-25 30 16)" fill="#A8E6C4"/>
+        <ellipse cx="26" cy="28" rx="7" ry="4" transform="rotate(20 26 28)" fill="#7ED3A6"/>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <div class="wrap top-inner">
+    <a class="brand" id="brand-link" href="/">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48"><use href="#lantern-body"/><use href="#lantern-flame"/></svg>
+      </span>
+      <span id="brand-name">المربّي</span>
+    </a>
+    <div class="top-actions">
+      <a class="home-link" id="nav-home" href="/">الصفحة الرئيسية</a>
+      <button type="button" class="lang-btn" id="lang-toggle-btn" aria-label="Switch language">English</button>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><use href="#lantern-body"/><use href="#lantern-flame" class="flame"/></svg>
+        <span id="hero-eyebrow">تجربة تربوية تفاعلية في دقيقة</span>
+      </span>
+      <h1 id="hero-title">5 مواقف في بيتنا — قرار واحد يغيّر يوم طفلك</h1>
+      <p class="hero-sub" id="hero-sub">خمس لحظات يومية يمرّ بها كل أب وأم. اختر الجملة الأقرب لما يقال في البيوت، وشاهد أثرها الفوري في رصيد الأمان والهدوء خلال أسبوع.</p>
+      <span class="privacy-pill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <span id="privacy-note">يعمل بالكامل داخل متصفحك — لا تُحفَظ أي إجابة على الخادم</span>
+      </span>
+    </div>
+    <svg class="hero-art" viewBox="0 0 300 180" role="img" id="hero-svg" aria-label="قناديل ورقية مضاءة وهلال صافٍ فوق تلال من الورق المقصوص">
+      <path d="M0 16 Q150 56 300 14" fill="none" stroke="#EADBC0" stroke-width="2.2"/>
+      <line x1="62" y1="26" x2="62" y2="40" stroke="#EADBC0" stroke-width="2"/>
+      <use href="#lantern-body" x="42" y="36" width="40" height="40"/>
+      <use href="#lantern-flame" class="flame" x="42" y="36" width="40" height="40"/>
+      <line x1="146" y1="34" x2="146" y2="52" stroke="#EADBC0" stroke-width="2"/>
+      <use href="#lantern-body" x="124" y="48" width="44" height="44"/>
+      <use href="#lantern-flame" class="flame d2" x="124" y="48" width="44" height="44"/>
+      <use href="#crescent-pure" x="192" y="26" width="92" height="92"/>
+      <use href="#star8" class="twinkle" x="94" y="96" width="26" height="26"/>
+      <use href="#star-deco" x="20" y="98" width="18" height="18"/>
+    </svg>
+  </div>
+  <svg class="strip" aria-hidden="true"><use href="#hills" width="100%" height="100%"/></svg>
+</section>
+
+<!-- Live Sticky Dashboard -->
+<section class="dashboard-wrap" aria-label="مؤشرات البيت الحية" id="dashboard-section">
+  <div class="wrap dashboard">
+    <div class="step-row">
+      <span class="step-badge" id="step-counter">الموقف ١ من ٥</span>
+      <ol class="lantern-track" id="lantern-track" aria-hidden="true">
+        <li class="lantern-node is-current"><svg viewBox="0 0 48 48"><use href="#lantern-body"/></svg></li>
+        <li class="lantern-node"><svg viewBox="0 0 48 48"><use href="#lantern-body"/></svg></li>
+        <li class="lantern-node"><svg viewBox="0 0 48 48"><use href="#lantern-body"/></svg></li>
+        <li class="lantern-node"><svg viewBox="0 0 48 48"><use href="#lantern-body"/></svg></li>
+        <li class="lantern-node"><svg viewBox="0 0 48 48"><use href="#lantern-body"/></svg></li>
+      </ol>
+    </div>
+
+    <div class="meters-grid">
+      <div class="meter-card">
+        <div class="meter-head">
+          <label class="meter-label" id="lbl-safety" for="meter-safety">
+            <span class="meter-dot safety" aria-hidden="true"></span>
+            <span id="txt-safety-label">رصيد الأمان النفسي والصدق</span>
+          </label>
+          <span class="meter-val-wrap">
+            <span class="meter-delta" id="delta-safety"></span>
+            <span class="meter-score" id="score-safety">55 / 100</span>
+          </span>
+        </div>
+        <progress class="warm-progress safety-bar" id="meter-safety" max="100" value="55"></progress>
+      </div>
+
+      <div class="meter-card">
+        <div class="meter-head">
+          <label class="meter-label" id="lbl-calm" for="meter-calm">
+            <span class="meter-dot calm" aria-hidden="true"></span>
+            <span id="txt-calm-label">الهدوء والتعاون في البيت</span>
+          </label>
+          <span class="meter-val-wrap">
+            <span class="meter-delta" id="delta-calm"></span>
+            <span class="meter-score" id="score-calm">55 / 100</span>
+          </span>
+        </div>
+        <progress class="warm-progress calm-bar" id="meter-calm" max="100" value="55"></progress>
+      </div>
+    </div>
+    <div id="live-announcer" class="sr-only" role="status" aria-live="polite"></div>
+  </div>
+</section>
+
+<main class="stage-main">
+  <div class="wrap">
+    <!-- Active Scenario Card -->
+    <article class="scenario-shell" id="scenario-view">
+      <div class="scenario-top">
+        <figure class="scene-frame">
+          <svg viewBox="0 0 320 210" role="img" id="scene-svg" aria-label="مشهد ورقي لموقف سحب الشاشة مع شمعة وكتاب مفتوح">
+            <use id="scene-use" href="#scene-1" width="320" height="210"/>
+          </svg>
+        </figure>
+        <div>
+          <span class="scenario-kicker" id="scenario-kicker">الموقف الأول · وقت الشاشة</span>
+          <h2 class="scenario-title" id="scenario-heading" tabindex="-1">لحظة سحب الشاشة أو التابلت ونوبة البكاء والغضب</h2>
+          <p class="scenario-moment" id="scenario-moment">انتهى الوقت المتفق عليه للشاشة، وما إن مددت يدك لإغلاق الجهاز حتى علا البكاء ورمى طفلك نفسه على السجادة رافضًا التوقف.</p>
+        </div>
+      </div>
+
+      <span class="prompt-label" id="prompt-label">كيف تستجيب في هذه اللحظة؟</span>
+      <div class="choices-list" id="choices-list" role="group" aria-labelledby="prompt-label"></div>
+
+      <!-- Warm Parenting Whisper -->
+      <div class="whisper-box" id="whisper-box" hidden>
+        <div class="whisper-head">
+          <span class="whisper-tag">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><use href="#lantern-body"/><use href="#lantern-flame"/></svg>
+            <span id="whisper-heading">همسة تربوية دافئة — أثر هذه الجملة خلال أسبوع</span>
+          </span>
+          <div class="whisper-deltas" id="whisper-deltas"></div>
+        </div>
+        <div class="whisper-lines">
+          <p id="whisper-line-1"></p>
+          <p id="whisper-line-2"></p>
+        </div>
+        <p class="whisper-alt" id="whisper-alt" hidden></p>
+        <div class="whisper-actions">
+          <button type="button" class="retry-choice-btn" id="retry-choice-btn">جرّب استجابة أخرى في هذا الموقف</button>
+          <button type="button" class="next-btn" id="next-btn">الموقف التالي ←</button>
+        </div>
+      </div>
+    </article>
+
+    <!-- Final Result & Downloadable Card -->
+    <section class="result-shell" id="result-view" hidden>
+      <div class="summary-panel">
+        <span class="summary-badge">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><use href="#star8"/></svg>
+          <span id="result-eyebrow">خلاصة المواقف الخمسة</span>
+        </span>
+        <h2 class="summary-title" id="result-title" tabindex="-1">بيتٌ يوازن بين دفء الاحتواء ووضوح الحدود</h2>
+        <p class="summary-body" id="result-body"></p>
+        <div class="tonight-box">
+          <strong id="tonight-label">خطوة صغيرة الليلة في بيتكم:</strong>
+          <p id="tonight-step"></p>
+        </div>
+
+        <div class="install-cta-box">
+          <a class="install-cta-btn" id="primary-install-cta" href="https://tg-api.alsaba.cloud/go?ref=SIM01">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>
+            <span id="primary-install-text">حمّل تطبيق المربّي مجانًا بالكامل لوجه الله — بلا إعلانات ولا اشتراكات</span>
+          </a>
+          <p class="install-cta-sub" id="primary-install-sub">مسارات يومية حسب عمر طفلك · مساعد تربوي بمراجع مذكورة · خصوصية تامة بلا حساب إلزامي</p>
+        </div>
+      </div>
+
+      <div class="card-share-grid">
+        <div class="canvas-preview-card">
+          <canvas id="result-canvas" width="1080" height="1350" aria-label="بطاقة أسلوب بيتنا التربوي"></canvas>
+          <p class="canvas-caption" id="canvas-caption">بطاقة أسلوب بيتنا التربوي — جاهزة للتنزيل والمشاركة</p>
+        </div>
+
+        <div class="share-panel">
+          <h3 id="share-heading">شارك البطاقة بلطف مع شريك الحياة أو الأصدقاء</h3>
+          <p id="share-desc">أنزل صورة البطاقة أو أرسل رابط المواقف الخمسة لشريك حياتك لتقارنا اختياراتكما بهدوء وودّ.</p>
+          <div class="share-buttons">
+            <button type="button" class="btn-download-png" id="download-card-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span id="download-card-text">تنزيل بطاقة أسلوب بيتنا (PNG)</span>
+            </button>
+
+            <div class="social-share-row">
+              <a class="btn-share-wa" id="share-wa-btn" href="https://wa.me/" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 20.5l1.7-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg>
+                <span id="share-wa-text">تحدَّ بلطف عبر واتساب</span>
+              </a>
+              <a class="btn-share-x" id="share-x-btn" href="https://x.com/intent/tweet" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.6 3.8h5.3l11.5 16.4h-5.3zM6.3 5.3l9.4 13.4h1.7L8 5.3z" fill-rule="evenodd"/><path d="M18.4 3.8h1.9l-6.6 7.5-1-1.4zM5.7 20.2H3.7l6.9-7.8 1 1.4z"/></svg>
+                <span id="share-x-text">مشاركة على إكس</span>
+              </a>
+            </div>
+
+            <button type="button" class="btn-copy-link" id="copy-link-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span id="copy-link-text">نسخ رابط التجربة</span>
+            </button>
+            <div class="copy-feedback" id="copy-feedback" role="status" aria-live="polite"></div>
+
+            <button type="button" class="btn-restart" id="restart-btn">إعادة التجربة باختيارات مختلفة</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<aside class="bottom-strip">
+  <div class="wrap bottom-strip-inner">
+    <span class="bottom-strip-text" id="strip-text">المربّي — رفيق تربوي إسلامي مجاني بالكامل لوجه الله، بلا إعلانات ولا اشتراكات</span>
+    <a class="bottom-strip-cta" id="strip-cta" href="https://tg-api.alsaba.cloud/go?ref=SIM01">حمّل التطبيق مجانًا</a>
+  </div>
+</aside>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <nav>
+      <a id="foot-home" href="/">الرئيسية</a>
+      <a id="foot-method" href="/methodology">منهجيتنا ومصادرنا</a>
+      <a id="foot-privacy" href="/privacy-policy">سياسة الخصوصية</a>
+      <a id="foot-download" href="https://tg-api.alsaba.cloud/go?ref=SIM01">تنزيل المربّي</a>
+    </nav>
+    <div id="foot-copy">© 2026 المربّي — مجاني بالكامل لوجه الله</div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var BASELINE = 55;
+  var INSTALL_URL_AR = "https://tg-api.alsaba.cloud/go?ref=SIM01";
+  var INSTALL_URL_EN = "https://tg-api.alsaba.cloud/go?ref=SIM01&lang=en";
+  var SHARE_URL_AR = "https://tg-api.alsaba.cloud/scenarios";
+  var SHARE_URL_EN = "https://tg-api.alsaba.cloud/scenarios?lang=en";
+
+  var AR_DIGITS = ["٠","١","٢","٣","٤","٥","٦","٧","٨","٩"];
+  function fmtNum(n, lang) {
+    var s = String(n);
+    if (lang !== "ar") return s;
+    return s.replace(/\d/g, function (d) { return AR_DIGITS[Number(d)]; });
+  }
+
+  var COPY = {
+    ar: {
+      dir: "rtl",
+      pageTitle: "5 مواقف في بيتنا — قرار واحد يغيّر يوم طفلك | المربّي",
+      brand: "المربّي",
+      navHome: "الصفحة الرئيسية",
+      langBtn: "English",
+      heroEyebrow: "تجربة تربوية تفاعلية في دقيقة",
+      heroTitle: "5 مواقف في بيتنا — قرار واحد يغيّر يوم طفلك",
+      heroSub: "خمس لحظات يومية يمرّ بها كل أب وأم. اختر الجملة الأقرب لما يقال في البيوت، وشاهد أثرها الفوري في رصيد الأمان والهدوء خلال أسبوع.",
+      privacyNote: "يعمل بالكامل داخل متصفحك — لا تُحفَظ أي إجابة على الخادم",
+      heroSvgAlt: "قناديل ورقية مضاءة وهلال صافٍ فوق تلال من الورق المقصوص",
+      dashAria: "مؤشرات البيت الحية",
+      stepFmt: function (i, total) { return "الموقف " + fmtNum(i, "ar") + " من " + fmtNum(total, "ar"); },
+      stepDone: "اكتملت المواقف الخمسة",
+      safetyLabel: "رصيد الأمان النفسي والصدق",
+      calmLabel: "الهدوء والتعاون في البيت",
+      promptLabel: "كيف تستجيب في هذه اللحظة؟",
+      letters: ["أ", "ب", "ج"],
+      whisperHeading: "همسة تربوية دافئة — أثر هذه الجملة خلال أسبوع",
+      altPrefix: "جملة بديلة يمكنك تجربتها الليلة: ",
+      retryChoice: "جرّب استجابة أخرى في هذا الموقف",
+      nextScenario: "الموقف التالي ←",
+      seeResult: "عرض بطاقة أسلوب بيتنا التربوي ←",
+      resultEyebrow: "خلاصة المواقف الخمسة",
+      tonightLabel: "خطوة صغيرة الليلة في بيتكم:",
+      installCtaText: "حمّل تطبيق المربّي مجانًا بالكامل لوجه الله — بلا إعلانات ولا اشتراكات",
+      installCtaSub: "مسارات يومية حسب عمر طفلك · مساعد تربوي بمراجع مذكورة · خصوصية تامة بلا حساب إلزامي",
+      canvasCaption: "بطاقة أسلوب بيتنا التربوي — جاهزة للتنزيل والمشاركة",
+      shareHeading: "شارك البطاقة بلطف مع شريك الحياة أو الأصدقاء",
+      shareDesc: "أنزل صورة البطاقة أو أرسل رابط المواقف الخمسة لشريك حياتك لتقارنا اختياراتكما بهدوء وودّ.",
+      downloadCard: "تنزيل بطاقة أسلوب بيتنا (PNG)",
+      shareWa: "تحدَّ بلطف عبر واتساب",
+      shareX: "مشاركة على إكس",
+      copyLink: "نسخ رابط التجربة",
+      copiedMsg: "تم نسخ الرابط — أرسله لمن تحب بلطف.",
+      restart: "إعادة التجربة باختيارات مختلفة",
+      stripText: "المربّي — رفيق تربوي إسلامي مجاني بالكامل لوجه الله، بلا إعلانات ولا اشتراكات",
+      stripCta: "حمّل التطبيق مجانًا",
+      footHome: "الرئيسية",
+      footMethod: "منهجيتنا ومصادرنا",
+      footPrivacy: "سياسة الخصوصية",
+      footDownload: "تنزيل المربّي",
+      footCopy: "© 2026 المربّي — مجاني بالكامل لوجه الله",
+      cardHeader: "بطاقة أسلوب بيتنا التربوي",
+      cardSub: "5 مواقف في بيتنا — قرار واحد يغيّر يوم طفلك",
+      cardLanternsFmt: function (lit) { return "قناديل الاستجابة الهادئة المضاءة: " + fmtNum(lit, "ar") + " من ٥"; },
+      cardFooterTitle: "المربّي — مجاني بالكامل لوجه الله بلا إعلانات ولا اشتراكات",
+      cardFooterUrl: "tg-api.alsaba.cloud/scenarios",
+      profiles: {
+        anchored: {
+          title: "بيتٌ يجمع دفء الاحتواء ووضوح الحدود",
+          cardTag: "دفءٌ مطمئن وحدودٌ هادئة",
+          body: "اختياراتك تميل إلى تهدئة اللحظة أولًا دون التنازل عن الاتفاق. هذا التوازن يملأ رصيد طفلك من الأمان النفسي فيتعلّم الصدق عند الخطأ، ويخفّف الصدام اليومي في البيت أسبوعًا بعد أسبوع.",
+          tonight: "قبل موعد الشاشة أو النوم الليلة بخمس دقائق، أعطِ طفلك تمهيدًا هادئًا وخيارَين بسيطين يقود أحدهما بنفسه."
+        },
+        tender: {
+          title: "بيتٌ محبّ يحتاج ثباتًا أهدأ في الحدود",
+          cardTag: "قلبٌ حنون يبني ثبات الاتفاق",
+          body: "حرصك على تهدئة خاطر طفلك وتجنّب الصدام واضح ودافئ، غير أن التنازل المتكرر أمام البكاء أو المماطلة يرهق أعصابك لاحقًا. إضافة حدّ ثابت قصير مع نفس نبرتك الحنونة سيريح البيت كله.",
+          tonight: "اختر موقفًا واحدًا يتكرر كل مساء، واتفق مع طفلك مسبقًا على قاعدته الواضحة في جملة واحدة هادئة دون تراجع عند البكاء."
+        },
+        firm: {
+          title: "بيتٌ حريص يحتاج نفَسًا أدفأ قبل التوجيه",
+          cardTag: "حرصٌ صادق يحتاج تهدئة تسبق التوجيه",
+          body: "حرصك على الانضباط والمسؤولية نابع من اهتمامك بطفلك، لكن العجلة أو الحدة في لحظة الانفعال تجعل الطفل ينشغل بالدفاع أو الخوف بدل التعلّم. ثلاث ثوانٍ لخفض الصوت قبل الجملة الأولى تغيّر استجابته تمامًا.",
+          tonight: "عند أول خطأ غير مقصود الليلة، ابدأ بجملة تطمئن طفلك قبل أي توجيه، ثم اطلب منه إصلاح الأثر معك بهدوء."
+        },
+        growing: {
+          title: "بيتٌ حيّ يتعلّم خطوةً أهدأ كل يوم",
+          cardTag: "خطوة دافئة كل يوم تصنع الفرق",
+          body: "تتراوح استجاباتنا في البيوت بين لحظة سعة ولحظة تعب، وهذا طبيعي لكل أب وأم. العبرة ليست بالكمال، بل بجملة واحدة واعية نُصلح بها المسار فتعيد الدفء والسكينة إلى يوم الطفل.",
+          tonight: "جرّب الليلة قاعدة «تسمية الشعور ثم الاختيار»: سَمِّ شعور طفلك في كلمتين، ثم اعرض عليه بديلين هادئين."
+        }
+      },
+      scenarios: [
+        {
+          scene: "#scene-1",
+          sceneAlt: "لوح شاشة مطفأ وبجانبه شمعة ورقية مضاءة وكتاب مفتوح على طاولة",
+          kicker: "الموقف ١ · وقت الشاشة",
+          title: "لحظة سحب الشاشة أو التابلت ونوبة البكاء والغضب",
+          moment: "انتهى الوقت المتفق عليه للشاشة، وما إن مددت يدك لإغلاق الجهاز حتى علا البكاء ورمى طفلك نفسه على السجادة رافضًا التوقف.",
+          choices: [
+            {
+              tone: "harsh", dSafety: -11, dCalm: -9,
+              text: "«هات الجهاز فورًا! بسبب هذا الصراخ لن تراه طوال الأسبوع!»",
+              w1: "الصوت العالي يوقف الشاشة في اللحظة ذاتها، لكنه يحوّل انتهاء الوقت في ذهن الطفل إلى عقوبة مخيفة فيشتد دفاعه وعناده في الأيام القادمة.",
+              w2: "حين يهدأ صوتنا أولًا، يتعلّم جهاز الطفل العصبي كيف يهدأ بدوره خلال الأسبوع.",
+              alt: "«أعلم أن التوقف صعب وأنت مستمتع؛ انتهى وقت الشاشة الآن، تعال نختر حكاية أو تركيب المكعبات.»"
+            },
+            {
+              tone: "balanced", dSafety: 9, dCalm: 9,
+              text: "أغلق الجهاز بهدوء وثبات، وأجلس قريبًا منه: «أعلم أن إيقافه صعب وأنت مستمتع؛ خذ نفسًا معي ثم اختر: حكاية أم تركيب المكعبات؟»",
+              w1: "الجمع بين ثبات الحدّ ودفء النبرة يعلّم طفلك خلال أسبوع أن دموعه مسموعة، لكن الاتفاق يظل ثابتًا لا تغيّره نوبة الغضب.",
+              w2: "الاختيار بين بديلين ملموسين ينقل انتباهه من الخسارة إلى خطوة تالية يقودها بنفسه.",
+              alt: ""
+            },
+            {
+              tone: "permissive", dSafety: -2, dCalm: -9,
+              text: "«طيب كفى بكاءً… خذه عشر دقائق إضافية ولكن اهدأ الآن!»",
+              w1: "منح دقائق إضافية بعد البكاء يشتري هدوءًا سريعًا الليلة، لكنه يعلّم الطفل دون قصد أن البكاء الأعلى هو مفتاح التمديد غدًا.",
+              w2: "ثبات الاتفاق مع احتضان المشاعر أرحم بالطفل وبأعصاب البيت على مدى الأسبوع.",
+              alt: "«وقت الشاشة انتهى لليوم يا حبيبي؛ نضعه في مكانه معًا ثم نبدأ نشاطنا التالي.»"
+            }
+          ]
+        },
+        {
+          scene: "#scene-2",
+          sceneAlt: "كوب خزفي مكسور وبجانبه قنديل دافئ ونبتة خضراء صغيرة",
+          kicker: "الموقف ٢ · الخوف والصدق",
+          title: "طفلك كسر شيئًا في البيت وأنكر خوفًا من العقاب",
+          moment: "سمعت صوت ارتطام في المطبخ، فوجدت كوبًا مكسورًا وطفلك يقف بجانبه مرتبكًا ويقول بسرعة: «لم ألمسه… هو سقط وحده!»",
+          choices: [
+            {
+              tone: "balanced", dSafety: 10, dCalm: 8,
+              text: "أطمئن على سلامته أولًا بنبرة هادئة: «الحمد لله أنك بخير؛ الكوب يُعوَّض والصدق عندنا أغلى منه، تعال نرفع القطع بأمان معًا.»",
+              w1: "حين يرى طفلك أن سلامته وصدقه أهم من الإناء المكسور، تزول حاجته إلى الإنكار، ويبادر في الأسبوع القادم بإخبارك بأخطائه بدل إخفائها.",
+              w2: "إشراكه في تنظيف الأثر بهدوء يبني المسؤولية دون إذلال أو خوف.",
+              alt: ""
+            },
+            {
+              tone: "harsh", dSafety: -12, dCalm: -8,
+              text: "«تكسره وتكذب فوق ذلك؟! كنت أعرف أنك الفاعل، اذهب إلى غرفتك الآن!»",
+              w1: "محاصرة الطفل الخائف بسؤال اتهامي ثم معاقبته مضاعفًا تجعله يستنتج خلال أسبوع أن الاعتراف خطر، فيتقن الإخفاء بدل الصدق.",
+              w2: "الأمان يسبق المصارحة؛ الطفل المطمئن يختار الصدق بطبعه.",
+              alt: "«اطمئن، المهم أنك لم تتأذَّ؛ قل لي الحقيقة بهدوء وتعال ننظّف المكان معًا.»"
+            },
+            {
+              tone: "permissive", dSafety: -3, dCalm: -7,
+              text: "أتظاهر بتصديق أن الكوب سقط وحده وأرفعه بنفسي بصمت حتى لا ندخل في جدال.",
+              w1: "تجاوز الموقف بصمت يجنّب البيت توتر اللحظة، لكنه يفوّت على الطفل فرصة الاطمئنان إلى أن قول الحقيقة آمن ومقبول حتى عند الخطأ.",
+              w2: "جملة لطيفة تفتح باب الصدق وإصلاح الأثر تغرس شجاعة الاعتراف بهدوء.",
+              alt: "«أعلم أن سقوطه أفزعك؛ لا بأس، الصدق يريح القلب، ساعدني في إحضار المكنسة الصغيرة.»"
+            }
+          ]
+        },
+        {
+          scene: "#scene-3",
+          sceneAlt: "مكعبات خشبية ملونة وبجانبها ساعة رملية هادئة فوق بساط ورقي",
+          kicker: "الموقف ٣ · الإخوة والغيرة",
+          title: "شجار وغيرة حادة بين الأخوين على لعبة واحدة",
+          moment: "يتجاذب الأخوان علبة المكعبات الخشبية نفسها بصوت مرتفع: «كانت معي أولًا!» — «بل دوري أنا الآن، أنت تأخذ كل شيء دائمًا!»",
+          choices: [
+            {
+              tone: "harsh", dSafety: -10, dCalm: -10,
+              text: "أسحب اللعبة منهما بغضب: «بما أنكما تتشاجران فلن يلمسها أحد منكما اليوم، وأنت الأكبر كان عليك أن تتنازل لأخيك!»",
+              w1: "لوم الأكبر باستمرار أو مصادرة اللعبة فورًا يغذّي شعور الغيرة والظلم الخفي بين الأخوين، فيعود الشجار في صورة مضايقات صامتة طوال الأسبوع.",
+              w2: "حياد الوالد وتسمية شعور كل طفل يطفئ فتيل المقارنة بينهما.",
+              alt: "«أرى أن كليكما يحب هذه المكعبات؛ نضعها دقيقة ونضبط المؤقّت عشر دقائق لكل دور بالعدل.»"
+            },
+            {
+              tone: "permissive", dSafety: -4, dCalm: -8,
+              text: "أعطي أحدهما هاتفي فورًا لينشغل به ويترك اللعبة لأخيه كي يعمّ الهدوء.",
+              w1: "فضّ النزاع بشاشة جاهزة ينهي الصخب في ثوانٍ، لكنه يحرم الأخوين من تعلّم التفاوض وتبادل الأدوار، ويجعل الشجار وسيلة للحصول على الهاتف.",
+              w2: "دقيقة واحدة لتنظيم الدور بالمؤقّت تبني مهارة تشارُك تدوم معهما.",
+              alt: "«لا شاشات وقت الخلاف؛ تعالا نتفق معًا: هل تبنيان برجًا مشتركًا أم نقسم الوقت بالمؤقّت؟»"
+            },
+            {
+              tone: "balanced", dSafety: 9, dCalm: 10,
+              text: "أضع يدي بهدوء على العلبة: «أرى أن كليكما متحمّس لها؛ نضعها دقيقة على الطاولة ونضبط المؤقّت عشر دقائق لكل دور، أم تبنيان بها بيتًا مشتركًا؟»",
+              w1: "تحويل الصراع من «من يغلب؟» إلى قاعدة عادلة بمؤقّت واضح يريح قلبيهما من الغيرة، وخلال أسبوع يبدآن بطلب تنظيم الدور بأنفسهما قبل الصراخ.",
+              w2: "العدل المرئي والاعتراف برغبة كل طفل يحفظ المودة بين الإخوة.",
+              alt: ""
+            }
+          ]
+        },
+        {
+          scene: "#scene-4",
+          sceneAlt: "نافذة ليلية تطل على هلال صافٍ ونجوم ومصباح سرير دافئ",
+          kicker: "الموقف ٤ · آخر الليل",
+          title: "رفض النوم والمماطلة المتكررة آخر الليل",
+          moment: "انطفأت أنوار الصالة وحان موعد النوم، لكن طفلك يخرج للمرة الثالثة: «أريد ماءً… نسيت سؤالًا مهمًا… لست نعسان أبدًا!»",
+          choices: [
+            {
+              tone: "permissive", dSafety: -2, dCalm: -10,
+              text: "أستسلم للتعب وأسمح له بالبقاء في الصالة نصف ساعة أخرى تحت الضوء حتى ينعس وحده.",
+              w1: "فتح السهرة بعد إعلان موعد النوم يربك ساعة الطفل الحيوية، ويجعل الخروج المتكرر من السرير عادة يومية أطول في الليالي التالية.",
+              w2: "روتين قصير ثابت في خفوت الضوء يهيّئ الجسد للراحة بأقل مجهود.",
+              alt: "«البيت كله يستريح الآن يا حبيبي؛ رشفة ماء واحدة ثم أغطّيك ونكمل حديثنا صباحًا.»"
+            },
+            {
+              tone: "balanced", dSafety: 9, dCalm: 9,
+              text: "أرافقه بهدوء إلى سريره بصوت خافت: «الماء بجانبك، وسؤالك الجميل نحفظه لصباح الغد على الفطور؛ تصبح على خير» وأجلس قربه دقيقة هادئة.",
+              w1: "الاستجابة الدافئة المختصرة بلا حوار مطوّل تشبع حاجة طفلك لقربك آخر اليوم دون أن تعزّز المماطلة، فتقصر رحلة النوم تدريجيًا خلال أسبوع.",
+              w2: "تأجيل الأسئلة الطويلة إلى وعد صباحي محدّد يطمئن باله فيسكُن إلى النوم.",
+              alt: ""
+            },
+            {
+              tone: "harsh", dSafety: -11, dCalm: -8,
+              text: "«عد إلى فراشك فورًا ولا أسمع صوتك! إن خرجت مرة أخرى سأطفئ كل نور وأغلق الباب!»",
+              w1: "ربط الليل والغرفة بالتهديد يرفع القلق في صدر الطفل عند المساء، فيصعب عليه النوم وحده وتكثر يقظاته المتوترة خلال الأسبوع.",
+              w2: "السكينة تسبق النوم؛ جملة قصيرة مطمئنة بنبرة خافتة تختصر نصف المسافة.",
+              alt: "«أنا قريب في الغرفة المجاورة ونور القنديل الخافت بجانبك؛ استرح في فراشك بأمان.»"
+            }
+          ]
+        },
+        {
+          scene: "#scene-5",
+          sceneAlt: "مائدة عشاء دافئة عليها إبريق ورغيف وفانوس مضيء تحت قوس ليلي",
+          kicker: "الموقف ٥ · سؤال على العشاء",
+          title: "سؤال فطري كبير ومفاجئ من الطفل على العشاء",
+          moment: "وسط هدوء العشاء يتوقف طفلك فجأة ويسألك بفضول صافٍ: «أين الله؟ وكيف يرانا كلّنا في الوقت نفسه ونحن لا نراه؟»",
+          choices: [
+            {
+              tone: "balanced", dSafety: 10, dCalm: 9,
+              text: "أرحّب بسؤاله بهدوء وأقرّب المعنى لعمره: «سؤالك جميل يا حبيبي؛ نحن لا نرى الهواء حولنا لكننا نشعر بنسيمه ونحيا به، والله أعظم من كل شيء، قريب يسمعنا ويرعانا بحكمته ورحمته.»",
+              w1: "الترحيب بالسؤال الفطري بلغة قريبة ومطمئنة يربط معنى الإيمان في قلب طفلك بالسكينة والرحمة، ويجعلك أول ملاذ أمين لتساؤلاته كلما كبر.",
+              w2: "الجواب القصير الصادق على قدر عمره يكفيه ويفتح باب الحوار الدافئ في البيت.",
+              alt: ""
+            },
+            {
+              tone: "harsh", dSafety: -11, dCalm: -7,
+              text: "«عيب أن تسأل مثل هذا الكلام! أكمِلْ طعامك الآن ولا تفتح هذه الأسئلة مرة ثانية!»",
+              w1: "زجر الطفل عن سؤاله الفطري لا يلغي السؤال من ذهنه، بل يعلّمه خلال أسبوع أن أسئلته الكبيرة محرجة وممنوعة في البيت فيبحث عن إجاباتها بعيدًا عنك.",
+              w2: "تقبّل دهشة الطفل بهدوء هو أول جسر للثقة القلبية والفكرية معه.",
+              alt: "«سؤالك يدل على أنك تفكّر بعمق؛ تعال أضرب لك مثالًا قريبًا نفهمه معًا.»"
+            },
+            {
+              tone: "permissive", dSafety: -3, dCalm: -5,
+              text: "أرتبك وأغيّر الموضوع سريعًا: «انظر ماذا أعددت لك من فاكهة! سنتكلم في ذلك حين تكبر كثيرًا.»",
+              w1: "التهرّب المتكرر من السؤال يوحي للطفل بأن الموضوع مقلق أو غامض لا يُتحدّث فيه، فتفوت لحظة صفاء ثمينة لغرس الطمأنينة ببساطة تناسب سنه.",
+              w2: "لا يلزمك جواب مطوّل؛ كلمتان دافئتان صادقتان تملآن قلبه طمأنينة.",
+              alt: "«الله خالقنا العظيم، قريب منا بعلمه ورحمته ويرعى كل مخلوقاته في كل مكان.»"
+            }
+          ]
+        }
+      ]
+    },
+
+    en: {
+      dir: "ltr",
+      pageTitle: "5 Moments at Home — One Choice Changes Your Child's Day | Al-Morabbi",
+      brand: "Al-Morabbi",
+      navHome: "Home",
+      langBtn: "العربية",
+      heroEyebrow: "1-minute interactive parenting experience",
+      heroTitle: "5 Moments at Home — One Choice Changes Your Child's Day",
+      heroSub: "Five everyday moments every parent faces. Pick the response closest to real home life and watch how it shapes emotional safety and calm over a week.",
+      privacyNote: "Runs 100% in your browser — zero answers stored on any server",
+      heroSvgAlt: "Lit paper-cut lanterns and a pure crescent above layered paper hills",
+      dashAria: "Live home balance meters",
+      stepFmt: function (i, total) { return "Moment " + i + " of " + total; },
+      stepDone: "All 5 moments completed",
+      safetyLabel: "Emotional Safety & Honesty",
+      calmLabel: "Calm & Cooperation at Home",
+      promptLabel: "How do you respond in this moment?",
+      letters: ["A", "B", "C"],
+      whisperHeading: "Warm Parenting Whisper — 1-week ripple effect",
+      altPrefix: "A calm phrase to try tonight: ",
+      retryChoice: "Try another response for this moment",
+      nextScenario: "Next moment →",
+      seeResult: "See our Home Parenting Card →",
+      resultEyebrow: "Your 5-Moment Reflection",
+      tonightLabel: "One small step to try tonight:",
+      installCtaText: "Download Al-Morabbi 100% Free for the sake of Allah — No ads, no subscriptions",
+      installCtaSub: "Daily age-tailored paths · Reference-backed parenting companion · Private with no mandatory sign-up",
+      canvasCaption: "Our Home Parenting Card — ready to save and share",
+      shareHeading: "Share gently with your spouse or friends",
+      shareDesc: "Save your card image or send the 5 moments to your partner to compare choices together with warmth.",
+      downloadCard: "Download Our Home Card (PNG)",
+      shareWa: "Gentle WhatsApp challenge",
+      shareX: "Share on X",
+      copyLink: "Copy experience link",
+      copiedMsg: "Link copied — share it warmly with someone you care about.",
+      restart: "Try again with different choices",
+      stripText: "Al-Morabbi — Islamic parenting companion, 100% free with no ads and no subscriptions",
+      stripCta: "Get the free app",
+      footHome: "Home",
+      footMethod: "Methodology & Sources",
+      footPrivacy: "Privacy Policy",
+      footDownload: "Download Al-Morabbi",
+      footCopy: "© 2026 Al-Morabbi — 100% free for the sake of Allah",
+      cardHeader: "Our Home Parenting Card",
+      cardSub: "5 Moments at Home — One Choice Changes Your Child's Day",
+      cardLanternsFmt: function (lit) { return "Calm & steady lanterns lit: " + lit + " of 5"; },
+      cardFooterTitle: "Al-Morabbi — 100% Free · No ads · No subscriptions",
+      cardFooterUrl: "tg-api.alsaba.cloud/scenarios?lang=en",
+      profiles: {
+        anchored: {
+          title: "A Home Balancing Warm Connection & Clear Boundaries",
+          cardTag: "Warm safety & steady boundaries",
+          body: "Your choices lean toward calming the moment first while holding steady to what you agreed upon. Over a week, that balance fills your child's emotional safety bank so honesty feels safe and daily friction softens.",
+          tonight: "Five minutes before screen wrap-up or bedtime tonight, give a calm heads-up and offer two simple next choices your child can pick from."
+        },
+        tender: {
+          title: "A Loving Home Building Calmer, Steadier Limits",
+          cardTag: "Gentle heart, growing steady limits",
+          body: "Your care for your child's feelings shines through, though giving in after tears or stalling quietly teaches louder pushback tomorrow. Pairing your natural warmth with one calm, non-negotiable routine brings relief to everyone.",
+          tonight: "Pick one recurring evening limit, state it kindly in one short sentence beforehand, and hold it gently without extending when tears start."
+        },
+        firm: {
+          title: "A Caring Home Ready for a Softer Pause Before Guiding",
+          cardTag: "Strong care, adding a calm pause first",
+          body: "Your commitment to responsibility comes from genuine care, yet sharp words in heated moments shift a child into fear or hiding instead of learning. Lowering your voice for three seconds before guiding transforms cooperation.",
+          tonight: "At the next small mistake tonight, reassure your child's safety in one warm sentence first, then invite them to help fix it calmly."
+        },
+        growing: {
+          title: "A Real Home Growing One Calm Step at a Time",
+          cardTag: "One conscious sentence shifts the day",
+          body: "Every home moves between moments of patience and moments of end-of-day fatigue. Parenting thrives not on perfection, but on small repairs and steady, reassuring words that restore calm.",
+          tonight: "Try the 'Name & Choose' step tonight: name what your child feels in five words, then offer two calm off-screen options."
+        }
+      },
+      scenarios: [
+        {
+          scene: "#scene-1",
+          sceneAlt: "A darkened tablet resting flat beside a lit paper candle and an open book",
+          kicker: "Moment 1 · Screen Wrap-Up",
+          title: "Putting the Tablet Away & the Sudden Meltdown",
+          moment: "The agreed screen time is up. As soon as you reach to turn off the tablet, your child bursts into tears and drops onto the rug refusing to let go.",
+          choices: [
+            {
+              tone: "harsh", dSafety: -11, dCalm: -9,
+              text: "“Hand it over right now! Because of this screaming, you won't see it for the rest of the week!”",
+              w1: "Raising our voice stops the screen right now, yet over the week it turns wrap-up time into a threat—making tomorrow's pushback louder.",
+              w2: "When our tone stays steady first, a child's nervous system learns how to settle down beside us.",
+              alt: "“I know stopping is hard when you're enjoying it. Screen time is done—would you like a story or wooden blocks next?”"
+            },
+            {
+              tone: "balanced", dSafety: 9, dCalm: 9,
+              text: "Turn the screen off calmly and sit close: “I know stopping is hard when you're having fun. Take a breath with me, then pick: a story or building blocks?”",
+              w1: "Pairing a firm boundary with a warm tone teaches your child within a week that tears are heard, while the agreement still holds.",
+              w2: "Offering two tangible off-screen choices shifts attention from loss to a next step they lead.",
+              alt: ""
+            },
+            {
+              tone: "permissive", dSafety: -2, dCalm: -9,
+              text: "“Okay, stop crying… take ten more minutes, just quiet down now!”",
+              w1: "Extra minutes after tears buy quick quiet tonight, but unintentionally teach your child that louder crying unlocks extensions tomorrow.",
+              w2: "Holding the boundary while comforting the feeling is kinder to both your child and your home's week.",
+              alt: "“Screen time is finished for today, sweetheart. Let's place it on the shelf together and start our next activity.”"
+            }
+          ]
+        },
+        {
+          scene: "#scene-2",
+          sceneAlt: "A cracked ceramic cup beside a glowing paper lantern and a small green sprout",
+          kicker: "Moment 2 · Fear & Honesty",
+          title: "Breaking Something at Home & Denying It Out of Fear",
+          moment: "You hear a crash in the kitchen and find a broken cup. Your child stands stiffly beside it and blurts out: “I didn't touch it… it fell all by itself!”",
+          choices: [
+            {
+              tone: "balanced", dSafety: 10, dCalm: 8,
+              text: "Check their safety first in a calm voice: “Alhamdulillah you're safe. A cup can be replaced, and honesty matters most in our home—let's clean the pieces safely together.”",
+              w1: "When your child sees that safety and truth matter more than a broken dish, the need to hide fades and honest admission grows all week.",
+              w2: "Cleaning up the spill together builds real responsibility without shame or fear.",
+              alt: ""
+            },
+            {
+              tone: "harsh", dSafety: -12, dCalm: -8,
+              text: "“You break it and lie on top of that?! I knew it was you—go to your room right now!”",
+              w1: "Cornering a frightened child and doubling the punishment teaches them within days that telling the truth is unsafe, deepening secrecy.",
+              w2: "Emotional safety comes before confession; a reassured child naturally chooses honesty.",
+              alt: "“You're safe, and that's what matters first. Tell me calmly what happened and let's sweep it up together.”"
+            },
+            {
+              tone: "permissive", dSafety: -3, dCalm: -7,
+              text: "Pretend to believe the cup fell by itself and sweep it up silently to avoid any tension.",
+              w1: "Skipping past the moment avoids conflict now, yet misses a gentle chance to show your child that speaking the truth is safe even after mistakes.",
+              w2: "One reassuring sentence paired with helping clean up plants quiet courage for next time.",
+              alt: "“Loud crashes are scary. It's always safe to tell me what happened—come hold the dustpan with me.”"
+            }
+          ]
+        },
+        {
+          scene: "#scene-3",
+          sceneAlt: "Colorful wooden blocks beside a calm wooden hourglass on a paper rug",
+          kicker: "Moment 3 · Sibling Rivalry",
+          title: "Fierce Tug-of-War & Jealousy Between Siblings Over One Toy",
+          moment: "Both siblings pull at the same box of wooden blocks loudly: “I had it first!” — “No, it's my turn now, you always take everything!”",
+          choices: [
+            {
+              tone: "harsh", dSafety: -10, dCalm: -10,
+              text: "Snatch the box away angrily: “Since you two are fighting, nobody touches it today—and you're the older one, you should know better!”",
+              w1: "Blaming the older child or confiscating in anger fuels silent resentment between siblings, bringing the rivalry back sideways all week.",
+              w2: "Staying neutral and naming both children's wishes cools comparison right away.",
+              alt: "“You both really want these blocks. Let's rest the box on the table for a minute and set a fair ten-minute timer for each turn.”"
+            },
+            {
+              tone: "permissive", dSafety: -4, dCalm: -8,
+              text: "Hand your phone to one sibling right away so they let go of the blocks and the noise stops.",
+              w1: "Settling sibling conflict with a quick screen ends noise in seconds, butdeprives both children of turn-taking skills and links arguing with phone access.",
+              w2: "One calm minute setting a visible timer builds cooperation that lasts.",
+              alt: "“Phones stay away during disagreements. Would you two like to build one tall tower together, or take ten-minute turns?”"
+            },
+            {
+              tone: "balanced", dSafety: 9, dCalm: 10,
+              text: "Place a calm hand on the box: “I see you're both excited for it. Let's set it on the table for one minute: ten minutes each with the timer, or build one bridge together?”",
+              w1: "Shifting from 'who wins' to a visible, fair rule eases jealousy, and within a week siblings begin asking for the timer before shouting.",
+              w2: "Visible fairness and acknowledging each child's wish protects warmth between siblings.",
+              alt: ""
+            }
+          ]
+        },
+        {
+          scene: "#scene-4",
+          sceneAlt: "An arched night window framing a pure crescent moon and stars beside a dim bedside lantern",
+          kicker: "Moment 4 · Late Evening",
+          title: "Bedtime Refusal & Repeated Stalling Late at Night",
+          moment: "The living-room lights are dim and bedtime has arrived, yet your child walks out a third time: “I need water… I forgot an important question… I'm not sleepy at all!”",
+          choices: [
+            {
+              tone: "permissive", dSafety: -2, dCalm: -10,
+              text: "Give in to exhaustion and let them stay up in the bright living room another half hour until they drift off.",
+              w1: "Re-opening the evening after announcing bedtime confuses your child's body clock and stretches curtain-calls further across the week.",
+              w2: "A short, predictable routine in dim light helps the body settle with far less effort.",
+              alt: "“The house is resting now, sweetheart. One sip of water, then I'll tuck you in and save your story for breakfast.”"
+            },
+            {
+              tone: "balanced", dSafety: 9, dCalm: 9,
+              text: "Walk them calmly back in a quiet voice: “Your water is right here, and we'll save your lovely question for breakfast tomorrow. Goodnight,” sitting beside them for one calm minute.",
+              w1: "Brief, warm reassurance without long late-night debates meets your child's need for closeness without reinforcing stalling—shortening bedtime over the week.",
+              w2: "Parking big questions in a specific morning promise lets a busy young mind rest.",
+              alt: ""
+            },
+            {
+              tone: "harsh", dSafety: -11, dCalm: -8,
+              text: "“Back to bed right now and not another word! Come out again and I'm turning off every light and shutting the door!”",
+              w1: "Linking night and the bedroom with threats raises evening anxiety, making solo sleep harder and night wakings more frequent all week.",
+              w2: "Calm precedes sleep; one soft, reassuring sentence cuts bedtime tension in half.",
+              alt: "“I'm right in the next room and your warm night-lantern is on. Rest safely in your bed.”"
+            }
+          ]
+        },
+        {
+          scene: "#scene-5",
+          sceneAlt: "A warm dinner table with a ceramic pitcher, bread, olive sprig, and glowing lantern",
+          kicker: "Moment 5 · Dinner Table Wonder",
+          title: "A Big, Sudden Wonder Question at Dinner Needing Reassurance",
+          moment: "In the middle of a quiet dinner, your child pauses with calm curiosity and asks: “Where is Allah? And how can He see all of us at the same time when we cannot see Him?”",
+          choices: [
+            {
+              tone: "balanced", dSafety: 10, dCalm: 9,
+              text: "Welcome the question warmly and bring it close to their age: “What a thoughtful question. We cannot see the air around us, yet we feel its breeze and live by it—and Allah is greater than everything, near to us in His knowledge, mercy, and care.”",
+              w1: "Welcoming big wonder questions in simple, reassuring words anchors faith in serenity and mercy, keeping you your child's safe harbour as they grow.",
+              w2: "A short, honest answer sized to their age satisfies curiosity and keeps family dialogue open.",
+              alt: ""
+            },
+            {
+              tone: "harsh", dSafety: -11, dCalm: -7,
+              text: "“Don't ask things like that! Finish your dinner right now and don't bring up questions like this again!”",
+              w1: "Scolding natural wonder never erases the question—it only teaches your child within a week that big questions aren't safe to ask at home.",
+              w2: "Receiving a child's awe calmly builds lifelong trust of heart and mind.",
+              alt: "“That's a deep question—let's think of a simple example right around us together.”"
+            },
+            {
+              tone: "permissive", dSafety: -3, dCalm: -5,
+              text: "Change the subject awkwardly: “Look at the fruit I sliced for you! We'll talk about all that when you're much older.”",
+              w1: "Repeatedly dodging sincere wonder hints that faith is uneasy to talk about, missing a peaceful dinner moment to plant calm reassurance.",
+              w2: "You never need a long lecture; two warm, truthful sentences fill a child's heart with peace.",
+              alt: "“Allah is our Creator; He watches over us with wisdom and kindness everywhere we are.”"
+            }
+          ]
+        }
+      ]
+    }
+  };
+
+  // Fix minor typo in EN scenario 3 w1 ("butdeprives" -> "but deprives") cleanly:
+  COPY.en.scenarios[2].choices[1].w1 =
+    "Settling sibling conflict with a quick screen ends noise in seconds, but deprives both children of turn-taking skills and links arguing with phone access.";
+
+  var state = {
+    lang: document.documentElement.lang === "en" ? "en" : "ar",
+    step: 0, // 0..4 scenarios, 5 = result
+    answers: [null, null, null, null, null] // choice index 0..2 per scenario
+  };
+
+  function clampScore(v) {
+    return Math.max(8, Math.min(100, v));
+  }
+
+  function computeTotals(upToStepInclusive) {
+    var safety = BASELINE;
+    var calm = BASELINE;
+    var lit = 0;
+    var limit = typeof upToStepInclusive === "number" ? upToStepInclusive : 4;
+    var scenarios = COPY[state.lang].scenarios;
+    for (var i = 0; i <= limit && i < 5; i++) {
+      var pick = state.answers[i];
+      if (pick !== null && pick !== undefined) {
+        var c = scenarios[i].choices[pick];
+        safety = clampScore(safety + c.dSafety);
+        calm = clampScore(calm + c.dCalm);
+        if (c.tone === "balanced") lit += 1;
+      }
+    }
+    return { safety: safety, calm: calm, lit: lit };
+  }
+
+  function chooseProfileKey() {
+    var counts = { balanced: 0, harsh: 0, permissive: 0 };
+    var scenarios = COPY[state.lang].scenarios;
+    for (var i = 0; i < 5; i++) {
+      var pick = state.answers[i];
+      if (pick !== null) counts[scenarios[i].choices[pick].tone] += 1;
+    }
+    if (counts.balanced >= 3) return "anchored";
+    if (counts.permissive > counts.harsh && counts.permissive >= 2) return "tender";
+    if (counts.harsh >= 2) return "firm";
+    return "growing";
+  }
+
+  function runTransition(fn, focusEl) {
+    if (document.startViewTransition) {
+      var vt = document.startViewTransition(function () { fn(); });
+      vt.finished.finally(function () {
+        if (focusEl) focusEl.focus({ preventScroll: true });
+      });
+    } else {
+      fn();
+      if (focusEl) focusEl.focus({ preventScroll: true });
+    }
+  }
+
+  function el(id) { return document.getElementById(id); }
+
+  function renderLanternTrack() {
+    var track = el("lantern-track");
+    var scenarios = COPY[state.lang].scenarios;
+    var html = "";
+    for (var i = 0; i < 5; i++) {
+      var ans = state.answers[i];
+      var cls = "lantern-node";
+      var lit = false;
+      if (ans !== null) {
+        if (scenarios[i].choices[ans].tone === "balanced") {
+          cls += " is-lit";
+          lit = true;
+        } else {
+          cls += " is-done-dim";
+        }
+      } else if (state.step === i) {
+        cls += " is-current";
+      }
+      html += '<li class="' + cls + '"><svg viewBox="0 0 48 48"><use href="#lantern-body"/>' +
+        (lit ? '<use href="#lantern-flame" class="flame"/>' : '') +
+        '</svg></li>';
+    }
+    track.innerHTML = html;
+  }
+
+  function setDeltaPill(node, delta, lang) {
+    if (!delta) {
+      node.className = "meter-delta";
+      node.textContent = "";
+      return;
+    }
+    var sign = delta > 0 ? "+" : "−";
+    node.textContent = sign + fmtNum(Math.abs(delta), lang);
+    node.className = "meter-delta show " + (delta > 0 ? "pos" : "neg");
+  }
+
+  function renderMeters(lastChoice) {
+    var t = COPY[state.lang];
+    var totals = computeTotals(4);
+    el("meter-safety").value = totals.safety;
+    el("meter-calm").value = totals.calm;
+    el("score-safety").textContent = fmtNum(totals.safety, state.lang) + " / " + fmtNum(100, state.lang);
+    el("score-calm").textContent = fmtNum(totals.calm, state.lang) + " / " + fmtNum(100, state.lang);
+    setDeltaPill(el("delta-safety"), lastChoice ? lastChoice.dSafety : 0, state.lang);
+    setDeltaPill(el("delta-calm"), lastChoice ? lastChoice.dCalm : 0, state.lang);
+    el("step-counter").textContent = state.step < 5 ? t.stepFmt(state.step + 1, 5) : t.stepDone;
+    renderLanternTrack();
+  }
+
+  function renderChrome() {
+    var t = COPY[state.lang];
+    document.documentElement.lang = state.lang;
+    document.documentElement.dir = t.dir;
+    document.title = t.pageTitle;
+
+    var homeHref = state.lang === "en" ? "/go?lang=en" : "/";
+    var installHref = state.lang === "en" ? INSTALL_URL_EN : INSTALL_URL_AR;
+
+    el("brand-link").href = homeHref;
+    el("brand-name").textContent = t.brand;
+    el("nav-home").href = homeHref;
+    el("nav-home").textContent = t.navHome;
+    el("lang-toggle-btn").textContent = t.langBtn;
+
+    el("hero-eyebrow").textContent = t.heroEyebrow;
+    el("hero-title").textContent = t.heroTitle;
+    el("hero-sub").textContent = t.heroSub;
+    el("privacy-note").textContent = t.privacyNote;
+    el("hero-svg").setAttribute("aria-label", t.heroSvgAlt);
+    el("dashboard-section").setAttribute("aria-label", t.dashAria);
+
+    el("txt-safety-label").textContent = t.safetyLabel;
+    el("txt-calm-label").textContent = t.calmLabel;
+    el("prompt-label").textContent = t.promptLabel;
+    el("whisper-heading").textContent = t.whisperHeading;
+    el("retry-choice-btn").textContent = t.retryChoice;
+
+    el("result-eyebrow").textContent = t.resultEyebrow;
+    el("tonight-label").textContent = t.tonightLabel;
+    el("primary-install-cta").href = installHref;
+    el("primary-install-text").textContent = t.installCtaText;
+    el("primary-install-sub").textContent = t.installCtaSub;
+    el("canvas-caption").textContent = t.canvasCaption;
+    el("share-heading").textContent = t.shareHeading;
+    el("share-desc").textContent = t.shareDesc;
+    el("download-card-text").textContent = t.downloadCard;
+    el("share-wa-text").textContent = t.shareWa;
+    el("share-x-text").textContent = t.shareX;
+    el("copy-link-text").textContent = t.copyLink;
+    el("restart-btn").textContent = t.restart;
+
+    el("strip-text").textContent = t.stripText;
+    el("strip-cta").textContent = t.stripCta;
+    el("strip-cta").href = installHref;
+
+    el("foot-home").href = homeHref;
+    el("foot-home").textContent = t.footHome;
+    el("foot-method").textContent = t.footMethod;
+    el("foot-privacy").textContent = t.footPrivacy;
+    el("foot-download").href = installHref;
+    el("foot-download").textContent = t.footDownload;
+    el("foot-copy").textContent = t.footCopy;
+  }
+
+  function renderScenario() {
+    var t = COPY[state.lang];
+    var sc = t.scenarios[state.step];
+    var picked = state.answers[state.step];
+
+    el("scenario-view").hidden = false;
+    el("result-view").hidden = true;
+
+    el("scene-use").setAttribute("href", sc.scene);
+    el("scene-svg").setAttribute("aria-label", sc.sceneAlt);
+    el("scenario-kicker").textContent = sc.kicker;
+    el("scenario-heading").textContent = sc.title;
+    el("scenario-moment").textContent = sc.moment;
+
+    var list = el("choices-list");
+    list.innerHTML = "";
+    sc.choices.forEach(function (ch, idx) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "choice-btn tone-" + ch.tone;
+      btn.setAttribute("data-choice-index", String(idx));
+      if (picked !== null) {
+        btn.disabled = true;
+        if (picked === idx) {
+          btn.classList.add("is-picked");
+          btn.setAttribute("aria-pressed", "true");
+        } else {
+          btn.classList.add("is-faded");
+          btn.setAttribute("aria-pressed", "false");
+        }
+      }
+      var letter = document.createElement("span");
+      letter.className = "choice-letter";
+      letter.textContent = t.letters[idx];
+      var txt = document.createElement("span");
+      txt.className = "choice-text";
+      txt.textContent = ch.text;
+      btn.appendChild(letter);
+      btn.appendChild(txt);
+      btn.addEventListener("click", function () { onPickChoice(idx); });
+      list.appendChild(btn);
+    });
+
+    if (picked !== null) {
+      var ch = sc.choices[picked];
+      showWhisper(ch);
+      renderMeters(ch);
+    } else {
+      el("whisper-box").hidden = true;
+      renderMeters(null);
+    }
+  }
+
+  function formatChip(label, delta, lang) {
+    var sign = delta > 0 ? "+" : "−";
+    var cls = delta > 0 ? "delta-chip up" : "delta-chip down";
+    return '<span class="' + cls + '">' + label + ": " + sign + fmtNum(Math.abs(delta), lang) + '</span>';
+  }
+
+  function showWhisper(ch) {
+    var t = COPY[state.lang];
+    el("whisper-box").hidden = false;
+    el("whisper-line-1").textContent = ch.w1;
+    el("whisper-line-2").textContent = ch.w2;
+    if (ch.alt) {
+      el("whisper-alt").hidden = false;
+      el("whisper-alt").textContent = t.altPrefix + ch.alt;
+    } else {
+      el("whisper-alt").hidden = true;
+      el("whisper-alt").textContent = "";
+    }
+    el("whisper-deltas").innerHTML =
+      formatChip(t.safetyLabel, ch.dSafety, state.lang) +
+      formatChip(t.calmLabel, ch.dCalm, state.lang);
+    el("next-btn").textContent = state.step === 4 ? t.seeResult : t.nextScenario;
+  }
+
+  function onPickChoice(idx) {
+    state.answers[state.step] = idx;
+    var t = COPY[state.lang];
+    var ch = t.scenarios[state.step].choices[idx];
+    renderScenario();
+    var totals = computeTotals(4);
+    el("live-announcer").textContent =
+      t.safetyLabel + " " + totals.safety + " / 100. " +
+      t.calmLabel + " " + totals.calm + " / 100.";
+  }
+
+  // Wrap text helper for Canvas (supports RTL Arabic & LTR English cleanly)
+  function wrapCanvasLines(ctx, text, maxWidth) {
+    var words = text.split(/\s+/);
+    var lines = [];
+    var cur = "";
+    for (var i = 0; i < words.length; i++) {
+      var test = cur ? cur + " " + words[i] : words[i];
+      if (ctx.measureText(test).width > maxWidth && cur) {
+        lines.push(cur);
+        cur = words[i];
+      } else {
+        cur = test;
+      }
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  }
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function drawStar8(ctx, cx, cy, r, color) {
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (var i = 0; i < 16; i++) {
+      var ang = (Math.PI * i) / 8 - Math.PI / 2;
+      var rad = i % 2 === 0 ? r : r * 0.56;
+      var px = cx + Math.cos(ang) * rad;
+      var py = cy + Math.sin(ang) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawPureCrescent(ctx, cx, cy, r) {
+    // Pure geometric paper-cut crescent — zero faces or eyes
+    var off = document.createElement("canvas");
+    off.width = r * 3;
+    off.height = r * 3;
+    var octx = off.getContext("2d");
+    var ox = r * 1.5;
+    var oy = r * 1.5;
+    octx.fillStyle = "#FBF1DE";
+    octx.beginPath();
+    octx.arc(ox, oy, r, 0, Math.PI * 2);
+    octx.fill();
+    octx.globalCompositeOperation = "destination-out";
+    octx.beginPath();
+    octx.arc(ox + r * 0.42, oy - r * 0.24, r * 0.84, 0, Math.PI * 2);
+    octx.fill();
+
+    // Shadow first
+    ctx.save();
+    ctx.globalAlpha = 0.45;
+    ctx.drawImage(off, cx - ox + 6, cy - oy + 8);
+    ctx.restore();
+    ctx.drawImage(off, cx - ox, cy - oy);
+  }
+
+  function drawPaperLantern(ctx, cx, topY, scale, isLit) {
+    ctx.save();
+    ctx.translate(cx, topY);
+    ctx.scale(scale, scale);
+    // Cord
+    ctx.strokeStyle = "#EADBC0";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, -28);
+    ctx.lineTo(0, 0);
+    ctx.stroke();
+
+    // Shadow
+    ctx.fillStyle = "#094A40";
+    ctx.beginPath();
+    ctx.moveTo(-16 + 4, 14 + 5);
+    ctx.lineTo(16 + 4, 14 + 5);
+    ctx.lineTo(21 + 4, 28 + 5);
+    ctx.lineTo(14 + 4, 44 + 5);
+    ctx.lineTo(-14 + 4, 44 + 5);
+    ctx.lineTo(-21 + 4, 28 + 5);
+    ctx.closePath();
+    ctx.fill();
+
+    // Cap
+    ctx.fillStyle = "#12806D";
+    ctx.beginPath();
+    ctx.moveTo(-14, 12);
+    ctx.quadraticCurveTo(0, 2, 14, 12);
+    ctx.closePath();
+    ctx.fill();
+
+    // Body
+    ctx.fillStyle = isLit ? "#FBF1DE" : "#C9D8D2";
+    ctx.strokeStyle = "#094A40";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-16, 14);
+    ctx.lineTo(16, 14);
+    ctx.lineTo(21, 28);
+    ctx.lineTo(14, 44);
+    ctx.lineTo(-14, 44);
+    ctx.lineTo(-21, 28);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    if (isLit) {
+      ctx.fillStyle = "#F7C548";
+      ctx.beginPath();
+      ctx.moveTo(0, 19);
+      ctx.quadraticCurveTo(8, 28, 6, 35);
+      ctx.arc(0, 35, 6, 0, Math.PI, false);
+      ctx.quadraticCurveTo(-8, 28, 0, 19);
+      ctx.fill();
+    }
+
+    // Base
+    ctx.fillStyle = "#094A40";
+    ctx.fillRect(-10, 45, 20, 6);
+    ctx.restore();
+  }
+
+  function drawResultCanvas() {
+    var canvas = el("result-canvas");
+    if (!canvas || !canvas.getContext) return;
+    var ctx = canvas.getContext("2d");
+    var W = canvas.width;
+    var H = canvas.height;
+    var isAr = state.lang === "ar";
+    var t = COPY[state.lang];
+    var totals = computeTotals(4);
+    var prof = t.profiles[chooseProfileKey()];
+
+    ctx.save();
+    ctx.direction = isAr ? "rtl" : "ltr";
+
+    // 1. Deep Emerald Night Sky
+    ctx.fillStyle = "#0F6B5C";
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle decorative stars + pure crescent (zero faces)
+    drawStar8(ctx, 118, 92, 20, "#13806C");
+    drawStar8(ctx, 952, 185, 20, "#F7C548");
+    drawStar8(ctx, 312, 182, 15, "#F7C548");
+    drawPureCrescent(ctx, isAr ? 164 : 916, 150, 48);
+
+    // Garland & 5 hanging paper lanterns
+    ctx.strokeStyle = "#EADBC0";
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(60, 48);
+    ctx.quadraticCurveTo(W / 2, 132, W - 60, 48);
+    ctx.stroke();
+
+    var xs = [230, 385, 540, 695, 850];
+    var ys = [92, 112, 120, 112, 92];
+    for (var i = 0; i < 5; i++) {
+      var ans = state.answers[i];
+      var lit = ans !== null && t.scenarios[i].choices[ans].tone === "balanced";
+      drawPaperLantern(ctx, xs[i], ys[i], 1.25, lit);
+    }
+
+    // Layered paper hills at bottom of sky
+    ctx.fillStyle = "#094A40";
+    ctx.beginPath();
+    ctx.moveTo(0, 1160);
+    ctx.bezierCurveTo(320, 1100, 740, 1120, W, 1150);
+    ctx.lineTo(W, H);
+    ctx.lineTo(0, H);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = "#12806D";
+    ctx.beginPath();
+    ctx.moveTo(0, 1190);
+    ctx.bezierCurveTo(340, 1140, 760, 1155, W, 1185);
+    ctx.lineTo(W, H);
+    ctx.lineTo(0, H);
+    ctx.closePath();
+    ctx.fill();
+
+    // 2. Main Ivory Paper-Cut Card
+    var cardX = 72;
+    var cardY = 235;
+    var cardW = W - 144;
+    var cardH = 915;
+
+    ctx.fillStyle = "#094A40";
+    roundRectPath(ctx, cardX + 12, cardY + 14, cardW, cardH, 38);
+    ctx.fill();
+
+    ctx.fillStyle = "#FBF1DE";
+    roundRectPath(ctx, cardX, cardY, cardW, cardH, 38);
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "#EADBC0";
+    ctx.stroke();
+
+    // Header pill inside card
+    ctx.fillStyle = "#0F6B5C";
+    roundRectPath(ctx, W / 2 - 230, cardY + 38, 460, 54, 27);
+    ctx.fill();
+    ctx.fillStyle = "#F7C548";
+    ctx.font = "800 26px Cairo, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(t.cardHeader, W / 2, cardY + 66);
+
+    // Subtitle
+    ctx.fillStyle = "#3D5F58";
+    ctx.font = "600 24px Cairo, sans-serif";
+    ctx.fillText(t.cardSub, W / 2, cardY + 124);
+
+    // Profile Headline
+    ctx.fillStyle = "#0F3D36";
+    ctx.font = "800 36px Cairo, sans-serif";
+    var titleLines = wrapCanvasLines(ctx, prof.title, cardW - 110);
+    var ty = cardY + 188;
+    for (var tl = 0; tl < titleLines.length; tl++) {
+      ctx.fillText(titleLines[tl], W / 2, ty + tl * 48);
+    }
+
+    // Summary paragraph
+    var bodyStartY = ty + titleLines.length * 48 + 18;
+    ctx.fillStyle = "#26443E";
+    ctx.font = "600 24px Cairo, sans-serif";
+    var bodyLines = wrapCanvasLines(ctx, prof.body, cardW - 120).slice(0, 4);
+    for (var bl = 0; bl < bodyLines.length; bl++) {
+      ctx.fillText(bodyLines[bl], W / 2, bodyStartY + bl * 38);
+    }
+
+    // Two Visual Meter Cards
+    var meterBoxX = cardX + 56;
+    var meterBoxW = cardW - 112;
+    var m1Y = cardY + 468;
+    var m2Y = cardY + 618;
+
+    function drawMeterRow(y, label, score, barColor) {
+      ctx.fillStyle = "#FDF8EE";
+      roundRectPath(ctx, meterBoxX, y, meterBoxW, 124, 24);
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = "#EADBC0";
+      ctx.stroke();
+
+      ctx.fillStyle = "#0F3D36";
+      ctx.font = "800 26px Cairo, sans-serif";
+      ctx.textAlign = isAr ? "right" : "left";
+      ctx.fillText(label, isAr ? meterBoxX + meterBoxW - 28 : meterBoxX + 28, y + 40);
+
+      ctx.fillStyle = "#0F6B5C";
+      ctx.font = "800 28px Cairo, sans-serif";
+      ctx.textAlign = isAr ? "left" : "right";
+      var scoreTxt = fmtNum(score, state.lang) + " / " + fmtNum(100, state.lang);
+      ctx.fillText(scoreTxt, isAr ? meterBoxX + 28 : meterBoxX + meterBoxW - 28, y + 40);
+
+      // Track
+      var tx = meterBoxX + 28;
+      var tw = meterBoxW - 56;
+      var barY = y + 76;
+      ctx.fillStyle = "#EADBC0";
+      roundRectPath(ctx, tx, barY, tw, 24, 12);
+      ctx.fill();
+
+      var fw = Math.max(24, Math.round((tw * score) / 100));
+      var fx = isAr ? tx + tw - fw : tx;
+      ctx.fillStyle = barColor;
+      roundRectPath(ctx, fx, barY, fw, 24, 12);
+      ctx.fill();
+    }
+
+    drawMeterRow(m1Y, t.safetyLabel, totals.safety, "#F7C548");
+    drawMeterRow(m2Y, t.calmLabel, totals.calm, "#12806D");
+
+    // Lanterns count pill + tonight tip
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#094A40";
+    roundRectPath(ctx, cardX + 56, cardY + 772, meterBoxW, 108, 22);
+    ctx.fill();
+    ctx.fillStyle = "#F7C548";
+    ctx.font = "800 25px Cairo, sans-serif";
+    ctx.fillText(t.cardLanternsFmt(totals.lit), W / 2, cardY + 808);
+    ctx.fillStyle = "#FBF1DE";
+    ctx.font = "600 22px Cairo, sans-serif";
+    ctx.fillText(prof.cardTag, W / 2, cardY + 850);
+
+    // Bottom Brand Footer on Emerald Hills
+    ctx.fillStyle = "#FBF1DE";
+    ctx.font = "800 27px Cairo, sans-serif";
+    ctx.fillText(t.cardFooterTitle, W / 2, 1228);
+
+    ctx.save();
+    ctx.direction = "ltr";
+    ctx.fillStyle = "#F7C548";
+    ctx.font = "800 24px Cairo, sans-serif";
+    ctx.fillText(t.cardFooterUrl, W / 2, 1278);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  var WA_BASE = el("share-wa-btn").getAttribute("href");
+  var X_BASE = el("share-x-btn").getAttribute("href");
+
+  function updateShareLinks() {
+    var totals = computeTotals(4);
+    var shareUrl = state.lang === "en" ? SHARE_URL_EN : SHARE_URL_AR;
+    var msg;
+    if (state.lang === "ar") {
+      msg =
+        "جرّبت «5 مواقف في بيتنا» على منصة المربّي — نتيجتنا: " +
+        "الأمان النفسي " + fmtNum(totals.safety, "ar") + " من ١٠٠، " +
+        "والهدوء والتعاون " + fmtNum(totals.calm, "ar") + " من ١٠٠. " +
+        "جرّبها في دقيقة وقارن اختياراتنا بهدوء: " + shareUrl;
+    } else {
+      msg =
+        "I tried '5 Moments at Home' on Al-Morabbi — Emotional Safety: " +
+        totals.safety + "/100, Calm & Cooperation: " + totals.calm + "/100. " +
+        "Try the 5 moments in 1 minute and compare: " + shareUrl;
+    }
+    el("share-wa-btn").href = WA_BASE + "?text=" + encodeURIComponent(msg);
+    el("share-x-btn").href = X_BASE + "?text=" + encodeURIComponent(msg);
+  }
+
+  function renderResult() {
+    var t = COPY[state.lang];
+    var prof = t.profiles[chooseProfileKey()];
+
+    el("scenario-view").hidden = true;
+    el("result-view").hidden = false;
+
+    el("result-title").textContent = prof.title;
+    el("result-body").textContent = prof.body;
+    el("tonight-step").textContent = prof.tonight;
+
+    renderMeters(null);
+    updateShareLinks();
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(drawResultCanvas);
+    }
+    drawResultCanvas();
+  }
+
+  function renderAll() {
+    renderChrome();
+    if (state.step < 5) {
+      renderScenario();
+    } else {
+      renderResult();
+    }
+  }
+
+  // Event Listeners
+  el("next-btn").addEventListener("click", function () {
+    if (state.step < 4) {
+      runTransition(function () {
+        state.step += 1;
+        renderScenario();
+        window.scrollTo({ top: Math.max(0, el("dashboard-section").offsetTop - 8), behavior: "smooth" });
+      }, el("scenario-heading"));
+    } else {
+      runTransition(function () {
+        state.step = 5;
+        renderResult();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }, el("result-title"));
+    }
+  });
+
+  el("retry-choice-btn").addEventListener("click", function () {
+    state.answers[state.step] = null;
+    renderScenario();
+  });
+
+  el("restart-btn").addEventListener("click", function () {
+    runTransition(function () {
+      state.step = 0;
+      state.answers = [null, null, null, null, null];
+      el("copy-feedback").textContent = "";
+      renderScenario();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }, el("scenario-heading"));
+  });
+
+  el("lang-toggle-btn").addEventListener("click", function () {
+    var nextLang = state.lang === "ar" ? "en" : "ar";
+    runTransition(function () {
+      state.lang = nextLang;
+      el("copy-feedback").textContent = "";
+      try {
+        var nextUrl = nextLang === "en" ? "/scenarios?lang=en" : "/scenarios";
+        window.history.replaceState(null, "", nextUrl);
+      } catch (_) {}
+      renderAll();
+    }, state.step < 5 ? el("scenario-heading") : el("result-title"));
+  });
+
+  el("download-card-btn").addEventListener("click", function () {
+    drawResultCanvas();
+    var canvas = el("result-canvas");
+    var filename = state.lang === "en" ? "almorabbi-home-card-en.png" : "almorabbi-home-card-ar.png";
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        if (!blob) return;
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+      }, "image/png");
+    } else {
+      var a = document.createElement("a");
+      a.href = canvas.toDataURL("image/png");
+      a.download = filename;
+      a.click();
+    }
+  });
+
+  el("copy-link-btn").addEventListener("click", function () {
+    var shareUrl = state.lang === "en" ? SHARE_URL_EN : SHARE_URL_AR;
+    var t = COPY[state.lang];
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(shareUrl).then(function () {
+        el("copy-feedback").textContent = t.copiedMsg;
+      }).catch(function () {
+        el("copy-feedback").textContent = shareUrl;
+      });
+    } else {
+      el("copy-feedback").textContent = shareUrl;
+    }
+  });
+
+  // Initial render
+  renderAll();
+})();
+</script>
+</body>
+</html>

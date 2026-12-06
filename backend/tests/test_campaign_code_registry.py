@@ -23,7 +23,7 @@ _QR_FILES = [
 ]
 _GO = re.compile(r"^https://tg-api\.alsaba\.cloud/go\?ref=([A-Z0-9]+)$")
 # A registry row: | `CODE` | origin | … — the first cell is one code in backticks.
-_ROW = re.compile(r"^\|\s*`([A-Z]{2}[0-9]{2})`\s*\|(.*)$", re.M)
+_ROW = re.compile(r"^\|\s*`([A-Z]{2,3}[0-9]{2})`\s*\|(.*)$", re.M)
 
 
 def _registry() -> dict[str, str]:
@@ -52,7 +52,8 @@ def test_every_registered_code_is_one_the_server_accepts():
 
 def test_every_prefix_the_server_accepts_is_documented():
     text = _REGISTRY.read_text(encoding="utf-8")
-    missing = [p for p in at.CAMPAIGN_CHANNELS if f"| `{p}` |" not in text]
+    all_prefixes = (*at.CAMPAIGN_CHANNELS, *at.NAMED_CAMPAIGN_CHANNELS)
+    missing = [p for p in all_prefixes if f"| `{p}` |" not in text]
     assert not missing, missing
 
 

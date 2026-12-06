@@ -213,7 +213,7 @@ _OWN_OR_INERT = {"tg-api.alsaba.cloud", "schema.org", "www.w3.org", "json-schema
 # a click, with rel="noreferrer". Not processors, so long as every mention is
 # an outbound anchor (checked below; a script or embed would name a processor).
 _OUTBOUND_ONLY = {"www.facebook.com", "www.instagram.com", "www.youtube.com",
-                  "www.tiktok.com", "x.com"}
+                  "www.tiktok.com", "x.com", "wa.me"}
 
 
 # What the backend serves besides its Python: /ui/ (frontend/) and the teen

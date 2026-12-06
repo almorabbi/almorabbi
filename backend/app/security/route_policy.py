@@ -290,6 +290,26 @@ _add(
 )
 
 _add(
+    "app.routers.scenarios",
+    "public",
+    "public",
+    """
+    GET /scenarios scenarios_page
+""",
+)
+
+_add(
+    "app.routers.scenarios",
+    "public",
+    "public",
+    """
+    HEAD /scenarios scenarios_head
+    GET /ui/scenarios.html scenarios_page
+""",
+    in_schema=False,
+)
+
+_add(
     "app.routers.seo",
     "public",
     "public",

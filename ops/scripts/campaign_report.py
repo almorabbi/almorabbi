@@ -59,7 +59,7 @@ _DB = Path(os.environ.get("CONVERSATIONS_DB", str(_ROOT / "ops" / "conversations
 # The code registry: anonymized channel/code labels in the public repository.
 _REGISTRY = _ROOT / "ops" / "data" / "campaign_codes.md"
 # | `DA03` | مربٍّ عربي ٣ | … — the second cell, up to the first « — ».
-_REGISTRY_ROW = re.compile(r"^\|\s*`([A-Z]{2}[0-9]{2})`\s*\|([^|\n]*)\|", re.M)
+_REGISTRY_ROW = re.compile(r"^\|\s*`([A-Z]{2,3}[0-9]{2})`\s*\|([^|\n]*)\|", re.M)
 
 # Mirror of CAMPAIGN_CHANNELS in backend/app/services/attribution.py, copied so
 # this script runs on its own (and on a host whose backend predates it).
@@ -79,9 +79,13 @@ CAMPAIGN_CHANNELS: dict[str, tuple[str, str]] = {
     "KG": ("kg_home", "social"),
     "KE": ("kg_home_en", "social"),
 }
-# Exactly two letters and two digits: no typo of a six-character personal
-# code can take this shape. Mirror of CAMPAIGN_RE.
-CAMPAIGN_RE = re.compile(r"^(?:" + "|".join(CAMPAIGN_CHANNELS) + r")[0-9]{2}$")
+NAMED_CAMPAIGN_CHANNELS: dict[str, tuple[str, str]] = {
+    "SIM": ("scenarios_sim", "web"),
+}
+# Mirror of CAMPAIGN_RE in attribution.py.
+CAMPAIGN_RE = re.compile(
+    r"^(?:" + "|".join((*CAMPAIGN_CHANNELS, *NAMED_CAMPAIGN_CHANNELS)) + r")[0-9]{2}$"
+)
 # Link-preview fetchers (a share in a chat fetches the preview) were 15% of
 # production clicks before the landing pages stopped recording them; this
 # keeps the older rows out of the count too. Mirror of PREVIEW_FETCHER_RE.
@@ -156,7 +160,8 @@ def is_campaign_code(code: str | None) -> bool:
 
 
 def channel_of(code: str) -> str:
-    return CAMPAIGN_CHANNELS[code[:2]][0]
+    prefix = code[:-2]
+    return (NAMED_CAMPAIGN_CHANNELS.get(prefix) or CAMPAIGN_CHANNELS[prefix])[0]
 
 
 def code_names(path: Path = _REGISTRY) -> dict[str, str]:

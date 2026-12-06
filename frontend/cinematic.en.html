@@ -160,6 +160,14 @@ footer .social svg{width:22px;height:22px}
 .faq details[open] summary::after{content:"\2212";content:"\2212" / ""}
 .faq details p{font-size:16px;color:#26443e;padding:0 0 16px}
 .faq a{color:var(--em);font-weight:700}
+.scenarios-invite{padding:24px 0 4px}
+.scenarios-card{display:grid;gap:18px;align-items:center;background:var(--iv);border:2px solid var(--em);border-radius:26px;padding:20px 22px;box-shadow:5px 6px 0 var(--sh)}
+.scenarios-art{width:100%;max-width:210px;margin:0 auto;background:var(--em);border-radius:20px;box-shadow:4px 5px 0 var(--sh)}
+.scenarios-card h2{font-size:clamp(21px,4.8vw,28px);font-weight:800;line-height:1.35;color:var(--ink);margin:6px 0}
+.scenarios-card p{font-size:16px;color:#26443e;margin-bottom:14px}
+.scenarios-btn{display:inline-flex;align-items:center;gap:8px;background:var(--em);color:var(--iv);text-decoration:none;font-weight:800;font-size:16px;padding:10px 22px;border-radius:14px;box-shadow:3px 4px 0 var(--sh);transition:transform .12s ease,box-shadow .12s ease}
+.scenarios-btn:hover{transform:translate(-1px,-1px);box-shadow:4px 5px 0 var(--sh)}
+@media (min-width:760px){.scenarios-card{grid-template-columns:210px 1fr;gap:26px;padding:24px 28px}}
 </style>
 </head>
 <body>
@@ -224,6 +232,30 @@ footer .social svg{width:22px;height:22px}
       </svg>
     </div>
     <svg class="strip" aria-hidden="true"><use href="#hills" width="100%" height="100%"/></svg>
+  </section>
+
+  <!-- 1b · Interactive 5 Home Scenarios invite -->
+  <section id="scenarios-invite" class="scenarios-invite">
+    <div class="wrap">
+      <div class="scenarios-card">
+        <svg class="scenarios-art" viewBox="0 0 220 140" role="img" aria-label="A glowing paper-cut lantern, wooden blocks, and an open book">
+          <use href="#star-deco" x="16" y="14" width="16" height="16"/>
+          <use href="#star8" class="twinkle" x="174" y="14" width="24" height="24"/>
+          <path d="M-6 102 C60 88 150 90 226 100 V146 H-6 Z" fill="#094A40" transform="translate(0 4)"/>
+          <path d="M-6 102 C60 88 150 90 226 100 V146 H-6 Z" fill="#12806D"/>
+          <use href="#lantern-body" x="24" y="28" width="46" height="46"/>
+          <use href="#lantern-flame" class="flame" x="24" y="28" width="46" height="46"/>
+          <g transform="translate(86 62)"><rect x="2" y="22" width="28" height="24" rx="5" fill="#094A40"/><rect x="0" y="19" width="28" height="24" rx="5" fill="#F7C548"/><polygon points="8,19 36,19 22,0" fill="#F4A492"/></g>
+          <g transform="translate(136 68)"><path d="M2 32 Q16 26 30 32 Q44 26 58 32 V8 Q44 2 30 8 Q16 2 2 8 Z" fill="#FBF1DE"/><path d="M58 32 Q44 26 30 32 V8 Q44 2 58 8 Z" fill="#EADBC0"/></g>
+        </svg>
+        <div>
+          <span class="kicker">Free 1-minute interactive experience</span>
+          <h2>5 Moments at Home — One Choice Changes Your Child&#8217;s Day</h2>
+          <p>Five everyday moments every parent faces: putting the tablet away, breaking something and hiding it out of fear, sibling rivalry, bedtime stalling, and a big sudden question at dinner. See how each sentence shapes emotional safety and calm right in your browser, with no sign-up.</p>
+          <a class="scenarios-btn" href="/scenarios?lang=en">Try the 5 moments now &#8594;</a>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- 2 · What the app does now -->
@@ -450,6 +482,7 @@ footer .social svg{width:22px;height:22px}
   <div class="wrap">
     <nav>
       <a href="#hero">Home</a>
+      <a href="/scenarios?lang=en">5 Home Moments</a>
       <a href="#features">What&#8217;s new</a>
       <a href="{{DOWNLOAD_URL}}">Get it on Google Play</a>
       <a href="#faq">FAQ</a>
