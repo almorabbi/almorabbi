@@ -312,11 +312,17 @@ def upload_video(
     publish_at_utc: datetime | None,
     immediate_public: bool = False,
     num_retries: int = 4,
+    verify_video_qc: bool = False,
 ) -> str:
     if catalog.is_item_held(item):
         raise PermissionError(
             f"Refusing to upload held catalog item {item.slug} ({item.video_ref}): {item.hold_reason or 'held'}"
         )
+
+    if verify_video_qc:
+        from ops.youtube import video_qc_gate
+
+        video_qc_gate.enforce_video_qc(media_path, channel="almorabbi", extra_context=item.title)
 
     from googleapiclient.http import MediaFileUpload
 
@@ -584,6 +590,7 @@ def cmd_run(args: argparse.Namespace) -> int:
                 publish_at_utc=pub_dt,
                 immediate_public=imm,
                 num_retries=4,
+                verify_video_qc=not getattr(args, "skip_video_qc", False),
             )
             # Ledger BEFORE verification / comment posting.
             ledger["uploads"][it.slug] = {
@@ -675,6 +682,7 @@ def main(argv: list[str] | None = None) -> int:
     p_run.add_argument("--first-immediately", action="store_true")
     p_run.add_argument("--only-slugs", default="")
     p_run.add_argument("--require-all", action="store_true")
+    p_run.add_argument("--skip-video-qc", action="store_true")
 
     p_com = sub.add_parser("comments", help="Post interactive SV02 comments on newly public videos")
     p_com.add_argument("--dry-run", action="store_true")
