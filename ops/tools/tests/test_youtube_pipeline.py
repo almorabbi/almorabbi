@@ -30,11 +30,12 @@ class CatalogValidationTests(unittest.TestCase):
         self.assertEqual(catalog.check_unique_clip_groups(shorts_all), [])
 
         active = catalog.build_video_catalog()
-        self.assertEqual(len(active), 17)
-        self.assertTrue(all(i.content_type == "short" for i in active))
+        self.assertEqual(catalog.HELD_VIDEO_REFS, frozenset())
+        self.assertEqual(len(active), 23)
         self.assertEqual([i.video_ref for i in active[:7]], [f"VD{n}" for n in range(17, 24)])
-        self.assertEqual([i for i in active if i.video_ref in catalog.HELD_VIDEO_REFS], [])
-        self.assertEqual([i for i in active if i.kg_disclaimer], [])
+        self.assertEqual(sum(1 for i in active if i.content_type == "short"), 21)
+        self.assertEqual(sum(1 for i in active if i.content_type == "vod"), 2)
+        self.assertEqual({i.video_ref for i in active if i.kg_disclaimer}, {"VD35", "VD36", "VD37", "VD38", "VD41", "VD42"})
 
     def test_rejects_angle_brackets_play_url_and_deprecated_paths(self):
         bad = catalog.VideoAsset(
@@ -326,10 +327,10 @@ class UploadLifecycleAndScorecardTests(unittest.TestCase):
         self.assertEqual(vid, "vid_fixed_123")
         self.assertEqual(req.next_chunk_calls, [4])
 
-    def test_held_kg_home_items_excluded_from_plan_and_blocked_from_upload(self):
+    def test_kg_home_items_unheld_and_explicit_holds_still_blocked_from_upload(self):
         all_by_slug = {i.slug: i for i in catalog.build_video_catalog(include_held=True)}
-        held_short = all_by_slug["kg_reel_01_ar_concept"]
-        held_vod = all_by_slug["kg_parent_podcast_ar_vod"]
+        kg_short = all_by_slug["kg_reel_01_ar_concept"]
+        kg_vod = all_by_slug["kg_parent_podcast_ar_vod"]
 
         with tempfile.TemporaryDirectory() as tmp:
             media_root = Path(tmp) / "scratch"
@@ -357,27 +358,46 @@ class UploadLifecycleAndScorecardTests(unittest.TestCase):
                 )
             self.assertEqual(errors, [])
             planned_refs = {p["item"].video_ref for p in planned}
-            self.assertEqual(planned_refs & catalog.HELD_VIDEO_REFS, set())
-            self.assertEqual(len(planned), 17)
+            self.assertTrue({"VD35", "VD36", "VD37", "VD38", "VD41", "VD42"}.issubset(planned_refs))
+            self.assertEqual(len(planned), 23)
+            self.assertFalse(catalog.is_item_held(kg_short))
+            self.assertFalse(catalog.is_item_held(kg_vod))
 
-            for held in (held_short, held_vod):
-                with self.assertRaises(PermissionError):
-                    pub.upload_video(
-                        MagicMock(),
-                        held,
-                        media_path=held.resolve_path(media_root),
-                        publish_at_utc=datetime(2026, 12, 2, 11, 0, tzinfo=timezone.utc),
-                    )
+            manual_held_item = catalog.VideoAsset(
+                slug="synthetic_manual_hold",
+                content_type="short",
+                category="cat3_flow",
+                lang="ar",
+                rel_path="launch/kg_home_ultra_pack/reels/kg_reel_01_ar_concept.mp4",
+                clip_group="grp_manual_hold",
+                video_ref="VD98",
+                desc_ref="SV02",
+                title="عنوان اختباري",
+                hook="h",
+                summary="ملخص",
+                question="سؤال؟",
+                tags=("المربّي",),
+                priority=99,
+                hold_reason="manual_hold",
+            )
+            self.assertTrue(catalog.is_item_held(manual_held_item))
+            with self.assertRaises(PermissionError):
+                pub.upload_video(
+                    MagicMock(),
+                    manual_held_item,
+                    media_path=kg_short.resolve_path(media_root),
+                    publish_at_utc=datetime(2026, 12, 2, 11, 0, tzinfo=timezone.utc),
+                )
 
-            for synthetic_ref in ("VD39", "VD40"):
-                synthetic_item = catalog.VideoAsset(
-                    slug=f"synthetic_{synthetic_ref.lower()}",
+            with unittest.mock.patch.object(catalog, "HELD_VIDEO_REFS", frozenset({"VD99"})):
+                ref_held_item = catalog.VideoAsset(
+                    slug="synthetic_vd99",
                     content_type="short",
                     category="cat3_flow",
                     lang="ar",
                     rel_path="launch/kg_home_ultra_pack/reels/kg_reel_01_ar_concept.mp4",
-                    clip_group=f"grp_{synthetic_ref.lower()}",
-                    video_ref=synthetic_ref,
+                    clip_group="grp_vd99",
+                    video_ref="VD99",
                     desc_ref="SV02",
                     title="عنوان اختباري",
                     hook="h",
@@ -387,12 +407,12 @@ class UploadLifecycleAndScorecardTests(unittest.TestCase):
                     priority=99,
                     hold_reason=None,
                 )
-                self.assertTrue(catalog.is_item_held(synthetic_item))
+                self.assertTrue(catalog.is_item_held(ref_held_item))
                 with self.assertRaises(PermissionError):
                     pub.upload_video(
                         MagicMock(),
-                        synthetic_item,
-                        media_path=held_short.resolve_path(media_root),
+                        ref_held_item,
+                        media_path=kg_short.resolve_path(media_root),
                         publish_at_utc=datetime(2026, 12, 2, 11, 0, tzinfo=timezone.utc),
                     )
 

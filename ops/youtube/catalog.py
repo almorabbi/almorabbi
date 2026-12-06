@@ -40,7 +40,7 @@ _PAID_PITCH_RE = re.compile(
     re.IGNORECASE,
 )
 _REWARD_PROMISE_RE = re.compile(r"(ثواب\s+مضمون|أجر\s+كبير|نضمن\s+لك\s+الأجر|guaranteed\s+reward)", re.IGNORECASE)
-HELD_VIDEO_REFS = frozenset({"VD35", "VD36", "VD37", "VD38", "VD39", "VD40", "VD41", "VD42"})
+HELD_VIDEO_REFS: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -397,7 +397,6 @@ def build_video_catalog(*, include_held: bool = False) -> list[VideoAsset]:
             tags=("روضة البيت", "رياض الأطفال", "بدون شاشة", "تأسيس أطفال", "المربّي"),
             priority=8,
             kg_disclaimer=True,
-            hold_reason="pending_kg_home_play_release",
         ),
         VideoAsset(
             slug="kg_reel_02_ar_curriculum",
@@ -415,7 +414,6 @@ def build_video_catalog(*, include_held: bool = False) -> list[VideoAsset]:
             tags=("منهج روضة", "أوراق عمل أطفال", "تعليم الحروف", "قرآن للأطفال", "المربّي"),
             priority=9,
             kg_disclaimer=True,
-            hold_reason="pending_kg_home_play_release",
         ),
         VideoAsset(
             slug="kg_reel_03_ar_free_gift",
@@ -433,7 +431,6 @@ def build_video_catalog(*, include_held: bool = False) -> list[VideoAsset]:
             tags=("المربّي", "روضة البيت", "تطبيق مجاني", "تربية إسلامية", "بدون إعلانات"),
             priority=10,
             kg_disclaimer=True,
-            hold_reason="pending_kg_home_play_release",
         ),
         # --- Days 11-13: Core Blender 3D + Flow AI AR Launch Shorts ---
         VideoAsset(
@@ -598,7 +595,6 @@ def build_video_catalog(*, include_held: bool = False) -> list[VideoAsset]:
             tags=("KG at Home", "Muslim Kids", "Screen Free Learning", "Al-Morabbi", "Homeschool"),
             priority=20,
             kg_disclaimer=True,
-            hold_reason="pending_kg_home_play_release",
         ),
         VideoAsset(
             slug="promo_en_ramadan",
@@ -639,7 +635,6 @@ def build_video_catalog(*, include_held: bool = False) -> list[VideoAsset]:
             tags=("روضة البيت", "تأسيس منزلي", "بودكاست تربية", "تعليم بدون شاشة", "المربّي", "سن ٤-٦"),
             priority=1,
             kg_disclaimer=True,
-            hold_reason="pending_kg_home_play_release",
         ),
         VideoAsset(
             slug="kg_parent_podcast_en_vod",
@@ -662,7 +657,6 @@ def build_video_catalog(*, include_held: bool = False) -> list[VideoAsset]:
             tags=("KG at Home", "Muslim Homeschool", "Islamic Parenting", "Al-Morabbi", "Parent Podcast", "Ages 4-6"),
             priority=2,
             kg_disclaimer=True,
-            hold_reason="pending_kg_home_play_release",
         ),
     ]
     if include_held:
