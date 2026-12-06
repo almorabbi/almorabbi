@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import base64
 import hashlib
+import io
 import json
 import os
 import re
@@ -15,6 +16,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+import wave
 from pathlib import Path
 from typing import Any
 
@@ -33,10 +35,10 @@ TRIM = (
 )
 LIMIT = "alimiter=limit=0.79:attack=3:release=60:level=disabled"
 
+INTERACTIONS_URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
 VOICE_STYLE = (
-    "Read this Arabic reel narration aloud in a warm, calm, compassionate tone speaking to Muslim parents. "
-    "Clear eloquent Modern Standard Arabic, measured confident cadence, zero exaggeration. "
-    "Say only the line:\n"
+    "Warm, calm, compassionate tone speaking to Muslim parents. "
+    "Clear eloquent Modern Standard Arabic, measured confident cadence, zero exaggeration."
 )
 
 PAINPOINT_SPECS: list[dict[str, Any]] = [
@@ -367,8 +369,38 @@ h1 .gold {{ color: #F7C548; }}
 </body></html>"""
 
 
+def _extract_interactions_audio(data: dict[str, Any]) -> bytes:
+    """Extract base64-decoded audio bytes from a Gemini Interactions API response."""
+    audio_b64: str | None = None
+    for step in data.get("steps") or []:
+        if not isinstance(step, dict) or step.get("type") != "model_output":
+            continue
+        for item in step.get("content") or []:
+            if isinstance(item, dict) and item.get("type") == "audio" and item.get("data"):
+                audio_b64 = item["data"]
+    if not audio_b64:
+        raise RuntimeError(f"Gemini Interactions response missing audio data: keys={list(data.keys())}")
+    return base64.b64decode(audio_b64)
+
+
 def _pcm_to_wav(pcm: bytes, out_wav: Path) -> None:
     out_wav.parent.mkdir(parents=True, exist_ok=True)
+    if pcm[:4] == b"RIFF":
+        with wave.open(io.BytesIO(pcm)) as w:
+            if w.getnchannels() == 1 and w.getsampwidth() == 2 and w.getframerate() == 24000:
+                frames = w.readframes(w.getnframes())
+                with wave.open(str(out_wav), "wb") as out_w:
+                    out_w.setnchannels(1)
+                    out_w.setsampwidth(2)
+                    out_w.setframerate(24000)
+                    out_w.writeframes(frames)
+                return
+        subprocess.run(
+            ["ffmpeg", "-v", "error", "-y", "-f", "wav", "-i", "-", "-ar", "24000", "-ac", "1", str(out_wav)],
+            input=pcm,
+            check=True,
+        )
+        return
     subprocess.run(
         ["ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ar", "24000", "-ac", "1", "-i", "-", str(out_wav)],
         input=pcm[: len(pcm) // 2 * 2],
@@ -379,26 +411,34 @@ def _pcm_to_wav(pcm: bytes, out_wav: Path) -> None:
 def synth_tts(prompt_text: str, out_raw: Path, api_key: str, voice: str = "Algieba") -> str:
     if out_raw.is_file() and out_raw.stat().st_size > 8000:
         return "cached"
-    for model in ("gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts"):
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    for model in ("gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"):
         body = {
-            "contents": [{"parts": [{"text": VOICE_STYLE + prompt_text}]}],
-            "generationConfig": {
-                "responseModalities": ["AUDIO"],
-                "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},
-            },
+            "model": model,
+            "input": [
+                {
+                    "type": "user_input",
+                    "content": [
+                        {
+                            "type": "text",
+                            "text": prompt_text,
+                            "annotations": [{"type": "speech_metadata", "style": VOICE_STYLE}],
+                        }
+                    ],
+                }
+            ],
+            "response_format": {"type": "audio"},
+            "generation_config": {"speech_config": [{"voice": voice}]},
         }
         for attempt in range(3):
             try:
                 req = urllib.request.Request(
-                    url,
+                    INTERACTIONS_URL,
                     data=json.dumps(body).encode("utf-8"),
                     headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
                 )
                 with urllib.request.urlopen(req, timeout=120) as resp:
                     data = json.load(resp)
-                b64 = data["candidates"][0]["content"]["parts"][0]["inlineData"]["data"]
-                _pcm_to_wav(base64.b64decode(b64), out_raw)
+                _pcm_to_wav(_extract_interactions_audio(data), out_raw)
                 return model
             except urllib.error.HTTPError as e:
                 print(f"TTS {model} HTTP {e.code} attempt {attempt + 1}", file=sys.stderr)
