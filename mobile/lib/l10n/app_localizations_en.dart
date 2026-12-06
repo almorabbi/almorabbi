@@ -7886,4 +7886,70 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get kgHomePinShortcutUnsupported =>
       'Your launcher does not support pinned shortcuts here.';
+
+  @override
+  String get tasmeeSmartTitle => 'Offline Smart Tasmee';
+
+  @override
+  String get tasmeeSmartModeBaraem => 'Sprouts Mode (Kids & KG Home)';
+
+  @override
+  String get tasmeeSmartModeItqan => 'Mastery & Tajweed (Adults)';
+
+  @override
+  String get tasmeeSmartBaraemDesc =>
+      'Gentle word-following for young children, forgiving developmental speech.';
+
+  @override
+  String get tasmeeSmartItqanDesc =>
+      'For adults: checks letters, harakat, and gentle madd, ghunna, and qalqalah cues.';
+
+  @override
+  String get tasmeeSmartKeyMissing =>
+      'Smart Tasmee requires an app key configured at build time — Manual Tasmee below works normally.';
+
+  @override
+  String get tasmeeSmartDownloadBtn => 'Download offline engine (~55.5 MB)';
+
+  @override
+  String tasmeeSmartDownloading(int percent) {
+    return 'Downloading engine ($percent%)…';
+  }
+
+  @override
+  String get tasmeeSmartStartBtn => 'Start Voice Check';
+
+  @override
+  String get tasmeeSmartStopBtn => 'Stop Listening';
+
+  @override
+  String get tasmeeSmartRemoveBtn => 'Delete engine files';
+
+  @override
+  String get tasmeeSmartNeedsConn =>
+      'An internet connection is needed once to download and verify the offline engine.';
+
+  @override
+  String tasmeeSmartHeardLabel(String status) {
+    return 'Voice check: $status';
+  }
+
+  @override
+  String get tasmeeSmartEncourageClean =>
+      'Steady recitation across words — keep going gently.';
+
+  @override
+  String get tasmeeSmartEncourageRetry =>
+      'Try reading the highlighted word once more slowly.';
+
+  @override
+  String get tasmeeSmartSurahUnsupported =>
+      'Smart voice check currently covers Juz Amma (all 37 surahs) and Al-Fatiha — manual Tasmee below works for all surahs.';
+
+  @override
+  String get tasmeeSmartSharingBtn => 'Recitation sharing settings';
+
+  @override
+  String get tasmeeSmartDisclaimer =>
+      'Automated feedback is an assistive aid only, may make mistakes, and is neither a religious ruling nor a substitute for a qualified teacher.';
 }

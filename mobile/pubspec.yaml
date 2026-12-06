@@ -1,7 +1,7 @@
 name: almorabbi
 description: "المربي الذكي — مساعد تربوي إسلامي آمن للأهل (Flutter / Android-first)."
 publish_to: 'none'
-version: 2.1.1+135
+version: 2.2.0+136
 
 environment:
   sdk: ^3.12.1
@@ -107,9 +107,14 @@ dependencies:
   # place of ~15 MB of Recraft webp. test/svg_assets_test.dart parses every
   # file through this package, so one it cannot read fails CI, not a screen.
   flutter_svg: ^2.3.0
+  # Offline on-device Quran recitation recognition (Waqf NPL-1.3; downloads
+  # encrypted model on-demand via official Core SDK — 0 MB inside .aab).
+  quranlab_tajweedformer: ^4.1.0
 
 dev_dependencies:
   flutter_test:
+    sdk: flutter
+  integration_test:
     sdk: flutter
   # Exercise the real Google Sign-In Dart client with a native-platform fake.
   google_sign_in_platform_interface: ^3.1.0

@@ -13225,6 +13225,114 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'مشغّل الهاتف لا يدعم إضافة أيقونات مختصرة هنا.'**
   String get kgHomePinShortcutUnsupported;
+
+  /// No description provided for @tasmeeSmartTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'التسميع الذكي الأوفلاين'**
+  String get tasmeeSmartTitle;
+
+  /// No description provided for @tasmeeSmartModeBaraem.
+  ///
+  /// In ar, this message translates to:
+  /// **'وضع البراعم (روضة البيت والأطفال)'**
+  String get tasmeeSmartModeBaraem;
+
+  /// No description provided for @tasmeeSmartModeItqan.
+  ///
+  /// In ar, this message translates to:
+  /// **'وضع الإتقان والتجويد (للكبار)'**
+  String get tasmeeSmartModeItqan;
+
+  /// No description provided for @tasmeeSmartBaraemDesc.
+  ///
+  /// In ar, this message translates to:
+  /// **'متابعة لطيفة لكلمات الطفل وتسلسل الآيات متسامحة مع مخارج الأطفال النمائية.'**
+  String get tasmeeSmartBaraemDesc;
+
+  /// No description provided for @tasmeeSmartItqanDesc.
+  ///
+  /// In ar, this message translates to:
+  /// **'متابعة دقيقة للكبار للحروف والحركات وملاحظات لطيفة للمد والغنة والقلقلة.'**
+  String get tasmeeSmartItqanDesc;
+
+  /// No description provided for @tasmeeSmartKeyMissing.
+  ///
+  /// In ar, this message translates to:
+  /// **'التسميع الذكي يتطلّب ربط مفتاح التطبيق — التسميع اليدوي بالأسفل يعمل كالمعتاد.'**
+  String get tasmeeSmartKeyMissing;
+
+  /// No description provided for @tasmeeSmartDownloadBtn.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحميل المحرّك أوفلاين (~٥٥٫٥ م.ب)'**
+  String get tasmeeSmartDownloadBtn;
+
+  /// No description provided for @tasmeeSmartDownloading.
+  ///
+  /// In ar, this message translates to:
+  /// **'جاري تحميل المحرّك ({percent}٪)…'**
+  String tasmeeSmartDownloading(int percent);
+
+  /// No description provided for @tasmeeSmartStartBtn.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابدأ التسميع الصوتي'**
+  String get tasmeeSmartStartBtn;
+
+  /// No description provided for @tasmeeSmartStopBtn.
+  ///
+  /// In ar, this message translates to:
+  /// **'إيقاف التسميع'**
+  String get tasmeeSmartStopBtn;
+
+  /// No description provided for @tasmeeSmartRemoveBtn.
+  ///
+  /// In ar, this message translates to:
+  /// **'حذف ملف المحرّك'**
+  String get tasmeeSmartRemoveBtn;
+
+  /// No description provided for @tasmeeSmartNeedsConn.
+  ///
+  /// In ar, this message translates to:
+  /// **'يلزم اتصال بالإنترنت مرة واحدة لتحميل المحرّك وتجديد الترخيص المحلي.'**
+  String get tasmeeSmartNeedsConn;
+
+  /// No description provided for @tasmeeSmartHeardLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'المتابعة الصوتية: {status}'**
+  String tasmeeSmartHeardLabel(String status);
+
+  /// No description provided for @tasmeeSmartEncourageClean.
+  ///
+  /// In ar, this message translates to:
+  /// **'تلاوة طيبة ومتابعة متسلسلة للكلمات — واصل بارك الله فيك.'**
+  String get tasmeeSmartEncourageClean;
+
+  /// No description provided for @tasmeeSmartEncourageRetry.
+  ///
+  /// In ar, this message translates to:
+  /// **'أعد قراءة الكلمة المحددة بهدوء وتأنٍّ.'**
+  String get tasmeeSmartEncourageRetry;
+
+  /// No description provided for @tasmeeSmartSurahUnsupported.
+  ///
+  /// In ar, this message translates to:
+  /// **'التسميع الصوتي الذكي متاح حاليًا لجزء عمّ كاملًا (٣٧ سورة) وسورة الفاتحة — التسميع اليدوي بالأسفل متاح لكل السور.'**
+  String get tasmeeSmartSurahUnsupported;
+
+  /// No description provided for @tasmeeSmartSharingBtn.
+  ///
+  /// In ar, this message translates to:
+  /// **'إعدادات مشاركة التلاوة'**
+  String get tasmeeSmartSharingBtn;
+
+  /// No description provided for @tasmeeSmartDisclaimer.
+  ///
+  /// In ar, this message translates to:
+  /// **'التقييم الآلي مساعد للمراجعة فقط وقد يخطئ، ولا يغني عن معلم متقن ولا يُعدّ حكمًا شرعيًا.'**
+  String get tasmeeSmartDisclaimer;
 }
 
 class _AppLocalizationsDelegate

@@ -11,6 +11,8 @@
 /// path and the public page).
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -20,6 +22,8 @@ import '../../../core/app_routes.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/app_colors.dart';
 import '../../../widgets/ui/directional_chevron.dart';
+import '../../journey/services/tajweed_recitation_engine.dart'
+    show recitationEngineProvider;
 import '../../program/providers/settings_providers.dart';
 import '../device_proof/device_proof_service.dart' show kSupportEmail;
 import '../providers/memory_providers.dart';
@@ -94,6 +98,7 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
     final memory = ref.watch(memorySettingsProvider).valueOrNull;
     final children =
         ref.watch(childrenListProvider).valueOrNull?.children ?? const [];
+    final recitationEngine = ref.watch(recitationEngineProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -152,6 +157,14 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
               onTap: () =>
                   _open(Uri.parse('${AppConfig.apiBaseUrl}/privacy-policy')),
             ),
+            if (recitationEngine.isConfigured)
+              _Row(
+                key: const ValueKey('tasmee-privacy-sharing'),
+                icon: Icons.mic_none_rounded,
+                title: l10n.tasmeeSmartSharingBtn,
+                subtitle: l10n.tasmeeSmartDisclaimer,
+                onTap: () => unawaited(recitationEngine.openSharingSettings()),
+              ),
           ],
         ),
       ),
@@ -184,6 +197,7 @@ class _Heading extends StatelessWidget {
 
 class _Row extends StatelessWidget {
   const _Row({
+    super.key,
     required this.icon,
     required this.title,
     required this.onTap,

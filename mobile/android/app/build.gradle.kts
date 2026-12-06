@@ -42,9 +42,9 @@ android {
     defaultConfig {
         // Tutor Guardian — mobile app
         applicationId = "com.alsaba.almorabbi"
-        // Flutter 3.44.1 supplies minSdk 24, also required by the Google
-        // Sign-In 7 Android implementation (Firebase BoM 34 requires 23).
-        minSdk = flutter.minSdkVersion
+        // ai.quranlab:tajweedformer:4.0.5 (Quran Lab Core SDK) requires
+        // Android 8.0+ (API 26), raised from Flutter default 24.
+        minSdk = 26
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName

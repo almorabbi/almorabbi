@@ -1,6 +1,6 @@
 # سياسة الخصوصية — المربّي
 
-**آخر تحديث:** 2026-11-14
+**آخر تحديث:** 2026-12-06
 
 ## عربي
 
@@ -14,7 +14,7 @@
   عن كل طفل، لأن التطبيق لا يعمل من دونها.
 - تُرسَل أسئلتك إلى **DeepSeek** (خدمة ذكاء اصطناعي) لتوليد الإجابة، **بعد استبدال
   أسماء أطفالك** بكلمة «طفلي» (وإن كان لك أكثر من طفل: «الطفل أ»، «الطفل ب»…).
-- نستعمل **Google Firebase** للإحصاءات وتقارير الأعطال والإشعارات.
+- نستعمل **Google Firebase** للإحصاءات وتقارير الأعطال والإشعارات، كما يتيح التسميع الذكي الاختياري تحميل نموذج أوفلاين من **Quran Lab**.
 - لا نبيع بياناتك، ولا نعرض إعلانات، ولا نتتبّعك في تطبيقات أخرى.
 - تستطيع حذف كل شيء من التطبيق، أو بمراسلتنا، أو من صفحة
   https://tg-api.alsaba.cloud/delete-account
@@ -124,6 +124,7 @@
 - **Telegram** — تصل ملاحظاتك على التطبيق (النص والتسجيل الصوتي ووسيلة التواصل إن
   كتبتها) إلى المطوّر عبر Telegram كما كتبتها، ومنه يكتب ردّه إليك. وتصل إليه كذلك
   تقارير أسبوعية فيها أرقام وعناوين موضوعات فقط، دون نص أي سؤال.
+- **Quran Lab (`cdn.quranlab.ai` و`sdk.quranlab.ai`)** — مزوّد نموذج التسميع الذكي الاختياري في سورة الفاتحة وجزء عمّ (٣٧ سورة). عند اختيارك تفعيل الميزة، يحمّل التطبيق ملف النموذج المشفّر (`~55.5 MB`) مرة واحدة عند الطلب ويتحقّق من ترخيصه المحلي. بعد التنزيل تُعالَج التلاوة الصوتية وتُقيَّم محليًا على الجهاز، ولا يرفع «المربّي» صوت التسميع إلى خوادمه. ترسل حزمة **Quran Lab SDK** إحصاءات استخدام يومية وتقارير أعطال تقنية مجهولة (بلا صوت ولا نص ولا معرّف شخصي)، وقد تعرض خيارًا اختياريًا (`Opt-in`، مغلق افتراضيًا) لمشاركة عينات التلاوة مع Quran Lab إذا وافقت صراحةً، ويمكنك تغييره في أي وقت من «إعدادات مشاركة التلاوة» في شاشة التسميع أو شاشة الخصوصية.
 - **Cloudflare** — شبكة تنقل الاتصال بين التطبيق وخادمنا وتحميه.
 - **Hostinger** — شركة الاستضافة التي يعمل عليها خادمنا. ويحتفظ الخادم **بنسخ احتياطية
   من قاعدة البيانات لمدة 14 يومًا**، فما تحذفه يختفي من النسخ الاحتياطية خلال 14 يومًا.
@@ -137,10 +138,7 @@
 من الأسئلة بعد حذف الأسماء ووسائل التواصل منها.
 
 ### ما يبقى على هاتفك ولا يُرسَل إلينا
-العملات والعهود، وتأمّلاتك، والمفضّلة، ورحلة الحفظ وموضع القراءة في المصحف، وعدّاد
-التسبيح، والتسجيلات الصوتية التي تسجّلها لطفلك، وإعدادات الإشعارات والمظهر واللغة،
-ورمز قفل وضع الطفل (محفوظًا بدالة تجزئة)، ونسخة من الدروس ومن المحادثة الحالية لتسريع
-العرض، وملفات النسخ الاحتياطي التي تصدّرها إلى المكان الذي تختاره.
+العملات والعهود، وتأمّلاتك، والمفضّلة، ورحلة الحفظ وموضع القراءة في المصحف، وسجلّ علامات التسميع اليدوي ومواضع المراجعة وملفات نموذج التسميع الأوفلاين بعد تحميلها (ويمكنك حذفها في أي وقت)، وعدّاد التسبيح، والتسجيلات الصوتية التي تسجّلها لطفلك، وإعدادات الإشعارات والمظهر واللغة، ورمز قفل وضع الطفل (محفوظًا بدالة تجزئة)، ونسخة من الدروس ومن المحادثة الحالية لتسريع العرض، وملفات النسخ الاحتياطي التي تصدّرها إلى المكان الذي تختاره.
 
 ### مدة الاحتفاظ
 - بيانات الحساب المذكورة أعلاه: **حتى تحذفها أو تحذف حسابك**، ولا تُحذف تلقائيًا.
@@ -205,7 +203,7 @@
 
 # Privacy Policy — Almorabbi (المربّي)
 
-**Last updated:** 2026-11-14
+**Last updated:** 2026-12-06
 
 ## English
 
@@ -222,7 +220,7 @@ our servers is linked to it. Signing in with Google is optional.
 - Your questions are sent to **DeepSeek** (an AI service) to generate the answer,
   **with your children's names replaced** first — by «طفلي» ("my child"), or with
   several children «الطفل أ», «الطفل ب»… ("child A", "child B").
-- We use **Google Firebase** for analytics, crash reports and notifications.
+- We use **Google Firebase** for analytics, crash reports and notifications, and optional smart recitation uses an offline model downloaded on demand from **Quran Lab**.
 - We do not sell your data, show ads, or track you across other apps.
 - You can delete everything in the app, by emailing us, or from
   https://tg-api.alsaba.cloud/delete-account
@@ -367,6 +365,7 @@ non-personal answers, with the question they answer, reused for repeated questio
   add one) reaches the developer through Telegram as you wrote it, and the
   developer's reply comes back the same way. Weekly reports with counts and topic
   labels only — never the text of a question — also go there.
+- **Quran Lab (`cdn.quranlab.ai` and `sdk.quranlab.ai`)** — provides the optional smart recitation engine covering Al-Fatiha and Juz Amma (all 37 surahs). Only when you choose to enable this feature does the app download the encrypted model (`~55.5 MB`) on demand and verify its local install lease. Once downloaded, recitation audio is processed on your device and Almorabbi does not upload voice check audio to its servers. The **Quran Lab** SDK sends anonymous daily usage totals and crash diagnostics (no audio, text, or user identifiers) and offers an optional **Opt-in** setting (off by default) to share recitation clips with Quran Lab if you explicitly consent — adjustable anytime under "Recitation sharing settings" in Tasmee or the Privacy screen.
 - **Cloudflare** — the network that carries and protects traffic between the app
   and our server.
 - **Hostinger** — the hosting company our server runs on. The server keeps
@@ -382,8 +381,7 @@ We do not use your questions to train AI models. We may occasionally test answer
 quality on a sample of questions with names and contact details removed.
 
 ### What stays on your phone and is not sent to us
-Coins and covenants, your reflections, favourites, the memorisation journey and
-your Qur'an reading position, the tasbeeh counter, voice recordings you make for
+Coins and covenants, your reflections, favourites, the memorisation journey, manual Tasmee slip logs and downloaded offline recitation model files (which you can delete anytime), and your Qur'an reading position, the tasbeeh counter, voice recordings you make for
 your child, notification, theme and language settings, the child-mode lock code
 (stored as a hash), a copy of lessons and of the current chat for faster display,
 and backup files you export to a place you choose.

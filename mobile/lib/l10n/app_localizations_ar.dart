@@ -7842,4 +7842,70 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get kgHomePinShortcutUnsupported =>
       'مشغّل الهاتف لا يدعم إضافة أيقونات مختصرة هنا.';
+
+  @override
+  String get tasmeeSmartTitle => 'التسميع الذكي الأوفلاين';
+
+  @override
+  String get tasmeeSmartModeBaraem => 'وضع البراعم (روضة البيت والأطفال)';
+
+  @override
+  String get tasmeeSmartModeItqan => 'وضع الإتقان والتجويد (للكبار)';
+
+  @override
+  String get tasmeeSmartBaraemDesc =>
+      'متابعة لطيفة لكلمات الطفل وتسلسل الآيات متسامحة مع مخارج الأطفال النمائية.';
+
+  @override
+  String get tasmeeSmartItqanDesc =>
+      'متابعة دقيقة للكبار للحروف والحركات وملاحظات لطيفة للمد والغنة والقلقلة.';
+
+  @override
+  String get tasmeeSmartKeyMissing =>
+      'التسميع الذكي يتطلّب ربط مفتاح التطبيق — التسميع اليدوي بالأسفل يعمل كالمعتاد.';
+
+  @override
+  String get tasmeeSmartDownloadBtn => 'تحميل المحرّك أوفلاين (~٥٥٫٥ م.ب)';
+
+  @override
+  String tasmeeSmartDownloading(int percent) {
+    return 'جاري تحميل المحرّك ($percent٪)…';
+  }
+
+  @override
+  String get tasmeeSmartStartBtn => 'ابدأ التسميع الصوتي';
+
+  @override
+  String get tasmeeSmartStopBtn => 'إيقاف التسميع';
+
+  @override
+  String get tasmeeSmartRemoveBtn => 'حذف ملف المحرّك';
+
+  @override
+  String get tasmeeSmartNeedsConn =>
+      'يلزم اتصال بالإنترنت مرة واحدة لتحميل المحرّك وتجديد الترخيص المحلي.';
+
+  @override
+  String tasmeeSmartHeardLabel(String status) {
+    return 'المتابعة الصوتية: $status';
+  }
+
+  @override
+  String get tasmeeSmartEncourageClean =>
+      'تلاوة طيبة ومتابعة متسلسلة للكلمات — واصل بارك الله فيك.';
+
+  @override
+  String get tasmeeSmartEncourageRetry =>
+      'أعد قراءة الكلمة المحددة بهدوء وتأنٍّ.';
+
+  @override
+  String get tasmeeSmartSurahUnsupported =>
+      'التسميع الصوتي الذكي متاح حاليًا لجزء عمّ كاملًا (٣٧ سورة) وسورة الفاتحة — التسميع اليدوي بالأسفل متاح لكل السور.';
+
+  @override
+  String get tasmeeSmartSharingBtn => 'إعدادات مشاركة التلاوة';
+
+  @override
+  String get tasmeeSmartDisclaimer =>
+      'التقييم الآلي مساعد للمراجعة فقط وقد يخطئ، ولا يغني عن معلم متقن ولا يُعدّ حكمًا شرعيًا.';
 }

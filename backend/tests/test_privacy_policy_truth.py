@@ -41,8 +41,8 @@ def test_both_languages_are_present():
     for part in (ARABIC, ENGLISH):
         assert "support@alsaba.cloud" in part
         assert "https://tg-api.alsaba.cloud/delete-account" in part
-        for name in ("DeepSeek", "Firebase", "Telegram", "Cloudflare", "Hostinger",
-                     "tafsir.net", "Google Play Billing"):
+        for name in ("DeepSeek", "Firebase", "Quran Lab", "Telegram", "Cloudflare",
+                     "Hostinger", "tafsir.net", "Google Play Billing"):
             assert name in part, name
 
 

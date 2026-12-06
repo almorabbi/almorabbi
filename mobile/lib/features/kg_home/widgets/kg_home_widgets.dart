@@ -19,6 +19,8 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/design_tokens.dart';
 import '../../../widgets/ui/error_retry_view.dart';
 import '../../journey/screens/tasmee_screen.dart' show startTasmee;
+import '../../journey/services/tajweed_feedback_engine.dart'
+    show RecitationMode;
 import '../../program/data/story_models.dart';
 import '../../programs/providers/programs_providers.dart'
     show programChildProfile;
@@ -394,7 +396,7 @@ Future<void> openKgSurah(
   );
 }
 
-/// Opens «تسميع مع الوالد» for [surah]; with a range, on those ayat.
+/// Opens «تسميع مع الوالد» for [surah] locked exclusively to gentle Sprouts mode.
 Future<void> openKgTasmee(
   BuildContext context,
   WidgetRef ref, {
@@ -410,6 +412,8 @@ Future<void> openKgTasmee(
   surah: surah,
   fromAyah: from,
   toAyah: to,
+  initialMode: RecitationMode.baraemKg,
+  lockBaraemMode: true,
 );
 
 /// Opens the story [storyId] in the story reader; the shelf when the story
