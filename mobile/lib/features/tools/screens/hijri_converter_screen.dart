@@ -1,4 +1,4 @@
-/// Hijri ⇄ Gregorian converter.
+/// Hijri ⇄ Gregorian converter & paper-cut lunar observatory.
 ///
 /// Local arithmetic, no network, no permission. The disclosure line under the
 /// result is part of the feature, not decoration — see `data/hijri_date.dart`
@@ -10,8 +10,8 @@ import 'package:flutter/material.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../l10n/content_direction.dart';
 import '../../../theme/app_theme.dart';
-import '../../../theme/design_tokens.dart';
 import '../data/hijri_date.dart';
+import '../widgets/tactile_tools_widgets.dart';
 
 class HijriConverterScreen extends StatefulWidget {
   const HijriConverterScreen({super.key});
@@ -51,8 +51,8 @@ class _HijriConverterScreenState extends State<HijriConverterScreen> {
   }
 
   void _setHijri({int? year, int? month, int? day}) {
-    var y = year ?? _hijri.year;
-    var m = month ?? _hijri.month;
+    final y = year ?? _hijri.year;
+    final m = month ?? _hijri.month;
     var d = day ?? _hijri.day;
     // Changing month or year can strand the day past the end of the new month
     // (30 Dhu al-Hijjah exists only in a leap year). Clamp rather than throw.
@@ -86,15 +86,21 @@ class _HijriConverterScreenState extends State<HijriConverterScreen> {
                 setState(() => _gregorianToHijri = s.first),
           ),
           const SizedBox(height: 20),
-          if (_gregorianToHijri) ..._gregorianInput(l10n) else ..._hijriInput(l10n),
+          if (_gregorianToHijri)
+            ..._gregorianInput(l10n)
+          else
+            ..._hijriInput(l10n),
           const SizedBox(height: 24),
-          _ResultCard(
-            label: _gregorianToHijri ? l10n.hijriResultHijri : l10n.hijriResultGregorian,
-            value: _gregorianToHijri
+          HijriLunarObservatoryCard(
+            hijri: _hijri,
+            resultLabel: _gregorianToHijri
+                ? l10n.hijriResultHijri
+                : l10n.hijriResultGregorian,
+            resultValue: _gregorianToHijri
                 ? '${arabicDigits(_hijri.day)} ${_hijri.monthName} '
                     '${arabicDigits(_hijri.year)} هـ'
                 : '${_gregorian.day}/${_gregorian.month}/${_gregorian.year}',
-            arabic: _gregorianToHijri,
+            resultIsArabic: _gregorianToHijri,
           ),
           const SizedBox(height: 16),
           // Not a footnote. The user has to be able to see that this is
@@ -102,14 +108,19 @@ class _HijriConverterScreenState extends State<HijriConverterScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.info_outline,
-                  size: 16, color: AppTheme.textSecondary),
+              Icon(
+                Icons.info_outline,
+                size: 16,
+                color: AppTheme.textSecondary,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   l10n.hijriApproximate,
                   style: TextStyle(
-                      fontSize: 12.5, color: AppTheme.textSecondary),
+                    fontSize: 12.5,
+                    color: AppTheme.textSecondary,
+                  ),
                 ),
               ),
             ],
@@ -136,6 +147,7 @@ class _HijriConverterScreenState extends State<HijriConverterScreen> {
             children: [
               Expanded(
                 child: DropdownButtonFormField<int>(
+                  key: ValueKey('hijri_day_dropdown_${_hijri.month}_${_hijri.year}'),
                   initialValue: _hijri.day,
                   decoration: InputDecoration(labelText: l10n.hijriDay),
                   items: [
@@ -151,12 +163,15 @@ class _HijriConverterScreenState extends State<HijriConverterScreen> {
               Expanded(
                 flex: 2,
                 child: DropdownButtonFormField<int>(
+                  key: const ValueKey('hijri_month_dropdown'),
                   initialValue: _hijri.month,
                   decoration: InputDecoration(labelText: l10n.hijriMonth),
                   items: [
                     for (var m = 1; m <= 12; m++)
                       DropdownMenuItem(
-                          value: m, child: Text(hijriMonthNames[m - 1])),
+                        value: m,
+                        child: Text(hijriMonthNames[m - 1]),
+                      ),
                   ],
                   onChanged: (v) => _setHijri(month: v),
                 ),
@@ -164,6 +179,7 @@ class _HijriConverterScreenState extends State<HijriConverterScreen> {
               const SizedBox(width: 8),
               Expanded(
                 child: DropdownButtonFormField<int>(
+                  key: const ValueKey('hijri_year_dropdown'),
                   initialValue: _hijri.year,
                   decoration: InputDecoration(labelText: l10n.hijriYear),
                   items: [
@@ -177,51 +193,4 @@ class _HijriConverterScreenState extends State<HijriConverterScreen> {
           ),
         ),
       ];
-}
-
-class _ResultCard extends StatelessWidget {
-  final String label;
-  final String value;
-  final bool arabic;
-
-  const _ResultCard({
-    required this.label,
-    required this.value,
-    required this.arabic,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Text(
-      value,
-      textAlign: TextAlign.center,
-      style: TextStyle(
-        fontSize: 24,
-        fontWeight: FontWeight.w800,
-        color: AppTheme.primary,
-      ),
-    );
-
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
-      decoration: BoxDecoration(
-        color: AppTheme.primary.withValues(alpha: .07),
-        borderRadius: BorderRadius.circular(Dt.rCard),
-      ),
-      child: Column(
-        children: [
-          Text(
-            label,
-            style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
-          ),
-          const SizedBox(height: 8),
-          // A Hijri date rendered in Arabic digits and month names is Arabic
-          // content; a Gregorian d/m/y is not.
-          arabic
-              ? ContentDirectionality(languageCode: 'ar', child: text)
-              : text,
-        ],
-      ),
-    );
-  }
 }

@@ -1,4 +1,4 @@
-/// Browsing surface for the parenting-content pack.
+/// Browsing surface for the parenting-content pack («ورق مقصوص» cards).
 ///
 /// 281 attributed items — 142 ayahs, 124 tips, 15 hadiths — have shipped in
 /// `family_adhkar.ar.json` since the reminder feature was built, and the only
@@ -20,9 +20,12 @@ import 'package:flutter/material.dart';
 import '../../../core/app_routes.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../l10n/content_direction.dart';
+import '../../../theme/app_colors.dart';
 import '../../../theme/app_theme.dart';
 import '../../../theme/design_tokens.dart';
+import '../../../widgets/paper_engine/paper_surface.dart';
 import '../data/family_adhkar.dart';
+import '../widgets/adhkar_paper_widgets.dart';
 
 class AdhkarScreen extends StatefulWidget {
   const AdhkarScreen({super.key});
@@ -36,6 +39,9 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
   String? _kind;
   String _query = '';
 
+  /// Per-card tactile lantern-flame reading counter (`0..3`).
+  final Map<String, int> _flameCounts = <String, int>{};
+
   List<ParentingContent> get _filtered {
     final q = _query.trim();
     final qLower = q.toLowerCase();
@@ -48,6 +54,13 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
           (c.meaning?.toLowerCase().contains(qLower) ?? false) ||
           (c.sourceEn?.toLowerCase().contains(qLower) ?? false);
     }).toList(growable: false);
+  }
+
+  void _advanceFlame(String id) {
+    setState(() {
+      final current = _flameCounts[id] ?? 0;
+      _flameCounts[id] = current >= 3 ? 0 : current + 1;
+    });
   }
 
   @override
@@ -114,8 +127,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
               alignment: AlignmentDirectional.centerStart,
               child: Text(
                 l10n.adhkarCount('${items.length}'),
-                style:
-                    TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+                style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
               ),
             ),
           ),
@@ -130,7 +142,14 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                 : ListView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                     itemCount: items.length,
-                    itemBuilder: (context, i) => _AdhkarCard(item: items[i]),
+                    itemBuilder: (context, i) {
+                      final item = items[i];
+                      return _AdhkarCard(
+                        item: item,
+                        litFlames: _flameCounts[item.id] ?? 0,
+                        onFlameTap: () => _advanceFlame(item.id),
+                      );
+                    },
                   ),
           ),
         ],
@@ -146,100 +165,124 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
 }
 
 class _AdhkarCard extends StatelessWidget {
-  final ParentingContent item;
+  const _AdhkarCard({
+    required this.item,
+    required this.litFlames,
+    required this.onFlameTap,
+  });
 
-  const _AdhkarCard({required this.item});
+  final ParentingContent item;
+  final int litFlames;
+  final VoidCallback onFlameTap;
 
   @override
   Widget build(BuildContext context) {
-    // Off the item, not off a hard-coded 'ar'. That was right while the pack
-    // was Arabic and only Arabic; since 2026-08-22 the 124 tips load in English
-    // for an English reader, and pinning the direction rendered them
-    // right-aligned with the full stop on the wrong side of the line.
-    //
-    // The eight tips that quote scripture are mixed: mostly English around an
-    // Arabic ayah or hadith. Character counting gives those to LTR, which is
-    // the direction of the sentence doing the talking, and the quotation keeps
-    // its own direction inside it.
+    final c = context.colors;
+    final resolved = ResolvedPaperColors.resolve(c, PaperTone.adaptive);
+
+    // Off the item, not off a hard-coded 'ar': English tips keep LTR while
+    // Arabic verses and hadiths keep RTL.
     return ContentDirectionality(
       text: item.text,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Dt.surface,
-          borderRadius: BorderRadius.circular(Dt.rCard),
-          border: Border.all(
-            color: AppTheme.primary.withValues(alpha: .12),
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Text(_kindEmoji(item.kind),
-                    style: const TextStyle(fontSize: 14)),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    item.topic,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.primary,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: PaperCutCard(
+          key: ValueKey('adhkar_paper_card_${item.id}'),
+          tone: PaperTone.adaptive,
+          shadowOffset: const Offset(3, 4),
+          grainSeed: item.id.hashCode & 0x7FFF,
+          padding: const EdgeInsets.all(14),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(
+                    painter: AdhkarFiligreePainter(
+                      color: c.paperEmerald.withValues(alpha: 0.14),
                     ),
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text(
-              item.text,
-              style: TextStyle(
-                fontSize: 16,
-                height: 1.9,
-                color: AppTheme.textPrimary,
               ),
-            ),
-            if (item.meaning != null && item.meaning!.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              ContentDirectionality(
-                text: item.meaning!,
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(
-                    item.meaning!,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      AdhkarKindSeal(kind: item.kind, size: 28),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          item.topic,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            color: c.isDark ? c.paperGold : c.paperEmerald,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    item.text,
                     style: TextStyle(
-                      fontSize: 14,
-                      height: 1.55,
-                      color: AppTheme.textPrimary.withValues(alpha: 0.88),
+                      fontSize: 16,
+                      height: 1.9,
+                      color: resolved.ink,
                     ),
                   ),
-                ),
+                  if (item.meaning != null && item.meaning!.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    ContentDirectionality(
+                      text: item.meaning!,
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          item.meaning!,
+                          style: TextStyle(
+                            fontSize: 14,
+                            height: 1.55,
+                            color: resolved.ink.withValues(alpha: 0.88),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  // Citation, not a caption — never hidden behind a tap, paired
+                  // with the quiet 3-flame reading counter.
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: ContentDirectionality(
+                          text: item.displaySource,
+                          child: Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Text(
+                              item.displaySource,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: resolved.ink.withValues(alpha: 0.72),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      AdhkarLanternCounter(
+                        key: ValueKey('adhkar_counter_${item.id}'),
+                        litCount: litFlames,
+                        onTap: onFlameTap,
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
-            const SizedBox(height: 10),
-            // Citation, not a caption — never hidden behind a tap.
-            ContentDirectionality(
-              text: item.displaySource,
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(
-                  item.displaySource,
-                  style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
-
-  static String _kindEmoji(String kind) => switch (kind) {
-        'verse' => '📖',
-        'hadith' => '🕌',
-        _ => '💡',
-      };
 }

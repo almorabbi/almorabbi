@@ -1,12 +1,13 @@
-/// «ما يعرفه المربّي عن <اسم>» — MOBILE_API §9.2, §9.3.
+/// «ما يعرفه المربّي عن <اسم>» — MOBILE_API §9.2, §9.3 («دفتر الطفل الورقي»).
 ///
 /// What the assistant remembers about one child, and every control over it:
 /// confirm or reject a suggested health note, edit, reject or delete one
 /// fact, add one, delete everything about the child, and the memory switch.
 ///
-/// Privacy is the product here (plan §1.1 — the Muslim Pro scandal of 2020 is
-/// what this screen exists to never resemble), so three rules hold on every
-/// path:
+/// Styled as a warm «ورق مقصوص» bound family notebook featuring the crescent
+/// «نور», a die-cut twin-ring binding strip, category bookmark tabs, and
+/// tactile paper note cards — while preserving every privacy and device-proof
+/// guarantee:
 ///   * switching memory OFF always works — no proof, no pause, no error view
 ///     can hide the switch;
 ///   * the screen says what is kept, where, until when, and what is never
@@ -18,13 +19,17 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../api/tg_client.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../l10n/content_direction.dart';
 import '../../../theme/app_colors.dart';
-import '../../../widgets/ui/error_retry_view.dart';
+import '../../../theme/app_palette.dart';
+import '../../../theme/design_tokens.dart';
+import '../../../widgets/paper_engine/paper_surface.dart';
 import '../../../widgets/ui/empty_state.dart';
+import '../../../widgets/ui/error_retry_view.dart';
 import '../data/memory_models.dart';
 import '../data/placeholder_names.dart';
 import '../device_proof/device_proof_service.dart';
@@ -59,7 +64,6 @@ class _ChildMemoryScreenState extends ConsumerState<ChildMemoryScreen> {
     if (_busy) return false;
     setState(() => _busy = true);
     final messenger = ScaffoldMessenger.of(context);
-    // Held before the await: the parent may leave the screen meanwhile.
     final container = ProviderScope.containerOf(context, listen: false);
     try {
       await op();
@@ -80,7 +84,10 @@ class _ChildMemoryScreenState extends ConsumerState<ChildMemoryScreen> {
   }
 
   Future<void> _editFact(
-      MemoryFact fact, RenderedMemoryText shown, int maxChars) async {
+    MemoryFact fact,
+    RenderedMemoryText shown,
+    int maxChars,
+  ) async {
     final result = await showFactEditSheet(
       context,
       maxChars: maxChars,
@@ -88,27 +95,31 @@ class _ChildMemoryScreenState extends ConsumerState<ChildMemoryScreen> {
       initialCategory: fact.category,
     );
     if (result == null || !mounted) return;
-    // Both in the stored form: the names the app put in are placeholders
-    // again (RenderedMemoryText.restore), so an untouched text compares equal
-    // and a touched one goes back without the names the app inserted.
     final textChanged = result.text != fact.fact.trim();
     final categoryChanged = result.category != fact.category;
     if (!textChanged && !categoryChanged) return;
     final repo = ref.read(memoryRepositoryProvider);
-    await _change(() => repo.updateFact(
-          widget.childId,
-          fact.id,
-          fact: textChanged ? result.text : null,
-          category: categoryChanged ? result.category : null,
-        ));
+    await _change(
+      () => repo.updateFact(
+        widget.childId,
+        fact.id,
+        fact: textChanged ? result.text : null,
+        category: categoryChanged ? result.category : null,
+      ),
+    );
   }
 
   Future<void> _addFact(int maxChars) async {
     final result = await showFactEditSheet(context, maxChars: maxChars);
     if (result == null || !mounted) return;
     final repo = ref.read(memoryRepositoryProvider);
-    await _change(() => repo.addFact(widget.childId,
-        category: result.category, fact: result.text));
+    await _change(
+      () => repo.addFact(
+        widget.childId,
+        category: result.category,
+        fact: result.text,
+      ),
+    );
   }
 
   Future<void> _setStatus(MemoryFact fact, String status) async {
@@ -129,8 +140,10 @@ class _ChildMemoryScreenState extends ConsumerState<ChildMemoryScreen> {
     );
     if (!ok || !mounted) return;
     final repo = ref.read(memoryRepositoryProvider);
-    await _change(() => repo.deleteFact(widget.childId, fact.id),
-        done: l10n.memoryFactDeleted);
+    await _change(
+      () => repo.deleteFact(widget.childId, fact.id),
+      done: l10n.memoryFactDeleted,
+    );
   }
 
   Future<void> _forgetChild() async {
@@ -143,8 +156,10 @@ class _ChildMemoryScreenState extends ConsumerState<ChildMemoryScreen> {
     if (!ok || !mounted) return;
     final repo = ref.read(memoryRepositoryProvider);
     final container = ProviderScope.containerOf(context, listen: false);
-    final done = await _change(() => repo.forgetChild(widget.childId),
-        done: l10n.memoryForgotten(widget.childName));
+    final done = await _change(
+      () => repo.forgetChild(widget.childId),
+      done: l10n.memoryForgotten(widget.childName),
+    );
     if (done) {
       container.invalidate(dueFollowupsProvider);
       container.invalidate(weeklyPlanProvider);
@@ -186,7 +201,7 @@ class _ChildMemoryScreenState extends ConsumerState<ChildMemoryScreen> {
     final proof = ref.watch(deviceProofStateProvider);
     final family = _family();
 
-    Widget body = asyncMemory.when(
+    final Widget body = asyncMemory.when(
       loading: () => proof.phase == ProofPhase.confirming
           ? const Center(child: ProofConfirmingView())
           : const Center(child: CircularProgressIndicator()),
@@ -200,8 +215,6 @@ class _ChildMemoryScreenState extends ConsumerState<ChildMemoryScreen> {
         childName: widget.childName,
         family: family,
         childId: widget.childId,
-        // The live switch first (it changes on this screen), else what came
-        // with the list; adding is refused while memory is off (§9.2).
         memoryOn: ref.watch(memorySettingsProvider).valueOrNull?.enabled ??
             memory.settings?.enabled ??
             true,
@@ -262,11 +275,10 @@ class _ErrorBody extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
       children: [
-        _IntroCard(childName: childName),
+        _PaperNotebookHeader(childName: childName),
         const SizedBox(height: 16),
         top,
         const SizedBox(height: 16),
-        // Off must always be reachable — whatever else could not load.
         const MemorySwitchTile(),
         const SizedBox(height: 24),
         const _NeverKeptFooter(),
@@ -302,8 +314,13 @@ class _MemoryList extends StatelessWidget {
   final VoidCallback onAdd;
   final VoidCallback onForget;
 
-  RenderedMemoryText _shown(MemoryFact f) => renderMemory(f.fact,
-      childName: childName, family: family, subjectId: childId, lang: f.lang);
+  RenderedMemoryText _shown(MemoryFact f) => renderMemory(
+        f.fact,
+        childName: childName,
+        family: family,
+        subjectId: childId,
+        lang: f.lang,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -316,16 +333,18 @@ class _MemoryList extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
       children: [
-        _IntroCard(childName: childName),
-        const SizedBox(height: 16),
+        _PaperNotebookHeader(childName: childName),
+        const SizedBox(height: 12),
         MemorySwitchTile(fallback: memory.settings),
-        const SizedBox(height: 20),
+        const SizedBox(height: 14),
         if (pending.isNotEmpty) ...[
           _SectionTitle(text: l10n.memoryPendingTitle),
           Padding(
             padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
-            child: Text(l10n.memoryPendingBody,
-                style: TextStyle(color: colors.textSecondary, fontSize: 12)),
+            child: Text(
+              l10n.memoryPendingBody,
+              style: TextStyle(color: colors.textSecondary, fontSize: 12),
+            ),
           ),
           for (final f in pending)
             _PendingFactCard(
@@ -355,8 +374,6 @@ class _MemoryList extends StatelessWidget {
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: OutlinedButton.icon(
-            // Memory off: nothing new goes into memory by any route (§9.2).
-            // Editing, confirming and deleting stay open.
             onPressed: memoryOn ? onAdd : null,
             icon: const Icon(Icons.add_rounded),
             label: Text(l10n.memoryAddFact),
@@ -365,9 +382,14 @@ class _MemoryList extends StatelessWidget {
         if (!memoryOn)
           Padding(
             padding: const EdgeInsetsDirectional.only(start: 4, top: 6),
-            child: Text(l10n.memoryOffCannotAdd,
-                style: TextStyle(
-                    color: colors.textSecondary, fontSize: 12.5, height: 1.5)),
+            child: Text(
+              l10n.memoryOffCannotAdd,
+              style: TextStyle(
+                color: colors.textSecondary,
+                fontSize: 12.5,
+                height: 1.5,
+              ),
+            ),
           ),
         if (hasAny) ...[
           const SizedBox(height: 12),
@@ -402,8 +424,10 @@ String categoryTitle(AppLocalizations l10n, String category) =>
       _ => l10n.memoryCatOther,
     };
 
-class _IntroCard extends StatelessWidget {
-  const _IntroCard({required this.childName});
+/// «دفتر الطفل الورقي الدافئ» cover header with twin-wire binding rings and
+/// the smiling crescent «نور» (`noor_tender.svg`).
+class _PaperNotebookHeader extends StatelessWidget {
+  const _PaperNotebookHeader({required this.childName});
 
   final String childName;
 
@@ -411,27 +435,128 @@ class _IntroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colors.primary.withValues(alpha: colors.isDark ? .16 : .07),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final resolved = ResolvedPaperColors.resolve(colors, PaperTone.adaptive);
+
+    return PaperCutCard(
+      key: const ValueKey('child_memory_notebook_header'),
+      tone: PaperTone.adaptive,
+      shadowOffset: const Offset(3, 4),
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(Icons.favorite_border_rounded, color: colors.primary, size: 22),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              l10n.memoryIntro(childName),
-              style: TextStyle(color: colors.ink, fontSize: 13.5, height: 1.6),
+          SizedBox(
+            height: 15,
+            child: RepaintBoundary(
+              child: CustomPaint(
+                key: const ValueKey('child_memory_binding_strip'),
+                painter: NotebookBindingPainter(palette: colors),
+              ),
             ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ExcludeSemantics(
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: colors.paperEmerald,
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: colors.paperShadow,
+                        offset: const Offset(2.0, 2.5),
+                      ),
+                    ],
+                  ),
+                  child: SvgPicture.asset(
+                    'assets/svg/noor/noor_tender.svg',
+                    excludeFromSemantics: true,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  l10n.memoryIntro(childName),
+                  style: TextStyle(
+                    color: resolved.ink,
+                    fontSize: 13.5,
+                    height: 1.55,
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
+}
+
+/// Paints twin-wire brass/gold notebook binding loops and punched holes along
+/// the top edge of the child's paper notebook.
+class NotebookBindingPainter extends CustomPainter {
+  const NotebookBindingPainter({required this.palette});
+
+  final AppPalette palette;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    const rings = 7;
+    final step = size.width / rings;
+    final holeY = size.height * 0.72;
+
+    final shadowPaint = Paint()..color = palette.paperShadow;
+    final holePaint = Paint()
+      ..color = palette.isDark ? palette.paperShadow : palette.track;
+    final wireShadow = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.4
+      ..strokeCap = StrokeCap.round
+      ..color = palette.paperShadow;
+    final wireGold = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.4
+      ..strokeCap = StrokeCap.round
+      ..color = palette.paperGold;
+
+    for (var i = 0; i < rings; i++) {
+      final cx = step * (i + 0.5);
+      final holeCenter = Offset(cx, holeY);
+      canvas.drawCircle(holeCenter + const Offset(1, 1.2), 4.0, shadowPaint);
+      canvas.drawCircle(holeCenter, 3.8, holePaint);
+
+      // Twin-wire paper-cut ring clasp hooking into the punched hole.
+      final ringRect = RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset(cx, holeY - 6.0), width: 7.0, height: 11.0),
+        const Radius.circular(3.5),
+      );
+      canvas.drawRRect(ringRect.shift(const Offset(1.4, 1.8)), wireShadow);
+      canvas.drawRRect(ringRect, wireGold);
+    }
+
+    // Stitched perforation rule below the binding holes.
+    final dashPaint = Paint()
+      ..strokeWidth = 1.0
+      ..color = palette.paperEmerald.withValues(alpha: 0.26);
+    for (var x = 4.0; x < size.width - 4.0; x += 8.0) {
+      canvas.drawLine(
+        Offset(x, size.height - 1),
+        Offset(x + 4.0, size.height - 1),
+        dashPaint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant NotebookBindingPainter oldDelegate) =>
+      oldDelegate.palette != palette;
 }
 
 class _SectionTitle extends StatelessWidget {
@@ -441,20 +566,67 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.colors;
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(4, 4, 4, 6),
-      child: Semantics(
-        header: true,
-        child: Text(
-          text,
-          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                color: context.colors.ink,
-                fontWeight: FontWeight.w800,
+      padding: const EdgeInsetsDirectional.fromSTEB(2, 4, 4, 6),
+      child: Row(
+        children: [
+          ExcludeSemantics(
+            child: CustomPaint(
+              size: const Size(14, 18),
+              painter: _NotebookBookmarkTabPainter(
+                fill: c.paperGold,
+                shadow: c.paperShadow,
               ),
-        ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(
+                text,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      color: c.ink,
+                      fontWeight: FontWeight.w800,
+                    ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
+}
+
+class _NotebookBookmarkTabPainter extends CustomPainter {
+  const _NotebookBookmarkTabPainter({
+    required this.fill,
+    required this.shadow,
+  });
+
+  final Color fill;
+  final Color shadow;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final w = size.width;
+    final h = size.height;
+    final ribbon = Path()
+      ..moveTo(0, 0)
+      ..lineTo(w, 0)
+      ..lineTo(w, h)
+      ..lineTo(w * 0.5, h * 0.72)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(ribbon.shift(const Offset(1.5, 2.0)), Paint()..color = shadow);
+    canvas.drawPath(ribbon, Paint()..color = fill);
+  }
+
+  @override
+  bool shouldRepaint(covariant _NotebookBookmarkTabPainter oldDelegate) =>
+      oldDelegate.fill != fill || oldDelegate.shadow != shadow;
 }
 
 class _EmptyMemory extends StatelessWidget {
@@ -466,19 +638,52 @@ class _EmptyMemory extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
+    final resolved = ResolvedPaperColors.resolve(colors, PaperTone.surface);
+
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l10n.memoryEmptyTitle(childName),
-              style: TextStyle(
-                  color: colors.ink, fontWeight: FontWeight.w700, fontSize: 15)),
-          const SizedBox(height: 6),
-          Text(l10n.memoryEmptyBody,
-              style: TextStyle(
-                  color: colors.textSecondary, fontSize: 13, height: 1.6)),
-        ],
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: PaperCutCard(
+        tone: PaperTone.surface,
+        shadowOffset: const Offset(3, 4),
+        padding: const EdgeInsets.all(Dt.s16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ExcludeSemantics(
+              child: SvgPicture.asset(
+                'assets/svg/noor/noor_calm.svg',
+                width: 38,
+                height: 38,
+                excludeFromSemantics: true,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.memoryEmptyTitle(childName),
+                    style: TextStyle(
+                      color: resolved.ink,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    l10n.memoryEmptyBody,
+                    style: TextStyle(
+                      color: colors.textSecondary,
+                      fontSize: 13,
+                      height: 1.6,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -501,40 +706,55 @@ class _PendingFactCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: colors.warningBg,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            text,
-            textDirection: ContentDirectionality.resolve(
-                languageCode: lang, text: text),
-            style: TextStyle(color: colors.warningFg, fontSize: 14, height: 1.5),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            alignment: WrapAlignment.end,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8, right: 3),
+      child: CustomPaint(
+        painter: PaperSheetPainter(
+          fill: colors.warningBg,
+          shadow: colors.isDark ? colors.paperShadow : colors.track,
+          edge: colors.warningFg.withValues(alpha: 0.35),
+          shadowOffset: const Offset(2.5, 3),
+          borderRadius: 14,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(11),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextButton(
-                onPressed: onReject,
-                style: TextButton.styleFrom(foregroundColor: colors.warningFg),
-                child: Text(l10n.memoryRejectFact),
+              Text(
+                text,
+                textDirection: ContentDirectionality.resolve(
+                  languageCode: lang,
+                  text: text,
+                ),
+                style: TextStyle(
+                  color: colors.warningFg,
+                  fontSize: 14,
+                  height: 1.5,
+                ),
               ),
-              FilledButton(
-                onPressed: onConfirm,
-                child: Text(l10n.memoryConfirmFact),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                alignment: WrapAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: onReject,
+                    style: TextButton.styleFrom(
+                      foregroundColor: colors.warningFg,
+                    ),
+                    child: Text(l10n.memoryRejectFact),
+                  ),
+                  FilledButton(
+                    onPressed: onConfirm,
+                    child: Text(l10n.memoryConfirmFact),
+                  ),
+                ],
               ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -561,57 +781,122 @@ class _FactTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
     final source = switch (fact.source) {
       'followup' => l10n.memorySourceFollowup,
       'parent_manual' => l10n.memorySourceManual,
       _ => l10n.memorySourceChat,
     };
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 4, 10),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: colors.track),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  shown,
-                  textDirection: ContentDirectionality.resolve(
-                      languageCode: fact.lang, text: shown),
-                  style: TextStyle(color: colors.ink, fontSize: 14, height: 1.5),
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: PaperCutCard(
+        key: ValueKey('memory_note_card_${fact.id}'),
+        tone: PaperTone.surface,
+        shadowOffset: const Offset(2.5, 3),
+        borderRadius: 14,
+        grainSeed: fact.id & 0x7FFF,
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 9, 4, 9),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: IgnorePointer(
+                child: CustomPaint(
+                  painter: _NotebookNoteRulePainter(
+                    ruleColor: colors.paperEmerald.withValues(alpha: 0.32),
+                    rtl: rtl,
+                  ),
                 ),
-                const SizedBox(height: 4),
-                Text(source,
-                    style: TextStyle(color: colors.inkSoft, fontSize: 11.5)),
+              ),
+            ),
+            // Keep this Row as the direct Row ancestor of `Text(shown)` and
+            // `PopupMenuButton` so test menu lookup (`find.ancestor(...Row)`)
+            // resolves straight to the tile row.
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        shown,
+                        textDirection: ContentDirectionality.resolve(
+                          languageCode: fact.lang,
+                          text: shown,
+                        ),
+                        style: TextStyle(
+                          color: colors.ink,
+                          fontSize: 14,
+                          height: 1.5,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        source,
+                        style: TextStyle(color: colors.inkSoft, fontSize: 11.5),
+                      ),
+                    ],
+                  ),
+                ),
+                PopupMenuButton<_FactAction>(
+                  tooltip: l10n.memoryFactOptions,
+                  icon: Icon(Icons.more_vert_rounded, color: colors.inkSoft),
+                  onSelected: (a) => switch (a) {
+                    _FactAction.edit => onEdit(),
+                    _FactAction.reject => onReject(),
+                    _FactAction.delete => onDelete(),
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: _FactAction.edit,
+                      child: Text(l10n.edit),
+                    ),
+                    PopupMenuItem(
+                      value: _FactAction.reject,
+                      child: Text(l10n.memoryRejectFact),
+                    ),
+                    PopupMenuItem(
+                      value: _FactAction.delete,
+                      child: Text(l10n.delete),
+                    ),
+                  ],
+                ),
               ],
             ),
-          ),
-          PopupMenuButton<_FactAction>(
-            tooltip: l10n.memoryFactOptions,
-            icon: Icon(Icons.more_vert_rounded, color: colors.inkSoft),
-            onSelected: (a) => switch (a) {
-              _FactAction.edit => onEdit(),
-              _FactAction.reject => onReject(),
-              _FactAction.delete => onDelete(),
-            },
-            itemBuilder: (_) => [
-              PopupMenuItem(value: _FactAction.edit, child: Text(l10n.edit)),
-              PopupMenuItem(
-                  value: _FactAction.reject, child: Text(l10n.memoryRejectFact)),
-              PopupMenuItem(value: _FactAction.delete, child: Text(l10n.delete)),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
+}
+
+class _NotebookNoteRulePainter extends CustomPainter {
+  const _NotebookNoteRulePainter({
+    required this.ruleColor,
+    required this.rtl,
+  });
+
+  final Color ruleColor;
+  final bool rtl;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final x = rtl ? size.width + 6.0 : -6.0;
+    canvas.drawLine(
+      Offset(x, 2),
+      Offset(x, size.height - 2),
+      Paint()
+        ..strokeWidth = 2.0
+        ..strokeCap = StrokeCap.round
+        ..color = ruleColor,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _NotebookNoteRulePainter oldDelegate) =>
+      oldDelegate.ruleColor != ruleColor || oldDelegate.rtl != rtl;
 }
 
 class _NeverKeptFooter extends StatelessWidget {
@@ -621,12 +906,11 @@ class _NeverKeptFooter extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
-    return Container(
+    return PaperCutCard(
+      tone: PaperTone.surface,
+      shadowOffset: const Offset(3, 4),
+      borderRadius: 16,
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colors.surfaceAlt,
-        borderRadius: BorderRadius.circular(16),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -635,22 +919,35 @@ class _NeverKeptFooter extends StatelessWidget {
               Icon(Icons.shield_outlined, size: 18, color: colors.primary),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(l10n.memoryNeverTitle,
-                    style: TextStyle(
-                        color: colors.ink,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14)),
+                child: Text(
+                  l10n.memoryNeverTitle,
+                  style: TextStyle(
+                    color: colors.ink,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                  ),
+                ),
               ),
             ],
           ),
           const SizedBox(height: 8),
-          Text(l10n.memoryNeverBody,
-              style: TextStyle(
-                  color: colors.textSecondary, fontSize: 12.5, height: 1.6)),
+          Text(
+            l10n.memoryNeverBody,
+            style: TextStyle(
+              color: colors.textSecondary,
+              fontSize: 12.5,
+              height: 1.6,
+            ),
+          ),
           const SizedBox(height: 8),
-          Text(l10n.memoryWhereKept,
-              style: TextStyle(
-                  color: colors.textSecondary, fontSize: 12.5, height: 1.6)),
+          Text(
+            l10n.memoryWhereKept,
+            style: TextStyle(
+              color: colors.textSecondary,
+              fontSize: 12.5,
+              height: 1.6,
+            ),
+          ),
         ],
       ),
     );
@@ -686,8 +983,6 @@ class _FactEditSheet extends StatefulWidget {
   });
 
   final int maxChars;
-
-  /// The fact being edited, as shown (null: adding a new one).
   final RenderedMemoryText? original;
   final String? initialCategory;
 
@@ -699,8 +994,6 @@ class _FactEditSheetState extends State<_FactEditSheet> {
   late final TextEditingController _text =
       TextEditingController(text: widget.original?.text ?? '');
 
-  /// What would be stored: the limit is the server's, on the stored form —
-  /// «طفلي» is four characters whatever the child's name is.
   String get _stored =>
       (widget.original?.restore(_text.text) ?? _text.text).trim();
   late String _category = widget.initialCategory ?? FactCategory.other;
@@ -725,7 +1018,11 @@ class _FactEditSheetState extends State<_FactEditSheet> {
     final canSave = stored.isNotEmpty && stored.length <= widget.maxChars;
     return Padding(
       padding: EdgeInsets.fromLTRB(
-          20, 0, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
+        20,
+        0,
+        20,
+        20 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -746,7 +1043,9 @@ class _FactEditSheetState extends State<_FactEditSheet> {
               items: [
                 for (final c in FactCategory.all)
                   DropdownMenuItem(
-                      value: c, child: Text(categoryTitle(l10n, c))),
+                    value: c,
+                    child: Text(categoryTitle(l10n, c)),
+                  ),
               ],
               onChanged: (v) => setState(() => _category = v ?? _category),
             ),
@@ -756,8 +1055,6 @@ class _FactEditSheetState extends State<_FactEditSheet> {
               autofocus: !editing,
               minLines: 2,
               maxLines: 4,
-              // A generous cap on the field; the real limit is on what is
-              // stored, and the counter shows that.
               inputFormatters: [
                 LengthLimitingTextInputFormatter(widget.maxChars * 2),
               ],

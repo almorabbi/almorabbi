@@ -12,6 +12,7 @@
 library;
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,6 +23,10 @@ import '../../../core/app_routes.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../state/chat_notifier.dart';
 import '../../../theme/app_colors.dart';
+import '../../../theme/app_palette.dart';
+import '../../../theme/design_tokens.dart';
+import '../../../widgets/paper_engine/paper_surface.dart';
+import '../../../widgets/ui/brand_glyph.dart';
 import '../../../widgets/ui/celebration_overlay.dart';
 import '../../../widgets/ui/loading_view.dart';
 import '../../child_memory/data/placeholder_names.dart';
@@ -31,7 +36,6 @@ import '../providers/programs_providers.dart';
 import '../widgets/prayer_stage_moment.dart';
 import '../widgets/program_widgets.dart';
 import '../widgets/programs_text.dart';
-
 
 class PrayerJourneyScreen extends ConsumerWidget {
   const PrayerJourneyScreen({super.key, required this.childId});
@@ -76,8 +80,7 @@ class _JourneyBodyState extends ConsumerState<_JourneyBody> {
 
   /// The 4–6 band sees no stage numbers on this screen: the preparation track
   /// has no stages, and a profile still set to 4–6 that is on the journey
-  /// reads its stages by name. The profile's band first — the child surface
-  /// keys on it too — then the server's.
+  /// reads its stages by name.
   bool get _noStageNumbers {
     final band =
         programChildProfile(ref, _childId)?.profile?.ageGroup ?? j.age.band;
@@ -101,7 +104,6 @@ class _JourneyBodyState extends ConsumerState<_JourneyBody> {
     );
   }
 
-
   /// Runs a change, shows the refusal in words if there is one, and refreshes
   /// every summary that shows this child's journey.
   Future<PrayerJourney?> _change(
@@ -110,8 +112,6 @@ class _JourneyBodyState extends ConsumerState<_JourneyBody> {
   ) async {
     if (_busy) return null;
     final l10n = AppLocalizations.of(context);
-    // Captured before the request: if the parent leaves mid-request, `ref` is
-    // gone, and the journey and the overview must still refresh.
     final container = programsContainerOf(context);
     final childId = _childId;
     setState(() => _busy = true);
@@ -122,9 +122,8 @@ class _JourneyBodyState extends ConsumerState<_JourneyBody> {
       refreshProgramsSummary(container);
       return next;
     } catch (e) {
-      // A stale screen or a double tap (MOBILE_API §11.4.4–5): the change
-      // already happened, or the stage moved under us — show the truth.
-      if (e is TgApiError && (e.code == 'stage_changed' || e.code == 'already_graduated')) {
+      if (e is TgApiError &&
+          (e.code == 'stage_changed' || e.code == 'already_graduated')) {
         container.invalidate(prayerJourneyProvider(childId));
         refreshProgramsSummary(container);
         return null;
@@ -142,9 +141,7 @@ class _JourneyBodyState extends ConsumerState<_JourneyBody> {
     bool restart = false,
   }) async {
     await _change(
-      () => ref
-          .read(tgClientProvider)
-          .enrolPrayerJourney(
+      () => ref.read(tgClientProvider).enrolPrayerJourney(
             _childId,
             track: track?.wire,
             startStage: startStage,
@@ -182,7 +179,6 @@ class _JourneyBodyState extends ConsumerState<_JourneyBody> {
                     ? _stageTitle(n)!
                     : '${l10n.prayerStageN(n)}${_stageTitle(n) == null ? '' : ' — ${_stageTitle(n)}'}',
               ),
-
             ),
         ],
       ),
@@ -205,7 +201,6 @@ class _JourneyBodyState extends ConsumerState<_JourneyBody> {
     );
     final after = next?.enrolment;
     if (next == null || after == null || before == null || !mounted) return;
-    // Moving up is a quiet moment; moving back says nothing at all.
     final up = before.track == PrayerTrack.journey &&
         after.track == PrayerTrack.journey &&
         (after.stage ?? 0) > (before.stage ?? 0);
@@ -214,7 +209,6 @@ class _JourneyBodyState extends ConsumerState<_JourneyBody> {
     if (title == null) return;
     await showPrayerStageMoment(context, line: _stageMomentLine(l10n, title));
   }
-
 
   Future<void> _goBack() async {
     final current = j.enrolment?.stage ?? 1;
@@ -276,10 +270,6 @@ class _JourneyBodyState extends ConsumerState<_JourneyBody> {
     refreshProgramsSummary(container);
   }
 
-  /// The child surface policy keys on the profile's age group, not on the
-  /// birth month: a profile still set to 4-6 is refused the habit surface even
-  /// when the month already makes the child seven. Unknown (list not loaded)
-  /// is given the benefit of the doubt — the gate explains a refusal calmly.
   String? get _ageGroup => programChildProfile(ref, _childId)?.profile?.ageGroup;
 
   bool get _habitSurfaceAllowed {
@@ -294,8 +284,6 @@ class _JourneyBodyState extends ConsumerState<_JourneyBody> {
         childId: _childId,
         childName: _name,
         ageGroup: _ageGroup,
-        // The habit surface carries the prayer card in child mode; every band
-        // with a prayer task (7+) is allowed it.
         surface: 'habit',
       ),
     );
@@ -305,7 +293,18 @@ class _JourneyBodyState extends ConsumerState<_JourneyBody> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final enrolment = j.enrolment;
+    final totalStages = j.stages.isEmpty ? 6 : j.stages.length;
+    final activeStage = enrolment?.track == PrayerTrack.journey
+        ? (enrolment?.stage ?? j.stage?.stage ?? 1)
+        : (j.graduatedOn != null ? totalStages : 0);
+
     final children = <Widget>[
+      PrayerSkyArcCard(
+        activeStage: activeStage,
+        totalStages: totalStages,
+        enrolled: enrolment != null,
+      ),
+      const SizedBox(height: Dt.s12),
       if (j.subtitle != null)
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
@@ -388,7 +387,17 @@ class _JourneyBodyState extends ConsumerState<_JourneyBody> {
     final eligible = j.eligibleTrack;
     if (eligible == null && j.allowedTracks.isEmpty) {
       return [
-        ProgramNote(emoji: '🕌', text: l10n.prayerNotForChild(_name)),
+        ProgramSection(
+          child: Text(
+            l10n.prayerNotForChild(_name),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: c.ink,
+              fontWeight: FontWeight.w700,
+              height: 1.55,
+            ),
+          ),
+        ),
         if (j.bandsText != null)
           ProgramSection(child: ContentText(j.bandsText!)),
       ];
@@ -402,7 +411,6 @@ class _JourneyBodyState extends ConsumerState<_JourneyBody> {
       if (j.graduatedOn != null)
         ProgramSection(
           tone: SectionTone.highlight,
-          emoji: '🎓',
           title: l10n.prayerGraduatedOn(programDate(context, j.graduatedOn!)),
           child: j.graduation.certificateText == null
               ? const SizedBox.shrink()
@@ -463,13 +471,12 @@ class _JourneyBodyState extends ConsumerState<_JourneyBody> {
     final adv = j.advancement;
     final total = j.stages.isEmpty ? 6 : j.stages.length;
     final stageNo = enrolment.stage ?? stage?.stage ?? 1;
-    // 4–6: the stage by its name, which then heads the card on its own.
     final named = _noStageNumbers;
-    final nextTitle = adv?.nextStage == null ? null : _stageTitle(adv!.nextStage!);
+    final nextTitle =
+        adv?.nextStage == null ? null : _stageTitle(adv!.nextStage!);
     return [
       ProgramSection(
         tone: SectionTone.highlight,
-        emoji: '🕌',
         title: named
             ? stage?.title ?? _stageTitle(stageNo) ?? l10n.prayerTrackJourney
             : l10n.prayerStageOf(stageNo, total),
@@ -480,7 +487,6 @@ class _JourneyBodyState extends ConsumerState<_JourneyBody> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (stage != null && !named)
-
               ContentText(
                 stage.title,
                 style: TextStyle(
@@ -496,7 +502,7 @@ class _JourneyBodyState extends ConsumerState<_JourneyBody> {
             ],
             if (stage?.journeyMilestoneKey != null)
               ProgramLinkRow(
-                emoji: '📔',
+                glyph: BrandIcon.openBook,
                 label: l10n.prayerRecordInJourney(_name),
                 onTap: () => Navigator.of(context).push(
                   AppRoutes.childJourney(childId: _childId, childName: _name),
@@ -508,7 +514,6 @@ class _JourneyBodyState extends ConsumerState<_JourneyBody> {
       if (adv != null && adv.canGraduate)
         ProgramSection(
           tone: SectionTone.highlight,
-          emoji: '🎓',
           title: j.graduation.title ?? l10n.prayerGraduatedTitle,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -526,7 +531,6 @@ class _JourneyBodyState extends ConsumerState<_JourneyBody> {
       else if (adv != null && adv.advanceSuggested && adv.nextStage != null)
         ProgramSection(
           tone: SectionTone.highlight,
-          emoji: '🌱',
           title: l10n.prayerAdvanceTitle,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -537,7 +541,6 @@ class _JourneyBodyState extends ConsumerState<_JourneyBody> {
                     : l10n.prayerAdvanceBody(adv.nextStage!, _name),
                 style: TextStyle(color: c.ink, height: 1.6),
               ),
-
               const SizedBox(height: 8),
               Align(
                 alignment: AlignmentDirectional.centerStart,
@@ -551,7 +554,6 @@ class _JourneyBodyState extends ConsumerState<_JourneyBody> {
                         ? l10n.prayerAdvanceButtonNamed(nextTitle)
                         : l10n.prayerAdvanceButton(adv.nextStage!),
                   ),
-
                 ),
               ),
             ],
@@ -590,7 +592,6 @@ class _JourneyBodyState extends ConsumerState<_JourneyBody> {
     final c = context.colors;
     return ProgramSection(
       tone: SectionTone.highlight,
-      emoji: '🕌',
       title: track.title,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -645,7 +646,6 @@ class _JourneyBodyState extends ConsumerState<_JourneyBody> {
         ProgramSection(
           key: const ValueKey('prayer_pending'),
           tone: SectionTone.warning,
-          emoji: '🌙',
           title: l10n.programsPrayerPending(j.pendingConfirmations),
           child: Align(
             alignment: AlignmentDirectional.centerStart,
@@ -657,7 +657,6 @@ class _JourneyBodyState extends ConsumerState<_JourneyBody> {
         ),
       if (j.tasks.isNotEmpty)
         ProgramSection(
-          emoji: '✅',
           title: l10n.prayerTasksTitle(_name),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -703,7 +702,6 @@ class _JourneyBodyState extends ConsumerState<_JourneyBody> {
     final l10n = AppLocalizations.of(context);
     final goal = target ?? covenant?.coinsTarget;
     return ProgramSection(
-      emoji: '📜',
       title: l10n.prayerCovenantTitle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -742,27 +740,22 @@ class _JourneyBodyState extends ConsumerState<_JourneyBody> {
     );
   }
 
-  /// The parent's guide for a stage (or the ownership track): what to do,
-  /// what to say, how to confirm, and what to do when it is hard going.
   List<Widget> _stageGuide(BuildContext context, PrayerStage stage) {
     final l10n = AppLocalizations.of(context);
     final c = context.colors;
     return [
       if (stage.parentAssignments.isNotEmpty)
         ProgramSection(
-          emoji: '👣',
           title: l10n.prayerYourPart,
           child: ProgramBullets(stage.parentAssignments),
         ),
       if (stage.encouragement.isNotEmpty)
         ProgramSection(
-          emoji: '💬',
           title: l10n.prayerSayToChild(_name),
           child: ProgramBullets(stage.encouragement, marker: '❝'),
         ),
       if (stage.confirmation != null)
         ProgramSection(
-          emoji: '🌙',
           title: l10n.prayerHowToConfirm,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -787,7 +780,7 @@ class _JourneyBodyState extends ConsumerState<_JourneyBody> {
               tilePadding: EdgeInsets.zero,
               childrenPadding: const EdgeInsets.only(bottom: 8),
               title: Text(
-                '🤲 ${l10n.prayerIfStruggling}',
+                l10n.prayerIfStruggling,
                 style: TextStyle(color: c.ink, fontWeight: FontWeight.w700),
               ),
               children: [ContentText(stage.ifStruggling!)],
@@ -796,7 +789,6 @@ class _JourneyBodyState extends ConsumerState<_JourneyBody> {
         ),
       if (stage.quran.isNotEmpty)
         ProgramSection(
-          emoji: '📗',
           title: l10n.programsVerses,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -810,7 +802,6 @@ class _JourneyBodyState extends ConsumerState<_JourneyBody> {
         ),
       if (stage.lessonIds.isNotEmpty || stage.pathIds.isNotEmpty)
         ProgramSection(
-          emoji: '📘',
           title: l10n.prayerLessons,
           child: ProgramLinksList(
             links: ProgramLinks(
@@ -849,7 +840,6 @@ class _JourneyBodyState extends ConsumerState<_JourneyBody> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (_noStageNumbers)
-                      // 4–6: a mark, not a number.
                       Padding(
                         key: ValueKey('prayer_stage_mark_${s.stage}'),
                         padding: const EdgeInsets.only(top: 7),
@@ -864,7 +854,6 @@ class _JourneyBodyState extends ConsumerState<_JourneyBody> {
                       )
                     else
                       CountBadge('${s.stage}', accent: s.stage == current),
-
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
@@ -913,7 +902,7 @@ class _JourneyBodyState extends ConsumerState<_JourneyBody> {
             initiallyExpanded: !j.enrolled,
             tilePadding: EdgeInsets.zero,
             title: Text(
-              '📚 ${l10n.prayerBasis}',
+              l10n.prayerBasis,
               style: TextStyle(color: c.ink, fontWeight: FontWeight.w800),
             ),
             children: [
@@ -996,4 +985,265 @@ class _TaskTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// «قوس السماء والمواقيت الخمسة الورقي» — paper-cut sky arch depicting the five
+/// daily prayers from Fajr dawn to Isha night and the child's current stage on
+/// the Prayer Journey trail.
+class PrayerSkyArcCard extends StatelessWidget {
+  const PrayerSkyArcCard({
+    super.key,
+    required this.activeStage,
+    required this.totalStages,
+    required this.enrolled,
+  });
+
+  final int activeStage;
+  final int totalStages;
+  final bool enrolled;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final isEn = Localizations.localeOf(context).languageCode.startsWith('en');
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final times = isEn
+        ? const ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha']
+        : const ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
+
+    return PaperCutCard(
+      key: const ValueKey('prayer_sky_arc'),
+      tone: PaperTone.emerald,
+      shadowOffset: const Offset(4, 5),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: 122,
+            child: RepaintBoundary(
+              child: CustomPaint(
+                key: const ValueKey('prayer_sky_arc_paint'),
+                painter: PrayerSkyArcPainter(
+                  activeStage: activeStage,
+                  totalStages: math.max(1, totalStages),
+                  enrolled: enrolled,
+                  rtl: rtl,
+                  palette: c,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            alignment: WrapAlignment.spaceEvenly,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final name in times)
+                Text(
+                  name,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: c.paperIvory.withValues(alpha: 0.92),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Vector paper-cut painter for the five daily prayer sky segments and the
+/// child's stage beacon trail below the mihrab horizon.
+class PrayerSkyArcPainter extends CustomPainter {
+  const PrayerSkyArcPainter({
+    required this.activeStage,
+    required this.totalStages,
+    required this.enrolled,
+    required this.rtl,
+    required this.palette,
+  });
+
+  final int activeStage;
+  final int totalStages;
+  final bool enrolled;
+  final bool rtl;
+  final AppPalette palette;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final w = size.width;
+    final h = size.height;
+
+    final frame = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      const Radius.circular(16),
+    );
+    canvas.drawRRect(
+      frame.shift(const Offset(3, 4)),
+      Paint()..color = palette.paperShadow,
+    );
+    canvas.drawRRect(
+      frame,
+      Paint()
+        ..color = Color.lerp(palette.paperEmerald, palette.paperShadow, 0.50)!,
+    );
+
+    canvas.save();
+    canvas.clipRRect(frame);
+
+    final archCenter = Offset(w * 0.5, h * 0.78);
+    final outerR = math.min(w * 0.44, h * 0.70);
+    final innerR = outerR * 0.44;
+
+    // 5 paper sky wedges: Fajr → Dhuhr → Asr → Maghrib → Isha.
+    final bandColors = <Color>[
+      Color.lerp(palette.corner.sky, palette.paperIvory, 0.25)!, // Fajr dawn
+      palette.paperIvory, // Dhuhr noon
+      palette.paperGold, // Asr afternoon
+      Color.lerp(palette.corner.sky, palette.paperGold, 0.40)!, // Maghrib
+      palette.corner.hillNear, // Isha night
+    ];
+
+    const segCount = 5;
+    const sweepEach = math.pi / segCount;
+    for (var i = 0; i < segCount; i++) {
+      final slot = rtl ? (segCount - 1 - i) : i;
+      final startAngle = math.pi + slot * sweepEach;
+      final wedge = _buildRingSegment(
+        archCenter,
+        innerR,
+        outerR,
+        startAngle + 0.025,
+        sweepEach - 0.05,
+      );
+      canvas.drawPath(
+        wedge.shift(const Offset(2.2, 2.8)),
+        Paint()..color = palette.paperShadow,
+      );
+      canvas.drawPath(wedge, Paint()..color = bandColors[i]);
+
+      // Miniature celestial paper token inside each prayer wedge.
+      final midAngle = startAngle + sweepEach * 0.5;
+      final midR = (innerR + outerR) * 0.53;
+      final tokenPt = archCenter +
+          Offset(math.cos(midAngle) * midR, math.sin(midAngle) * midR);
+      final tokenColor = (i == 1 || i == 2)
+          ? palette.paperEmerald
+          : (i == 4 ? palette.paperGold : palette.paperShadow);
+      canvas.drawCircle(tokenPt, 4.2, Paint()..color = tokenColor);
+    }
+
+    // Center pointed mihrab arch silhouette rising at the horizon center.
+    final mw = innerR * 0.92;
+    final mh = innerR * 0.86;
+    final mihrab = Path()
+      ..moveTo(archCenter.dx - mw / 2, archCenter.dy + 2)
+      ..lineTo(archCenter.dx - mw / 2, archCenter.dy - mh * 0.42)
+      ..quadraticBezierTo(
+        archCenter.dx - mw * 0.42,
+        archCenter.dy - mh * 0.88,
+        archCenter.dx,
+        archCenter.dy - mh,
+      )
+      ..quadraticBezierTo(
+        archCenter.dx + mw * 0.42,
+        archCenter.dy - mh * 0.88,
+        archCenter.dx + mw / 2,
+        archCenter.dy - mh * 0.42,
+      )
+      ..lineTo(archCenter.dx + mw / 2, archCenter.dy + 2)
+      ..close();
+    canvas.drawPath(
+      mihrab.shift(const Offset(2, 2.5)),
+      Paint()..color = palette.paperShadow,
+    );
+    canvas.drawPath(mihrab, Paint()..color = palette.paperIvory);
+
+    // Horizon paper hill & stage stepping-stones along the bottom strip.
+    final groundRect = Rect.fromLTWH(0, h * 0.78, w, h * 0.22);
+    canvas.drawRect(groundRect, Paint()..color = palette.corner.hillFar);
+
+    final stages = totalStages.clamp(1, 8);
+    final trailLeft = w * 0.14;
+    final trailRight = w * 0.86;
+    final trailY = h * 0.89;
+    if (stages > 1) {
+      canvas.drawLine(
+        Offset(trailLeft, trailY),
+        Offset(trailRight, trailY),
+        Paint()
+          ..strokeWidth = 2.0
+          ..color = palette.paperIvory.withValues(alpha: 0.38),
+      );
+    }
+
+    for (var s = 1; s <= stages; s++) {
+      final frac = stages == 1 ? 0.5 : (s - 1) / (stages - 1);
+      final ordered = rtl ? (1.0 - frac) : frac;
+      final sx = trailLeft + ordered * (trailRight - trailLeft);
+      final pt = Offset(sx, trailY);
+      final isCurrent = enrolled && s == activeStage;
+      final isReached = activeStage >= s;
+      final r = isCurrent ? 7.2 : 5.0;
+
+      canvas.drawCircle(
+        pt + const Offset(1.8, 2.2),
+        r,
+        Paint()..color = palette.paperShadow,
+      );
+      canvas.drawCircle(
+        pt,
+        r,
+        Paint()
+          ..color = isCurrent
+              ? palette.paperGold
+              : (isReached
+                  ? palette.paperIvory
+                  : palette.paperShadow.withValues(alpha: 0.55)),
+      );
+    }
+
+    canvas.restore();
+  }
+
+  static Path _buildRingSegment(
+    Offset center,
+    double innerR,
+    double outerR,
+    double startAngle,
+    double sweepAngle,
+  ) {
+    final path = Path();
+    const steps = 16;
+    for (var i = 0; i <= steps; i++) {
+      final a = startAngle + sweepAngle * (i / steps);
+      final pt = center + Offset(math.cos(a) * outerR, math.sin(a) * outerR);
+      if (i == 0) {
+        path.moveTo(pt.dx, pt.dy);
+      } else {
+        path.lineTo(pt.dx, pt.dy);
+      }
+    }
+    for (var i = steps; i >= 0; i--) {
+      final a = startAngle + sweepAngle * (i / steps);
+      final pt = center + Offset(math.cos(a) * innerR, math.sin(a) * innerR);
+      path.lineTo(pt.dx, pt.dy);
+    }
+    path.close();
+    return path;
+  }
+
+  @override
+  bool shouldRepaint(covariant PrayerSkyArcPainter oldDelegate) =>
+      oldDelegate.activeStage != activeStage ||
+      oldDelegate.totalStages != totalStages ||
+      oldDelegate.enrolled != enrolled ||
+      oldDelegate.rtl != rtl ||
+      oldDelegate.palette != palette;
 }

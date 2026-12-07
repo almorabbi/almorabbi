@@ -3,15 +3,14 @@
 /// A scene is one backdrop (assets/svg/stories/bg_*.svg, 360×240) and a few
 /// props (240×240 each) placed on it. They stay separate pieces on purpose:
 /// that is what lets a page move like layered paper — near pieces slide
-/// further than far ones while the page is being turned (parallax), and a
-/// few of them breathe, sway or twinkle while it rests.
-///
-/// The pieces are drawn by tool/story_art.py; which pieces make which page is
-/// story_scene_catalog.dart.
+/// further than far ones while the page is being turned (parallax), a few of
+/// them breathe, sway or twinkle while it rests, and touching any drawn prop
+/// elicits a calm 380 ms Montessori spring pulse ([PropPaperRipplePainter] +
+/// [Haptics.selection]) with zero evaluative text or extra pieces.
 ///
 /// Motion follows the app's rule (core/motion.dart): with the system's
-/// "remove animations" on, the idle loop does not run and nothing slides on a
-/// turn — the page is a still paper picture.
+/// "remove animations" on, the idle loop does not run, nothing slides on a
+/// turn, and prop touches stay visually still.
 library;
 
 import 'dart:math' as math;
@@ -19,7 +18,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../../core/haptics.dart';
 import '../../../core/motion.dart';
+import '../../../theme/app_colors.dart';
+import '../../../theme/app_palette.dart';
 
 /// How a piece moves while the page rests.
 enum SceneMotion {
@@ -97,6 +99,9 @@ String scenePieceAsset(String piece) => 'assets/svg/stories/$piece.svg';
 /// The frame every scene is drawn in.
 const kSceneAspect = 3 / 2;
 
+/// Duration of the one-shot tactile prop response (`380 ms`, never looping).
+const Duration kStoryPropPulseDuration = Duration(milliseconds: 380);
+
 /// One scene, drawn to fill a 3:2 frame.
 class StorySceneView extends StatefulWidget {
   const StorySceneView({
@@ -113,8 +118,8 @@ class StorySceneView extends StatefulWidget {
   /// it times their depth.
   final double parallax;
 
-  /// Whether the idle loop may run at all (the shelf's small covers keep
-  /// still; the open page breathes).
+  /// Whether the idle loop and tactile prop pulse may run (the shelf's small
+  /// covers keep still; the open page breathes and responds to touch).
   final bool animate;
 
   /// What the picture shows, for a screen reader. Null → decorative.
@@ -125,15 +130,37 @@ class StorySceneView extends StatefulWidget {
 }
 
 class StorySceneViewState extends State<StorySceneView>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _idle = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 6),
   );
 
+  /// One-shot 380 ms physical rebound controller for On-Task Tactile Prop
+  /// Response; stops immediately on completion.
+  late final AnimationController _propPulse = AnimationController(
+    vsync: this,
+    duration: kStoryPropPulseDuration,
+  );
+
+  int? _touchedIndex;
+  int _propTouchCount = 0;
+
   /// Visible for tests: the reduce-motion contract is pinned, not assumed.
   @visibleForTesting
   bool get idleLooping => _idle.isAnimating;
+
+  /// Index of the most recently touched prop layer in [StoryScene.layers].
+  @visibleForTesting
+  int? get lastTouchedPropIndex => _touchedIndex;
+
+  /// Total tactile prop touches handled by this scene view.
+  @visibleForTesting
+  int get propTouchCount => _propTouchCount;
+
+  /// Whether the 380 ms prop rebound pulse is currently in flight.
+  @visibleForTesting
+  bool get propResponding => _propPulse.isAnimating;
 
   bool get _moves =>
       widget.animate &&
@@ -143,11 +170,22 @@ class StorySceneViewState extends State<StorySceneView>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _syncIdle();
+    if (reduceMotion(context) && _propPulse.isAnimating) {
+      _propPulse
+        ..stop()
+        ..value = 0;
+    }
   }
 
   @override
   void didUpdateWidget(StorySceneView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.scene != widget.scene) {
+      _touchedIndex = null;
+      _propPulse
+        ..stop()
+        ..value = 0;
+    }
     if (oldWidget.animate != widget.animate ||
         oldWidget.scene != widget.scene) {
       _syncIdle();
@@ -164,8 +202,26 @@ class StorySceneViewState extends State<StorySceneView>
     }
   }
 
+  void _handlePropTap(int index) {
+    if (!mounted || !widget.animate) return;
+    Haptics.selection();
+    final still = reduceMotion(context);
+    setState(() {
+      _touchedIndex = index;
+      _propTouchCount++;
+    });
+    if (still) {
+      _propPulse
+        ..stop()
+        ..value = 0;
+      return;
+    }
+    _propPulse.forward(from: 0);
+  }
+
   @override
   void dispose() {
+    _propPulse.dispose();
     _idle.dispose();
     super.dispose();
   }
@@ -173,7 +229,9 @@ class StorySceneViewState extends State<StorySceneView>
   @override
   Widget build(BuildContext context) {
     final still = reduceMotion(context);
+    final palette = context.colors;
     final parallax = still ? 0.0 : widget.parallax.clamp(-1.0, 1.0);
+    final layers = widget.scene.layers;
     final picture = AspectRatio(
       aspectRatio: kSceneAspect,
       child: LayoutBuilder(
@@ -191,8 +249,16 @@ class StorySceneViewState extends State<StorySceneView>
                     excludeFromSemantics: true,
                   ),
                 ),
-                for (final layer in widget.scene.layers)
-                  _positioned(layer, w, h, parallax),
+                for (var i = 0; i < layers.length; i++)
+                  _positioned(
+                    index: i,
+                    layer: layers[i],
+                    w: w,
+                    h: h,
+                    parallax: parallax,
+                    still: still,
+                    palette: palette,
+                  ),
               ],
             ),
           );
@@ -205,7 +271,15 @@ class StorySceneViewState extends State<StorySceneView>
         : Semantics(image: true, label: label, child: picture);
   }
 
-  Widget _positioned(SceneLayer layer, double w, double h, double parallax) {
+  Widget _positioned({
+    required int index,
+    required SceneLayer layer,
+    required double w,
+    required double h,
+    required double parallax,
+    required bool still,
+    required AppPalette palette,
+  }) {
     final side = h * layer.size;
     final left = layer.x * w - side / 2 + parallax * layer.depth * w * .12;
     final top = layer.y * h - side;
@@ -226,6 +300,55 @@ class StorySceneViewState extends State<StorySceneView>
             _moved(layer, (_idle.value + layer.phase) % 1, side, child!),
       );
     }
+
+    if (widget.animate) {
+      piece = AnimatedBuilder(
+        animation: _propPulse,
+        child: piece,
+        builder: (context, child) {
+          final active =
+              !still && _touchedIndex == index && _propPulse.isAnimating;
+          if (!active) return child!;
+          final u = _propPulse.value.clamp(0.0, 1.0);
+          final envelope = math.sin(u * math.pi) * (1.0 - 0.30 * u);
+          final scale = 1.0 + 0.085 * envelope;
+          final tilt = 0.065 * math.sin(u * 2.0 * math.pi) * (1.0 - u);
+
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              IgnorePointer(
+                child: CustomPaint(
+                  painter: PropPaperRipplePainter(
+                    progress: u,
+                    ringColor: palette.paperGold,
+                    shadowColor: palette.paperShadow,
+                  ),
+                ),
+              ),
+              Transform.rotate(
+                angle: tilt,
+                alignment: Alignment.bottomCenter,
+                child: Transform.scale(
+                  scale: scale,
+                  alignment: Alignment.bottomCenter,
+                  child: child,
+                ),
+              ),
+            ],
+          );
+        },
+      );
+
+      piece = GestureDetector(
+        key: ValueKey('story_prop_${index}_${layer.piece}'),
+        behavior: HitTestBehavior.translucent,
+        excludeFromSemantics: true,
+        onTap: () => _handlePropTap(index),
+        child: piece,
+      );
+    }
+
     return Positioned(
       left: left,
       top: top,
@@ -267,4 +390,56 @@ class StorySceneViewState extends State<StorySceneView>
         );
     }
   }
+}
+
+/// Thin expanding paper-cut ripple ring drawn behind a touched story prop for
+/// 380 ms with a solid offset paper shadow — zero blur and zero `saveLayer`.
+class PropPaperRipplePainter extends CustomPainter {
+  const PropPaperRipplePainter({
+    required this.progress,
+    required this.ringColor,
+    required this.shadowColor,
+  });
+
+  final double progress;
+  final Color ringColor;
+  final Color shadowColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = progress.clamp(0.0, 1.0);
+    if (size.isEmpty || p <= 0.0 || p >= 1.0) return;
+
+    final center = Offset(size.width * 0.5, size.height * 0.56);
+    final maxR = size.shortestSide * 0.46;
+    final radius = maxR * (0.38 + 0.62 * Curves.easeOutCubic.transform(p));
+    final fade = (1.0 - p).clamp(0.0, 1.0);
+    final stroke = 1.8 * (0.55 + 0.45 * fade);
+
+    // 1. Crisp solid offset paper shadow ring.
+    canvas.drawCircle(
+      center + const Offset(1.6, 2.0),
+      radius,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..color = shadowColor.withValues(alpha: 0.34 * fade),
+    );
+
+    // 2. Golden paper-cut ripple ring.
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..color = ringColor.withValues(alpha: 0.85 * fade),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant PropPaperRipplePainter oldDelegate) =>
+      oldDelegate.progress != progress ||
+      oldDelegate.ringColor != ringColor ||
+      oldDelegate.shadowColor != shadowColor;
 }

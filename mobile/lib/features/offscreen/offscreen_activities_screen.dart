@@ -1,4 +1,4 @@
-/// «بدائل بلا شاشة» — the section the age gate points at.
+/// «بدائل بلا شاشة» — the section the age gate points at («ورق مقصوص»).
 ///
 /// The refusal shown to the parent of a child under two carried three
 /// activities inside its own message text, with a comment in the policy file
@@ -20,7 +20,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../api/tg_client.dart';
 import '../../l10n/app_localizations.dart';
-import 'package:almorabbi/widgets/ui/loading_view.dart';
+import '../../widgets/ui/loading_view.dart';
+import 'offscreen_paper_widgets.dart';
 
 /// Bands in the order a parent should see them, matching the policy file's
 /// own band names so a link from a refusal lands on the right section.
@@ -51,8 +52,10 @@ final offscreenActivitiesProvider =
       // Asset missing from the bundle — fall through to Arabic.
     }
   }
-  final raw = await rootBundle.loadString('assets/data/offscreen_activities.json');
-  return (jsonDecode(raw) as Map<String, dynamic>)['bands'] as Map<String, dynamic>;
+  final raw =
+      await rootBundle.loadString('assets/data/offscreen_activities.json');
+  return (jsonDecode(raw) as Map<String, dynamic>)['bands']
+      as Map<String, dynamic>;
 });
 
 class OffscreenActivitiesScreen extends ConsumerStatefulWidget {
@@ -85,13 +88,18 @@ class _OffscreenActivitiesScreenState
         error: (e, _) => Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
-            child: Text(l10n.offscreenUnavailable, textAlign: TextAlign.center),
+            child: Text(
+              l10n.offscreenUnavailable,
+              textAlign: TextAlign.center,
+            ),
           ),
         ),
         data: (bands) {
           final band = bands[_band] as Map<String, dynamic>?;
-          final activities =
-              (band?['activities'] as List<dynamic>? ?? const []);
+          final activities = (band?['activities'] as List<dynamic>? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .toList(growable: false);
+
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
             children: [
@@ -111,6 +119,11 @@ class _OffscreenActivitiesScreenState
                   ],
                 ),
               ),
+              const SizedBox(height: 16),
+              TactileActivityEnvelope(
+                band: _band,
+                activities: activities,
+              ),
               if (band?['note'] != null) ...[
                 const SizedBox(height: 16),
                 Text(
@@ -122,67 +135,14 @@ class _OffscreenActivitiesScreenState
                 ),
               ],
               const SizedBox(height: 16),
-              for (final raw in activities)
-                _ActivityCard(activity: raw as Map<String, dynamic>),
+              for (final activity in activities)
+                OffscreenPaperActivityCard(
+                  activity: activity,
+                  band: _band,
+                ),
             ],
           );
         },
-      ),
-    );
-  }
-}
-
-class _ActivityCard extends StatelessWidget {
-  const _ActivityCard({required this.activity});
-
-  final Map<String, dynamic> activity;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final materials =
-        (activity['materials'] as List<dynamic>? ?? const []).cast<String>();
-    return Card(
-      elevation: 0,
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    activity['title_ar'] as String? ?? '',
-                    style: theme.textTheme.titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                ),
-                Text(
-                  '${activity['minutes'] ?? 0} '
-                  '${AppLocalizations.of(context).missionMinutesShort}',
-                  style: theme.textTheme.labelMedium
-                      ?.copyWith(color: theme.colorScheme.outline),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              activity['instruction_ar'] as String? ?? '',
-              style: theme.textTheme.bodyMedium?.copyWith(height: 1.7),
-            ),
-            if (materials.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Text(
-                '${AppLocalizations.of(context).offscreenMaterials}: '
-                '${materials.join('، ')}',
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: theme.colorScheme.outline),
-              ),
-            ],
-          ],
-        ),
       ),
     );
   }

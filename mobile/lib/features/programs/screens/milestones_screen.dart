@@ -3,10 +3,8 @@
 /// (`GET /api/children/{id}/milestones`).
 ///
 /// Every text here is for the parent; none of it is ever shown in child mode.
-/// Without a birth month there is no timing and no reminder: the cards still
-/// appear for the child's age band (the "library"), under a prompt to add the
-/// month. A gender-specific card (puberty) is replaced by a prompt to complete
-/// the profile until the gender is known.
+/// Non-SVG milestone cards render tactile «ورق مقصوص» paper stamps
+/// ([MilestonePaperStamp]) while preserving medical card markers (`🩺`).
 library;
 
 import 'dart:async';
@@ -19,7 +17,10 @@ import '../../../core/analytics.dart';
 import '../../../core/app_routes.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/app_colors.dart';
+import '../../../theme/design_tokens.dart';
+import '../../../widgets/paper_engine/paper_surface.dart';
 import '../../../widgets/ui/loading_view.dart';
+import '../../journey/widgets/milestone_icon.dart';
 import '../../program/providers/settings_providers.dart';
 import '../data/programs_models.dart';
 import '../providers/programs_providers.dart';
@@ -86,7 +87,28 @@ class MilestonesScreen extends ConsumerWidget {
                   _MilestoneTile(childId: childId, milestone: x),
               ],
               if (m.isEmpty)
-                ProgramNote(emoji: '🧭', text: l10n.milestonesEmpty),
+                PaperCutCard(
+                  tone: PaperTone.adaptive,
+                  shadowOffset: const Offset(3, 4),
+                  padding: const EdgeInsets.all(Dt.s24),
+                  child: Column(
+                    children: [
+                      const MilestonePaperStamp(
+                        milestoneKey: 'milestones_empty',
+                        size: 48,
+                      ),
+                      const SizedBox(height: Dt.s12),
+                      Text(
+                        l10n.milestonesEmpty,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          height: 1.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               if (m.alertPolicy != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
@@ -113,18 +135,18 @@ class _Heading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
-    child: Semantics(
-      header: true,
-      child: Text(
-        text,
-        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-          fontWeight: FontWeight.w800,
-          color: context.colors.textSecondary,
+        padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+        child: Semantics(
+          header: true,
+          child: Text(
+            text,
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: context.colors.textSecondary,
+                ),
+          ),
         ),
-      ),
-    ),
-  );
+      );
 }
 
 /// "Add the birth month" / "set the gender" — opens the child's profile.
@@ -143,32 +165,49 @@ class _CompleteProfile extends ConsumerWidget {
     final profile = programChildProfile(ref, childId)?.profile;
     return ProgramSection(
       tone: SectionTone.highlight,
-      emoji: '🎂',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(text, style: TextStyle(color: context.colors.ink, height: 1.6)),
-          if (profile != null)
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton(
-                onPressed: () async {
-                  unawaited(
-                    Analytics.programAction('milestones', 'complete_profile'),
-                  );
-                  final container = programsContainerOf(context);
-                  final saved = await Navigator.of(
-                    context,
-                  ).push(AppRoutes.editChild(profile));
-                  if (saved == true) {
-                    container.invalidate(milestonesProvider(childId));
-                    container.invalidate(childrenListProvider);
-                    refreshProgramsSummary(container);
-                  }
-                },
-                child: Text(l10n.milestonesCompleteProfile),
-              ),
+          const MilestonePaperStamp(
+            milestoneKey: 'dev_profile_growth',
+            size: 36,
+            highlighted: true,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  text,
+                  style: TextStyle(color: context.colors.ink, height: 1.6),
+                ),
+                if (profile != null)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton(
+                      onPressed: () async {
+                        unawaited(
+                          Analytics.programAction(
+                            'milestones',
+                            'complete_profile',
+                          ),
+                        );
+                        final container = programsContainerOf(context);
+                        final saved = await Navigator.of(context)
+                            .push(AppRoutes.editChild(profile));
+                        if (saved == true) {
+                          container.invalidate(milestonesProvider(childId));
+                          container.invalidate(childrenListProvider);
+                          refreshProgramsSummary(container);
+                        }
+                      },
+                      child: Text(l10n.milestonesCompleteProfile),
+                    ),
+                  ),
+              ],
             ),
+          ),
         ],
       ),
     );
@@ -189,21 +228,43 @@ class _MilestoneTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final due = milestone.dueOn;
+    void openDetail() {
+      unawaited(Analytics.programAction('milestones', 'detail'));
+      Navigator.of(context)
+          .push(AppRoutes.milestoneDetail(childId, milestone.key));
+    }
+
     return ProgramSection(
       tone: highlight ? SectionTone.highlight : SectionTone.plain,
-      child: ProgramLinkRow(
-        emoji: milestone.medical ? '🩺' : '🧭',
-        label: milestone.title,
-        subtitle: [
-          if (milestone.alertBody != null) milestone.alertBody!,
-          if (due != null) l10n.milestonesDueOn(programDate(context, due)),
-        ].join('\n'),
-        onTap: () {
-          unawaited(Analytics.programAction('milestones', 'detail'));
-          Navigator.of(
-            context,
-          ).push(AppRoutes.milestoneDetail(childId, milestone.key));
-        },
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTap: openDetail,
+            child: MilestoneIcon(
+              milestoneKey: milestone.key,
+              emoji: '',
+              size: 38,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: ProgramLinkRow(
+              // Medical cards retain their explicit medical marker (`🩺`,
+              // pinned by programs_milestones_test.dart); non-medical cards
+              // rely exclusively on their drawn paper stamp.
+              emoji: milestone.medical ? '🩺' : null,
+              label: milestone.title,
+              subtitle: [
+                if (milestone.alertBody != null) milestone.alertBody!,
+                if (due != null) l10n.milestonesDueOn(programDate(context, due)),
+              ].join('\n'),
+              onTap: openDetail,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -228,9 +289,6 @@ class MilestoneDetailScreen extends ConsumerStatefulWidget {
 class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
   bool _redirected = false;
 
-  /// Not this child's card (other gender, unknown key, a stale push): open
-  /// the list instead of an error. A child that is not on this device opens
-  /// the programs overview.
   void _fallBack(Object error) {
     if (_redirected || error is! TgApiError || error.statusCode != 404) return;
     _redirected = true;
@@ -294,8 +352,13 @@ class _MilestoneBody extends StatelessWidget {
         if (m.alertTitle != null || m.alertBody != null)
           ProgramSection(
             tone: SectionTone.highlight,
-            emoji: m.medical ? '🩺' : '🧭',
+            emoji: m.medical ? '🩺' : null,
             title: m.alertTitle,
+            trailing: MilestoneIcon(
+              milestoneKey: m.key,
+              emoji: '',
+              size: 36,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -316,7 +379,6 @@ class _MilestoneBody extends StatelessWidget {
           ProgramSection(
             key: const ValueKey('milestone_red_flags'),
             tone: SectionTone.danger,
-            emoji: '🚩',
             title: l10n.milestonesRedFlags,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -325,14 +387,17 @@ class _MilestoneBody extends StatelessWidget {
                 if (m.medical)
                   Text(
                     l10n.milestonesMedicalNote,
-                    style: TextStyle(color: c.ink, fontSize: 12.5, height: 1.5),
+                    style: TextStyle(
+                      color: c.ink,
+                      fontSize: 12.5,
+                      height: 1.5,
+                    ),
                   ),
               ],
             ),
           ),
         if (m.quran.isNotEmpty)
           ProgramSection(
-            emoji: '📗',
             title: l10n.programsVerses,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -346,7 +411,6 @@ class _MilestoneBody extends StatelessWidget {
           ),
         if (!m.links.isEmpty)
           ProgramSection(
-            emoji: '➡️',
             title: l10n.milestonesLinks,
             child: ProgramLinksList(
               links: m.links,
