@@ -16,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/analytics.dart';
 import '../../../core/app_routes.dart';
 import '../../../core/kg_home_shortcut.dart';
+import '../../../core/motion.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../state/chat_notifier.dart' show tgClientProvider;
 import '../../../theme/app_colors.dart';
@@ -71,25 +72,30 @@ class KgHomeScreen extends ConsumerWidget {
     final canPop = Navigator.of(context).canPop();
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: 68,
         leading: canPop
             ? Tooltip(
                 message: l10n.kgHomeBackToAlmorabbi,
                 child: const BackButton(key: ValueKey('kg_back_to_almorabbi')),
               )
             : null,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(title),
-            Text(
-              l10n.kgHomeBrandTag,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: c.primary,
-                fontWeight: FontWeight.w700,
+        title: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(title),
+              const SizedBox(height: 2),
+              Text(
+                l10n.kgHomeBrandTag,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: c.isDark ? c.primary : c.primaryDeep,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
       body: overview.when(
@@ -415,7 +421,9 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
         Scrollable.ensureVisible(
           target,
           alignment: 0.9,
-          duration: const Duration(milliseconds: 250),
+          duration: reduceMotion(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 250),
         );
       }
     });

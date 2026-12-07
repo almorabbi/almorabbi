@@ -119,7 +119,7 @@ class _LetterAudioRow extends ConsumerWidget {
             sound ?? letter,
             textDirection: TextDirection.rtl,
             style: TextStyle(
-              color: c.primary,
+              color: c.isDark ? c.primary : c.primaryDeep,
               fontSize: 30,
               fontWeight: FontWeight.w800,
               height: 1.5,
@@ -232,7 +232,7 @@ class _KgWordCardTile extends ConsumerWidget {
                       child: Icon(
                         Icons.touch_app_outlined,
                         size: 16,
-                        color: c.primary,
+                        color: c.isDark ? c.primary : c.primaryDeep,
                       ),
                     ),
                     const SizedBox(width: 4),
@@ -242,7 +242,7 @@ class _KgWordCardTile extends ConsumerWidget {
                         textDirection: TextDirection.rtl,
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: c.primary,
+                          color: c.isDark ? c.primary : c.primaryDeep,
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
                           height: 1.5,
@@ -317,17 +317,20 @@ class _KgListenButton extends ConsumerWidget {
 
     return Semantics(
       button: true,
+      excludeSemantics: true,
+      onTap: onTap,
       label: playing ? l10n.kgHomeStopAudio : semanticLabel,
       child: OutlinedButton.icon(
         key: buttonKey,
         onPressed: onTap,
         style: OutlinedButton.styleFrom(
+          tapTargetSize: MaterialTapTargetSize.padded,
           visualDensity: compact ? VisualDensity.compact : VisualDensity.standard,
           padding: EdgeInsets.symmetric(
             horizontal: compact ? 10 : 12,
-            vertical: compact ? 4 : 8,
+            vertical: compact ? 8 : 10,
           ),
-          minimumSize: const Size(0, 36),
+          minimumSize: const Size(Dt.minTouch, Dt.minTouch),
         ),
         icon: loading
             ? const SizedBox(
@@ -402,7 +405,7 @@ class KgLetterVideoTile extends StatelessWidget {
                         Text(
                           l10n.kgHomeWatchTogether,
                           style: TextStyle(
-                            color: c.primary,
+                            color: c.isDark ? c.primary : c.primaryDeep,
                             fontWeight: FontWeight.w800,
                             fontSize: 15,
                             height: 1.4,

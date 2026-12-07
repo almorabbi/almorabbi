@@ -12,6 +12,7 @@ library;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/haptics.dart';
 import '../../core/motion.dart';
@@ -207,14 +208,16 @@ class _PaperFoldCardState extends State<PaperFoldCard>
                   child: faceChild,
                 ),
                 Positioned.fill(
-                  child: IgnorePointer(
-                    child: CustomPaint(
-                      painter: _PaperCreasePainter(
-                        axis: widget.axis,
-                        creaseColor: resolved.edge,
-                        lift: lift,
-                        shadowOffset: dynamicShadow,
-                        borderRadius: widget.borderRadius,
+                  child: ExcludeSemantics(
+                    child: IgnorePointer(
+                      child: CustomPaint(
+                        painter: _PaperCreasePainter(
+                          axis: widget.axis,
+                          creaseColor: resolved.edge,
+                          lift: lift,
+                          shadowOffset: dynamicShadow,
+                          borderRadius: widget.borderRadius,
+                        ),
                       ),
                     ),
                   ),
@@ -244,20 +247,36 @@ class _PaperFoldCardState extends State<PaperFoldCard>
     );
 
     if (interactive) {
-      folded = Semantics(
-        container: true,
-        button: true,
-        toggled: widget.unfolded,
-        label: widget.semanticLabel,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+      folded = FocusableActionDetector(
+        shortcuts: const <ShortcutActivator, Intent>{
+          SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+          SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+        },
+        actions: <Type, Action<Intent>>{
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              _handleTap();
+              return null;
+            },
+          ),
+        },
+        child: Semantics(
+          container: true,
+          button: true,
+          toggled: widget.unfolded,
+          label: widget.semanticLabel,
           onTap: _handleTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              minWidth: Dt.minTouchChild,
-              minHeight: Dt.minTouchChild,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTap: _handleTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minWidth: Dt.minTouchChild,
+                minHeight: Dt.minTouchChild,
+              ),
+              child: folded,
             ),
-            child: folded,
           ),
         ),
       );

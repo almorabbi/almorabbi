@@ -1021,15 +1021,17 @@ class PrayerSkyArcCard extends StatelessWidget {
         children: [
           SizedBox(
             height: 122,
-            child: RepaintBoundary(
-              child: CustomPaint(
-                key: const ValueKey('prayer_sky_arc_paint'),
-                painter: PrayerSkyArcPainter(
-                  activeStage: activeStage,
-                  totalStages: math.max(1, totalStages),
-                  enrolled: enrolled,
-                  rtl: rtl,
-                  palette: c,
+            child: ExcludeSemantics(
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  key: const ValueKey('prayer_sky_arc_paint'),
+                  painter: PrayerSkyArcPainter(
+                    activeStage: activeStage,
+                    totalStages: math.max(1, totalStages),
+                    enrolled: enrolled,
+                    rtl: rtl,
+                    palette: c,
+                  ),
                 ),
               ),
             ),
@@ -1046,7 +1048,7 @@ class PrayerSkyArcCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: c.paperIvory.withValues(alpha: 0.92),
+                    color: c.paperIvory.withValues(alpha: 0.96),
                   ),
                 ),
             ],

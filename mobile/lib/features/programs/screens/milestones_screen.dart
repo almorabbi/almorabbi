@@ -236,35 +236,22 @@ class _MilestoneTile extends StatelessWidget {
 
     return ProgramSection(
       tone: highlight ? SectionTone.highlight : SectionTone.plain,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            excludeFromSemantics: true,
-            onTap: openDetail,
-            child: MilestoneIcon(
-              milestoneKey: milestone.key,
-              emoji: '',
-              size: 38,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: ProgramLinkRow(
-              // Medical cards retain their explicit medical marker (`🩺`,
-              // pinned by programs_milestones_test.dart); non-medical cards
-              // rely exclusively on their drawn paper stamp.
-              emoji: milestone.medical ? '🩺' : null,
-              label: milestone.title,
-              subtitle: [
-                if (milestone.alertBody != null) milestone.alertBody!,
-                if (due != null) l10n.milestonesDueOn(programDate(context, due)),
-              ].join('\n'),
-              onTap: openDetail,
-            ),
-          ),
-        ],
+      child: ProgramLinkRow(
+        leading: MilestoneIcon(
+          milestoneKey: milestone.key,
+          emoji: '',
+          size: 38,
+        ),
+        // Medical cards retain their explicit medical marker (`🩺`,
+        // pinned by programs_milestones_test.dart); non-medical cards
+        // rely exclusively on their drawn paper stamp.
+        emoji: milestone.medical ? '🩺' : null,
+        label: milestone.title,
+        subtitle: [
+          if (milestone.alertBody != null) milestone.alertBody!,
+          if (due != null) l10n.milestonesDueOn(programDate(context, due)),
+        ].join('\n'),
+        onTap: openDetail,
       ),
     );
   }

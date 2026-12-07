@@ -105,11 +105,10 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
               ),
             ),
           ),
-          SizedBox(
-            height: 40,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
               children: [
                 _kindChip(null, l10n.adhkarKindAll),
                 const SizedBox(width: 8),
@@ -158,6 +157,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
   }
 
   Widget _kindChip(String? kind, String label) => ChoiceChip(
+        materialTapTargetSize: MaterialTapTargetSize.padded,
         label: Text(label),
         selected: _kind == kind,
         onSelected: (_) => setState(() => _kind = kind),
@@ -195,10 +195,12 @@ class _AdhkarCard extends StatelessWidget {
           child: Stack(
             children: [
               Positioned.fill(
-                child: IgnorePointer(
-                  child: CustomPaint(
-                    painter: AdhkarFiligreePainter(
-                      color: c.paperEmerald.withValues(alpha: 0.14),
+                child: ExcludeSemantics(
+                  child: IgnorePointer(
+                    child: CustomPaint(
+                      painter: AdhkarFiligreePainter(
+                        color: c.paperEmerald.withValues(alpha: 0.14),
+                      ),
                     ),
                   ),
                 ),
@@ -208,7 +210,9 @@ class _AdhkarCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      AdhkarKindSeal(kind: item.kind, size: 28),
+                      ExcludeSemantics(
+                        child: AdhkarKindSeal(kind: item.kind, size: 28),
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -216,7 +220,7 @@ class _AdhkarCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w800,
-                            color: c.isDark ? c.paperGold : c.paperEmerald,
+                            color: c.isDark ? c.paperGold : c.primaryDeep,
                           ),
                         ),
                       ),
@@ -263,7 +267,7 @@ class _AdhkarCard extends StatelessWidget {
                               item.displaySource,
                               style: TextStyle(
                                 fontSize: 12,
-                                color: resolved.ink.withValues(alpha: 0.72),
+                                color: resolved.ink.withValues(alpha: 0.94),
                               ),
                             ),
                           ),

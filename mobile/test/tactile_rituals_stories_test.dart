@@ -376,8 +376,13 @@ void main() {
 
       final urgent = find.byKey(const ValueKey('fasting_urgent'));
       final ladder = find.byKey(const ValueKey('fasting_crescent_ladder'));
+      final ladderPaint =
+          find.byKey(const ValueKey('fasting_crescent_ladder_paint'));
       expect(urgent, findsOneWidget);
       expect(ladder, findsOneWidget);
+      expect(ladderPaint, findsOneWidget);
+      expect(tester.getSize(ladderPaint).width, greaterThan(200));
+      expect(tester.getSize(ladderPaint).height, 112);
       expect(
         tester.getTopLeft(urgent).dy,
         lessThan(tester.getTopLeft(ladder).dy),

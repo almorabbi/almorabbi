@@ -9,6 +9,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/motion.dart';
 import '../../theme/design_tokens.dart';
@@ -143,6 +144,12 @@ class _PaperSpringPressableState extends State<PaperSpringPressable>
     );
   }
 
+  void _activate() {
+    if (!_enabled) return;
+    widget.onTapFeedback?.call();
+    widget.onTap?.call();
+  }
+
   void _handleTapDown(TapDownDetails _) {
     if (!_enabled) return;
     _driveTo(1.0);
@@ -151,8 +158,7 @@ class _PaperSpringPressableState extends State<PaperSpringPressable>
   void _handleTapUp(TapUpDetails _) {
     if (!_enabled) return;
     _driveTo(0.0);
-    widget.onTapFeedback?.call();
-    widget.onTap?.call();
+    _activate();
   }
 
   void _handleTapCancel() {
@@ -179,32 +185,50 @@ class _PaperSpringPressableState extends State<PaperSpringPressable>
           )
         : widget.child;
 
-    return Semantics(
-      container: true,
-      button: true,
+    return FocusableActionDetector(
       enabled: _enabled,
-      label: widget.semanticLabel,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: _enabled ? _handleTapDown : null,
-        onTapUp: _enabled ? _handleTapUp : null,
-        onTapCancel: _enabled ? _handleTapCancel : null,
-        child: AnimatedBuilder(
-          animation: _controller,
-          child: constrained,
-          builder: (context, child) {
-            final t = reduced ? 0.0 : _controller.value.clamp(-0.25, 1.35);
-            final scale = 1.0 - (1.0 - widget.pressedScale) * t;
-            final dx = widget.pressedOffset.dx * t;
-            final dy = widget.pressedOffset.dy * t;
-            return Transform.translate(
-              offset: Offset(dx, dy),
-              child: Transform.scale(
-                scale: scale,
-                child: child,
-              ),
-            );
+      shortcuts: const <ShortcutActivator, Intent>{
+        SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+        SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+      },
+      actions: <Type, Action<Intent>>{
+        ActivateIntent: CallbackAction<ActivateIntent>(
+          onInvoke: (_) {
+            _activate();
+            return null;
           },
+        ),
+      },
+      child: Semantics(
+        container: true,
+        button: true,
+        enabled: _enabled,
+        label: widget.semanticLabel,
+        excludeSemantics: widget.semanticLabel != null,
+        onTap: _enabled ? _activate : null,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onTapDown: _enabled ? _handleTapDown : null,
+          onTapUp: _enabled ? _handleTapUp : null,
+          onTapCancel: _enabled ? _handleTapCancel : null,
+          child: AnimatedBuilder(
+            animation: _controller,
+            child: constrained,
+            builder: (context, child) {
+              final t = reduced ? 0.0 : _controller.value.clamp(-0.25, 1.35);
+              final scale = 1.0 - (1.0 - widget.pressedScale) * t;
+              final dx = widget.pressedOffset.dx * t;
+              final dy = widget.pressedOffset.dy * t;
+              return Transform.translate(
+                offset: Offset(dx, dy),
+                child: Transform.scale(
+                  scale: scale,
+                  child: child,
+                ),
+              );
+            },
+          ),
         ),
       ),
     );

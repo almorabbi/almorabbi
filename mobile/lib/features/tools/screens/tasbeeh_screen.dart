@@ -8,6 +8,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -121,9 +122,11 @@ class _TasbeehScreenState extends ConsumerState<TasbeehScreen> {
                   child: Wrap(
                     alignment: WrapAlignment.center,
                     spacing: 8,
+                    runSpacing: 8,
                     children: [
                       for (final t in kTasbeehTargets)
                         ChoiceChip(
+                          materialTapTargetSize: MaterialTapTargetSize.padded,
                           label: Text(
                             t == null ? l10n.tasbeehFree : arabicDigits(t),
                           ),
@@ -142,17 +145,21 @@ class _TasbeehScreenState extends ConsumerState<TasbeehScreen> {
                   ),
                   child: ContentDirectionality(
                     languageCode: 'ar',
-                    child: SizedBox(
-                      height: 40,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: kTasbeehPhrases.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 8),
-                        itemBuilder: (context, i) => ChoiceChip(
-                          label: Text(kTasbeehPhrases[i]),
-                          selected: _phrase == i,
-                          onSelected: (_) => setState(() => _phrase = i),
-                        ),
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          for (var i = 0; i < kTasbeehPhrases.length; i++) ...[
+                            if (i > 0) const SizedBox(width: 8),
+                            ChoiceChip(
+                              materialTapTargetSize:
+                                  MaterialTapTargetSize.padded,
+                              label: Text(kTasbeehPhrases[i]),
+                              selected: _phrase == i,
+                              onSelected: (_) => setState(() => _phrase = i),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                   ),
@@ -160,54 +167,71 @@ class _TasbeehScreenState extends ConsumerState<TasbeehScreen> {
 
                 // ── Tactile rosary stage ────────────────────────────────────
                 Expanded(
-                  child: Semantics(
-                    button: true,
-                    hint: l10n.tasbeehTapHint,
-                    child: GestureDetector(
-                      key: const ValueKey('tasbeeh_stage_tap'),
-                      behavior: HitTestBehavior.opaque,
+                  child: FocusableActionDetector(
+                    shortcuts: const <ShortcutActivator, Intent>{
+                      SingleActivator(LogicalKeyboardKey.enter):
+                          ActivateIntent(),
+                      SingleActivator(LogicalKeyboardKey.space):
+                          ActivateIntent(),
+                    },
+                    actions: <Type, Action<Intent>>{
+                      ActivateIntent: CallbackAction<ActivateIntent>(
+                        onInvoke: (_) {
+                          _increment();
+                          return null;
+                        },
+                      ),
+                    },
+                    child: Semantics(
+                      button: true,
+                      label: l10n.tasbeehTitle,
+                      hint: l10n.tasbeehTapHint,
                       onTap: _increment,
-                      child: Center(
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
-                          ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              ContentDirectionality(
-                                languageCode: 'ar',
-                                child: Text(
-                                  kTasbeehPhrases[_phrase],
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 24,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppTheme.textPrimary,
+                      child: GestureDetector(
+                        key: const ValueKey('tasbeeh_stage_tap'),
+                        behavior: HitTestBehavior.opaque,
+                        excludeFromSemantics: true,
+                        onTap: _increment,
+                        child: Center(
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 8,
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                ContentDirectionality(
+                                  languageCode: 'ar',
+                                  child: Text(
+                                    kTasbeehPhrases[_phrase],
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 24,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppTheme.textPrimary,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(height: 12),
-                              TasbeehBeadCord(
-                                count: _state.count,
-                                target: target,
-                                complete: complete,
-                                onAdvance: _increment,
-                                centerChild: PaperCutCard(
-                                  tone: complete
-                                      ? PaperTone.gold
-                                      : PaperTone.emerald,
-                                  borderRadius: 999,
-                                  shadowOffset: const Offset(3, 4),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 20,
-                                    vertical: 18,
-                                  ),
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
+                                const SizedBox(height: 12),
+                                TasbeehBeadCord(
+                                  count: _state.count,
+                                  target: target,
+                                  complete: complete,
+                                  onAdvance: _increment,
+                                  centerChild: PaperCutCard(
+                                    tone: complete
+                                        ? PaperTone.gold
+                                        : PaperTone.emerald,
+                                    borderRadius: 999,
+                                    shadowOffset: const Offset(3, 4),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 20,
+                                      vertical: 18,
+                                    ),
                                     child: Text(
                                       arabicDigits(_state.count),
+                                      textAlign: TextAlign.center,
                                       style: TextStyle(
                                         fontSize: 48,
                                         fontWeight: FontWeight.w800,
@@ -218,7 +242,6 @@ class _TasbeehScreenState extends ConsumerState<TasbeehScreen> {
                                     ),
                                   ),
                                 ),
-                              ),
                               const SizedBox(height: 12),
                               if (target != null)
                                 SizedBox(
@@ -257,6 +280,7 @@ class _TasbeehScreenState extends ConsumerState<TasbeehScreen> {
                         ),
                       ),
                     ),
+                  ),
                   ),
                 ),
               ],

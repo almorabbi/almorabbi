@@ -430,15 +430,18 @@ class FastingCrescentLadderBanner extends StatelessWidget {
       shadowOffset: const Offset(3, 4),
       padding: const EdgeInsets.all(10),
       child: SizedBox(
+        width: double.infinity,
         height: 112,
-        child: RepaintBoundary(
-          child: CustomPaint(
-            key: const ValueKey('fasting_crescent_ladder_paint'),
-            painter: FastingCrescentLadderPainter(
-              stepsCount: math.max(3, stepsCount),
-              currentStepIndex: currentStepIndex,
-              rtl: rtl,
-              palette: c,
+        child: ExcludeSemantics(
+          child: RepaintBoundary(
+            child: CustomPaint(
+              key: const ValueKey('fasting_crescent_ladder_paint'),
+              painter: FastingCrescentLadderPainter(
+                stepsCount: math.max(3, stepsCount),
+                currentStepIndex: currentStepIndex,
+                rtl: rtl,
+                palette: c,
+              ),
             ),
           ),
         ),

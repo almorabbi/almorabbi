@@ -360,37 +360,43 @@ class KgPaperDioramaBanner extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     if (subtitle != null)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: kPaperHillNear.withValues(alpha: .58),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: kPaperIvory.withValues(alpha: .22),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
                           ),
-                        ),
-                        child: ContentText(
-                          subtitle!,
-                          style: TextStyle(
-                            color: c.paperIvory,
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                            height: 1.5,
+                          decoration: BoxDecoration(
+                            color: kPaperHillNear.withValues(alpha: .58),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: kPaperIvory.withValues(alpha: .22),
+                            ),
+                          ),
+                          child: ContentText(
+                            subtitle!,
+                            style: TextStyle(
+                              color: c.paperIvory,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              height: 1.5,
+                            ),
                           ),
                         ),
                       )
                     else if (!enrolled)
-                      Text(
-                        l10n.kgAtelierDioramaWelcome,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: c.paperIvory,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          height: 1.45,
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        child: Text(
+                          l10n.kgAtelierDioramaWelcome,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: c.paperIvory,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            height: 1.45,
+                          ),
                         ),
                       ),
                     if (todayCard != null) ...[
@@ -526,12 +532,12 @@ class _KgDioramaSkyHillsPainter extends CustomPainter {
       Paint()..color = isDark ? const Color(0xFF0A5246) : kPaperHillMid,
     );
 
-    // Tiny paper sprouts on the hills
-    drawPaperSprout(canvas, Offset(26, hillTop + 44), 22);
+    // Tiny paper sprouts tucked toward the outer hill edges away from subtitle copy
+    drawPaperSprout(canvas, Offset(12, hillTop + 50), 17);
     drawPaperSprout(
       canvas,
-      Offset(w - 30, hillTop + 38),
-      20,
+      Offset(w - 12, hillTop + 46),
+      16,
       leafColor: kPaperSproutLight,
     );
 
@@ -919,9 +925,12 @@ class KgWeekStationCard extends StatelessWidget {
         ? kPaperGold
         : (week.complete ? c.primary.withValues(alpha: .45) : c.track);
     final cardFill = current
-        ? (c.isDark
-              ? c.primary.withValues(alpha: .16)
-              : kPaperGold.withValues(alpha: .12))
+        ? Color.alphaBlend(
+            c.isDark
+                ? c.primary.withValues(alpha: .16)
+                : kPaperGold.withValues(alpha: .12),
+            c.surface,
+          )
         : c.surface;
     final shadowColor = current
         ? (c.isDark ? c.paperShadow : kPaperGold.withValues(alpha: .55))
@@ -939,7 +948,9 @@ class KgWeekStationCard extends StatelessWidget {
               Text(
                 heading,
                 style: TextStyle(
-                  color: current ? c.primary : c.ink,
+                  color: current
+                      ? (c.isDark ? c.primary : c.primaryDeep)
+                      : c.ink,
                   fontWeight: FontWeight.w800,
                   fontSize: 14,
                   height: 1.4,
@@ -1747,9 +1758,12 @@ class KgDayCelebrationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return KgPaperCard(
-      fill: c.isDark
-          ? c.primary.withValues(alpha: .14)
-          : kPaperGold.withValues(alpha: .14),
+      fill: Color.alphaBlend(
+        c.isDark
+            ? c.primary.withValues(alpha: .14)
+            : kPaperGold.withValues(alpha: .14),
+        c.surface,
+      ),
       borderColor: kPaperGold,
       borderWidth: 1.8,
       shadowColor: c.isDark ? c.paperShadow : kPaperGold.withValues(alpha: .48),
@@ -1801,11 +1815,19 @@ class KgMiniHillsStripPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
 
+    // Keep eight-point stars in the lower-left half away from the Arabic title
+    // in the upper-right region.
     drawEightPointStar(
       canvas,
-      Offset(w * 0.88, 16),
+      Offset(w * 0.11, math.max(22.0, h - 28.0)),
       4.5,
       kPaperGold.withValues(alpha: .45 * opacity),
+    );
+    drawEightPointStar(
+      canvas,
+      Offset(w * 0.23, math.max(28.0, h - 18.0)),
+      3.4,
+      kPaperStarTeal.withValues(alpha: .55 * opacity),
     );
 
     final far = Path()
@@ -1846,7 +1868,7 @@ class KgPaperNumberedSteps extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final accent = accentColor ?? c.primary;
+    final accent = accentColor ?? (c.isDark ? c.primary : c.primaryDeep);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1862,22 +1884,30 @@ class KgPaperNumberedSteps extends StatelessWidget {
                     radius: 13,
                     offset: const Offset(1.5, 2),
                   ),
-                  child: Container(
-                    width: 26,
-                    height: 26,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: .15),
-                      borderRadius: BorderRadius.circular(13),
-                      border: Border.all(color: accent.withValues(alpha: .45)),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minWidth: 26,
+                      minHeight: 26,
                     ),
-                    child: Text(
-                      '${i + 1}.',
-                      style: TextStyle(
-                        color: accent,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 12.5,
-                        height: 1.1,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 3,
+                      ),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: .15),
+                        borderRadius: BorderRadius.circular(13),
+                        border: Border.all(color: accent.withValues(alpha: .45)),
+                      ),
+                      child: Text(
+                        '${i + 1}.',
+                        style: TextStyle(
+                          color: accent,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 12.5,
+                          height: 1.1,
+                        ),
                       ),
                     ),
                   ),

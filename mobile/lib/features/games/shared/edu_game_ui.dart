@@ -118,7 +118,9 @@ class _StudioHeroCard extends StatelessWidget {
                     Text(
                       badgeText,
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: colors.paperEmerald,
+                            color: colors.isDark
+                                ? colors.paperGold
+                                : colors.primaryDeep,
                             fontWeight: FontWeight.w800,
                           ),
                     ),
@@ -480,8 +482,7 @@ class _PaperStationNode extends StatelessWidget {
                           children: [
                             Text(
                               tier.localizedLabel(context),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                              maxLines: 3,
                               style: Theme.of(context)
                                   .textTheme
                                   .labelMedium
@@ -543,16 +544,18 @@ class _StationMedallion extends StatelessWidget {
         fill: bg,
         shadow: colors.paperShadow,
       ),
-      child: SizedBox(
-        width: 46,
-        height: 46,
-        child: Center(
-          child: Text(
-            '$level',
-            style: TextStyle(
-              color: fg,
-              fontSize: 19,
-              fontWeight: FontWeight.w900,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: 46, minHeight: 46),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Center(
+            child: Text(
+              '$level',
+              style: TextStyle(
+                color: fg,
+                fontSize: 19,
+                fontWeight: FontWeight.w900,
+              ),
             ),
           ),
         ),
@@ -708,11 +711,15 @@ class _PauseButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return SizedBox(
-      width: double.infinity,
-      height: Dt.minTouchChild,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(
+        minWidth: double.infinity,
+        minHeight: Dt.minTouchChild,
+      ),
       child: ElevatedButton.icon(
         style: ElevatedButton.styleFrom(
+          minimumSize: const Size.fromHeight(Dt.minTouchChild),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           backgroundColor: primary ? colors.paperEmerald : colors.surfaceAlt,
           foregroundColor: primary ? colors.paperIvory : colors.ink,
           elevation: 0,
@@ -822,7 +829,7 @@ class EduResultDialog extends StatelessWidget {
               child: Text(
                 l10n.eduGameNextLevel,
                 style: TextStyle(
-                  color: colors.paperEmerald,
+                  color: colors.isDark ? colors.paperGold : colors.primaryDeep,
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
                 ),
@@ -931,7 +938,7 @@ Future<void> showEduClosingScreen({
             child: Text(
               l10n.gameClosingLeave,
               style: TextStyle(
-                color: colors.paperEmerald,
+                color: colors.isDark ? colors.paperGold : colors.primaryDeep,
                 fontWeight: FontWeight.w800,
               ),
             ),

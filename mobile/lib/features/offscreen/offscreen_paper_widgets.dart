@@ -231,7 +231,7 @@ class _TactileActivityEnvelopeState extends State<TactileActivityEnvelope>
                         style: TextStyle(
                           fontSize: 13,
                           height: 1.45,
-                          color: c.paperIvory.withValues(alpha: 0.86),
+                          color: c.paperIvory.withValues(alpha: 0.95),
                         ),
                       ),
                     ],
@@ -485,7 +485,7 @@ class OffscreenPaperActivityCard extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
-                  color: resolved.ink.withValues(alpha: 0.78),
+                  color: resolved.ink.withValues(alpha: 0.95),
                 ),
               ),
               const SizedBox(height: 8),
@@ -493,7 +493,9 @@ class OffscreenPaperActivityCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                ActivityCategoryMedallion(motif: motif, size: 38),
+                ExcludeSemantics(
+                  child: ActivityCategoryMedallion(motif: motif, size: 38),
+                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -540,7 +542,7 @@ class OffscreenPaperActivityCard extends StatelessWidget {
               Text(
                 '${l10n.offscreenMaterials}: ${materials.join('، ')}',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: resolved.ink.withValues(alpha: 0.75),
+                      color: resolved.ink.withValues(alpha: 0.95),
                       fontWeight: FontWeight.w600,
                     ),
               ),

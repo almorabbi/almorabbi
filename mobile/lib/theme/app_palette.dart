@@ -181,7 +181,7 @@ class AppPalette {
     tipGradient: [Color(0xFF3B2E10), Color(0xFF4D3C14)],
     tipInk: Color(0xFFFDE68A),
     paperIvory: Color(0xFFFBF1DE),
-    paperEmerald: Color(0xFF12806D),
+    paperEmerald: Color(0xFF0E6E5D),
     paperShadow: Color(0xFF04211B),
     paperGold: Color(0xFFF7C548),
     // The same hills at night: the sky and the valley in the art's ink, the

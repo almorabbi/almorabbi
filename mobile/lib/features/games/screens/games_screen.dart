@@ -91,10 +91,12 @@ class _PaperNoticeBanner extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 14, 19, 18),
         child: Row(
           children: [
-            BrandGlyph(
-              BrandIcon.crescent,
-              size: 24,
-              color: colors.paperEmerald,
+            ExcludeSemantics(
+              child: BrandGlyph(
+                BrandIcon.crescent,
+                size: 24,
+                color: colors.isDark ? colors.paperGold : colors.primaryDeep,
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -246,10 +248,14 @@ class _FamilyPuzzlesHeroCard extends StatelessWidget {
                               color: colors.accent.withValues(alpha: 0.16),
                               borderRadius: BorderRadius.circular(Dt.rButton),
                             ),
-                            child: BrandGlyph(
-                              BrandIcon.lantern,
-                              size: 24,
-                              color: colors.accentDeep,
+                            child: ExcludeSemantics(
+                              child: BrandGlyph(
+                                BrandIcon.lantern,
+                                size: 24,
+                                color: colors.isDark
+                                    ? colors.paperGold
+                                    : colors.tipInk,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -263,7 +269,9 @@ class _FamilyPuzzlesHeroCard extends StatelessWidget {
                                       .textTheme
                                       .labelSmall
                                       ?.copyWith(
-                                        color: colors.accentDeep,
+                                        color: colors.isDark
+                                            ? colors.paperGold
+                                            : colors.tipInk,
                                         fontWeight: FontWeight.w800,
                                       ),
                                 ),

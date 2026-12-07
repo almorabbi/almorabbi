@@ -117,8 +117,12 @@ class KgLetterGlyphSpec {
               for (final d in rawDots)
                 if (d is Map)
                   Offset(
-                    (d['x'] as num?)?.toDouble() ?? 300,
-                    (d['y'] as num?)?.toDouble() ?? 250,
+                    (d['cx'] as num?)?.toDouble() ??
+                        (d['x'] as num?)?.toDouble() ??
+                        300,
+                    (d['cy'] as num?)?.toDouble() ??
+                        (d['y'] as num?)?.toDouble() ??
+                        250,
                   ),
             ]
           : const [],
@@ -272,24 +276,13 @@ class KgLetterStrokesBook {
 }
 
 final RegExp _svgTokenRe = RegExp(r'[A-Za-z]|-?\d+(?:\.\d+)?');
+final Expando<Rect> _glyphBoundsCache = Expando<Rect>('kgGlyphUnifiedBounds');
 
 /// Parses an SVG path string (`M`, `L`, `Q`, `Z` — and relative lowercase
-/// equivalents) in `[sourceCanvas] × [sourceCanvas]` coordinates into a
-/// `dart:ui` [Path] fitted inside [targetSize].
-Path parseKgSvgPath(
-  String d, {
-  required Size targetSize,
-  double sourceCanvas = 600.0,
-}) {
+/// equivalents) in raw `sourceCanvas` coordinates (`600×600`) without scaling.
+Path parseRawKgSvgPath(String d) {
   final path = Path();
-  if (d.isEmpty || targetSize.isEmpty || sourceCanvas <= 0) return path;
-
-  final side = math.min(targetSize.width, targetSize.height);
-  final scale = side / sourceCanvas;
-  final dx = (targetSize.width - side) / 2.0;
-  final dy = (targetSize.height - side) / 2.0;
-
-  Offset mapPt(double x, double y) => Offset(dx + x * scale, dy + y * scale);
+  if (d.isEmpty) return path;
 
   final tokens = _svgTokenRe
       .allMatches(d)
@@ -325,8 +318,7 @@ Path parseKgSvgPath(
         curY = nextNum();
         startX = curX;
         startY = curY;
-        final p = mapPt(curX, curY);
-        path.moveTo(p.dx, p.dy);
+        path.moveTo(curX, curY);
         cmd = 'L';
       case 'm':
         if (!hasNumber()) break;
@@ -335,24 +327,21 @@ Path parseKgSvgPath(
         curY += nextNum();
         startX = curX;
         startY = curY;
-        final p = mapPt(curX, curY);
-        path.moveTo(p.dx, p.dy);
+        path.moveTo(curX, curY);
         cmd = 'l';
       case 'L':
         while (hasNumber()) {
           curX = nextNum();
           if (!hasNumber()) break;
           curY = nextNum();
-          final p = mapPt(curX, curY);
-          path.lineTo(p.dx, p.dy);
+          path.lineTo(curX, curY);
         }
       case 'l':
         while (hasNumber()) {
           curX += nextNum();
           if (!hasNumber()) break;
           curY += nextNum();
-          final p = mapPt(curX, curY);
-          path.lineTo(p.dx, p.dy);
+          path.lineTo(curX, curY);
         }
       case 'Q':
         while (hasNumber()) {
@@ -363,9 +352,7 @@ Path parseKgSvgPath(
           curX = nextNum();
           if (!hasNumber()) break;
           curY = nextNum();
-          final cp = mapPt(cx, cy);
-          final ep = mapPt(curX, curY);
-          path.quadraticBezierTo(cp.dx, cp.dy, ep.dx, ep.dy);
+          path.quadraticBezierTo(cx, cy, curX, curY);
         }
       case 'q':
         while (hasNumber()) {
@@ -376,9 +363,7 @@ Path parseKgSvgPath(
           curX += nextNum();
           if (!hasNumber()) break;
           curY += nextNum();
-          final cp = mapPt(cx, cy);
-          final ep = mapPt(curX, curY);
-          path.quadraticBezierTo(cp.dx, cp.dy, ep.dx, ep.dy);
+          path.quadraticBezierTo(cx, cy, curX, curY);
         }
       case 'Z':
       case 'z':
@@ -393,16 +378,122 @@ Path parseKgSvgPath(
   return path;
 }
 
+/// Computes and caches the unified bounding box of [spec] in raw `600×600`
+/// coordinates (combining `glyphD`, `strokes`, start/end points, and `dots`),
+/// enforcing a minimum `220×220` span so single dots or short strokes never
+/// over-inflate.
+Rect computeKgGlyphUnifiedBounds(
+  KgLetterGlyphSpec spec, {
+  double sourceCanvas = 600.0,
+  double minSpan = 220.0,
+}) {
+  final cached = _glyphBoundsCache[spec];
+  if (cached != null) return cached;
+
+  Rect? merged;
+  void include(Rect r) {
+    if (r.isEmpty && r.width == 0 && r.height == 0) return;
+    merged = merged == null ? r : merged!.expandToInclude(r);
+  }
+
+  final rawGlyph = parseRawKgSvgPath(spec.glyphD);
+  if (spec.glyphD.isNotEmpty) {
+    final gb = rawGlyph.getBounds();
+    if (!gb.isEmpty) include(gb);
+  }
+
+  for (final s in spec.strokes) {
+    if (s.d.isNotEmpty) {
+      final sb = parseRawKgSvgPath(s.d).getBounds();
+      if (sb.width > 0 || sb.height > 0) include(sb);
+    }
+    include(Rect.fromCircle(center: s.start, radius: 10));
+    include(Rect.fromCircle(center: s.end, radius: 6));
+  }
+
+  for (final dot in spec.dots) {
+    include(Rect.fromCircle(center: dot, radius: 19));
+  }
+
+  final fallbackCenter = Offset(sourceCanvas / 2.0, sourceCanvas / 2.0);
+  final raw =
+      merged ??
+      Rect.fromCenter(center: fallbackCenter, width: minSpan, height: minSpan);
+  final center = raw.center;
+  final result = Rect.fromCenter(
+    center: center,
+    width: math.max(raw.width, minSpan),
+    height: math.max(raw.height, minSpan),
+  );
+  _glyphBoundsCache[spec] = result;
+  return result;
+}
+
+({double scale, Offset origin, Offset targetCenter}) _resolveKgTransform({
+  required Size targetSize,
+  required double sourceCanvas,
+  KgLetterGlyphSpec? spec,
+}) {
+  if (spec == null) {
+    final side = math.min(targetSize.width, targetSize.height);
+    final scale = side / sourceCanvas;
+    return (
+      scale: scale,
+      origin: Offset(sourceCanvas / 2.0, sourceCanvas / 2.0),
+      targetCenter: Offset(targetSize.width / 2.0, targetSize.height / 2.0),
+    );
+  }
+  final bounds = computeKgGlyphUnifiedBounds(spec, sourceCanvas: sourceCanvas);
+  // Target ~66% of tray height (within 62%–70% sweet spot) and at most 78% of width.
+  final scaleY = (targetSize.height * 0.66) / bounds.height;
+  final scaleX = (targetSize.width * 0.78) / bounds.width;
+  final scale = math.min(scaleX, scaleY);
+  return (
+    scale: scale,
+    origin: bounds.center,
+    targetCenter: Offset(targetSize.width / 2.0, targetSize.height / 2.0),
+  );
+}
+
+/// Parses an SVG path string (`M`, `L`, `Q`, `Z` — and relative lowercase
+/// equivalents) in `[sourceCanvas] × [sourceCanvas]` coordinates into a
+/// `dart:ui` [Path] fitted inside [targetSize]. When [spec] is provided,
+/// applies the unified auto-zoom & centering transform for that letter.
+Path parseKgSvgPath(
+  String d, {
+  required Size targetSize,
+  double sourceCanvas = 600.0,
+  KgLetterGlyphSpec? spec,
+}) {
+  if (d.isEmpty || targetSize.isEmpty || sourceCanvas <= 0) return Path();
+  final raw = parseRawKgSvgPath(d);
+  final tf = _resolveKgTransform(
+    targetSize: targetSize,
+    sourceCanvas: sourceCanvas,
+    spec: spec,
+  );
+  final matrix = Matrix4.identity()
+    ..translateByDouble(tf.targetCenter.dx, tf.targetCenter.dy, 0.0, 1.0)
+    ..scaleByDouble(tf.scale, tf.scale, 1.0, 1.0)
+    ..translateByDouble(-tf.origin.dx, -tf.origin.dy, 0.0, 1.0);
+  return raw.transform(matrix.storage);
+}
+
 Offset mapKgCanvasPoint(
   Offset pt, {
   required Size targetSize,
   double sourceCanvas = 600.0,
+  KgLetterGlyphSpec? spec,
 }) {
-  final side = math.min(targetSize.width, targetSize.height);
-  final scale = side / sourceCanvas;
-  final dx = (targetSize.width - side) / 2.0;
-  final dy = (targetSize.height - side) / 2.0;
-  return Offset(dx + pt.dx * scale, dy + pt.dy * scale);
+  final tf = _resolveKgTransform(
+    targetSize: targetSize,
+    sourceCanvas: sourceCanvas,
+    spec: spec,
+  );
+  return Offset(
+    tf.targetCenter.dx + (pt.dx - tf.origin.dx) * tf.scale,
+    tf.targetCenter.dy + (pt.dy - tf.origin.dy) * tf.scale,
+  );
 }
 
 // ── Smart Gesture Recognizer for Sand Drawing Inside Vertical ListView ──────
@@ -561,6 +652,7 @@ class _KgSandTrayStudioState extends State<KgSandTrayStudio>
   }
 
   void _onPanStart(Offset localPos, Size canvasSize, KgLetterGlyphSpec spec) {
+    unawaited(Haptics.sandBrush());
     _lastCanvasSize = canvasSize;
     final clamped = _clampToSand(localPos, canvasSize);
     setState(() {
@@ -650,6 +742,7 @@ class _KgSandTrayStudioState extends State<KgSandTrayStudio>
                 s.d,
                 targetSize: canvasSize,
                 sourceCanvas: _sourceCanvas,
+                spec: spec,
               ),
           ]
         : [
@@ -657,6 +750,7 @@ class _KgSandTrayStudioState extends State<KgSandTrayStudio>
               spec.glyphD,
               targetSize: canvasSize,
               sourceCanvas: _sourceCanvas,
+              spec: spec,
             ),
           ];
 
@@ -677,6 +771,7 @@ class _KgSandTrayStudioState extends State<KgSandTrayStudio>
           dot,
           targetSize: canvasSize,
           sourceCanvas: _sourceCanvas,
+          spec: spec,
         ),
       );
     }
@@ -754,7 +849,7 @@ class _KgSandTrayStudioState extends State<KgSandTrayStudio>
                       spec.summaryBadge,
                       textDirection: TextDirection.rtl,
                       style: TextStyle(
-                        color: c.primary,
+                        color: c.isDark ? c.primary : c.primaryDeep,
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
                       ),
@@ -814,52 +909,64 @@ class _KgSandTrayStudioState extends State<KgSandTrayStudio>
                       constraints.maxWidth,
                       constraints.maxHeight,
                     );
-                    return ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: RawGestureDetector(
-                        key: const ValueKey('kg_sand_tray_canvas'),
-                        behavior: HitTestBehavior.opaque,
-                        gestures: <Type, GestureRecognizerFactory>{
-                          _EagerSandPanRecognizer:
-                              GestureRecognizerFactoryWithHandlers<
-                                _EagerSandPanRecognizer
-                              >(_EagerSandPanRecognizer.new, (instance) {
-                                instance.onStart = (details) => _onPanStart(
-                                  details.localPosition,
-                                  canvasSize,
-                                  spec,
-                                );
-                                instance.onUpdate = (details) => _onPanUpdate(
-                                  details.localPosition,
-                                  canvasSize,
-                                  spec,
-                                );
-                              }),
-                        },
-                        child: AnimatedBuilder(
-                          animation: _demoController,
-                          builder: (context, _) => CustomPaint(
-                            size: canvasSize,
-                            painter: _KgSandBedPainter(
-                              spec: spec,
-                              sourceCanvas: _sourceCanvas,
-                              baselineY: _baselineY,
-                              userStrokes: _userStrokes,
-                              strokeRevision: _userStrokes.fold<int>(
-                                0,
-                                (sum, s) => sum + s.length,
+                    return Semantics(
+                      container: true,
+                      label: '${l10n.kgAtelierSandTrayTitle} — ${spec.name}',
+                      value: _completed
+                          ? l10n.kgAtelierSandTrayWellDone
+                          : l10n.kgAtelierSandTrayHint,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: RawGestureDetector(
+                          key: const ValueKey('kg_sand_tray_canvas'),
+                          behavior: HitTestBehavior.opaque,
+                          excludeFromSemantics: true,
+                          gestures: <Type, GestureRecognizerFactory>{
+                            _EagerSandPanRecognizer:
+                                GestureRecognizerFactoryWithHandlers<
+                                  _EagerSandPanRecognizer
+                                >(_EagerSandPanRecognizer.new, (instance) {
+                                  instance.onStart = (details) => _onPanStart(
+                                    details.localPosition,
+                                    canvasSize,
+                                    spec,
+                                  );
+                                  instance.onUpdate = (details) => _onPanUpdate(
+                                    details.localPosition,
+                                    canvasSize,
+                                    spec,
+                                  );
+                                }),
+                          },
+                          child: ExcludeSemantics(
+                            child: AnimatedBuilder(
+                              animation: _demoController,
+                              builder: (context, _) => CustomPaint(
+                                size: canvasSize,
+                                painter: _KgSandBedPainter(
+                                  spec: spec,
+                                  sourceCanvas: _sourceCanvas,
+                                  baselineY: _baselineY,
+                                  userStrokes: _userStrokes,
+                                  strokeRevision: _userStrokes.fold<int>(
+                                    0,
+                                    (sum, s) => sum + s.length,
+                                  ),
+                                  demoProgress: _showStaticDemo
+                                      ? 1.0
+                                      : (_demoController.isAnimating ||
+                                                _demoController.value > 0
+                                            ? _demoController.value
+                                            : 0.0),
+                                  completed: _completed,
+                                  isDark: c.isDark,
+                                  arabicNumbers:
+                                      Localizations.localeOf(
+                                        context,
+                                      ).languageCode ==
+                                      'ar',
+                                ),
                               ),
-                              demoProgress: _showStaticDemo
-                                  ? 1.0
-                                  : (_demoController.isAnimating ||
-                                            _demoController.value > 0
-                                        ? _demoController.value
-                                        : 0.0),
-                              completed: _completed,
-                              isDark: c.isDark,
-                              arabicNumbers:
-                                  Localizations.localeOf(context).languageCode ==
-                                  'ar',
                             ),
                           ),
                         ),
@@ -871,40 +978,48 @@ class _KgSandTrayStudioState extends State<KgSandTrayStudio>
             ),
             if (_completed) ...[
               const SizedBox(height: 10),
-              Container(
-                key: const ValueKey('kg_sand_tray_done_badge'),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: kPaperGold.withValues(alpha: c.isDark ? .18 : .22),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: kPaperGold, width: 1.4),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CustomPaint(
-                        painter: _GoldStarSealPainter(shadow: c.paperShadow),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        l10n.kgAtelierSandTrayWellDone,
-                        style: TextStyle(
-                          color: c.ink,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 13.5,
-                          height: 1.35,
+              Semantics(
+                container: true,
+                liveRegion: true,
+                child: Container(
+                  key: const ValueKey('kg_sand_tray_done_badge'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: kPaperGold.withValues(alpha: c.isDark ? .18 : .22),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: kPaperGold, width: 1.4),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ExcludeSemantics(
+                        child: SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CustomPaint(
+                            painter: _GoldStarSealPainter(
+                              shadow: c.paperShadow,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          l10n.kgAtelierSandTrayWellDone,
+                          style: TextStyle(
+                            color: c.ink,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13.5,
+                            height: 1.35,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -915,12 +1030,20 @@ class _KgSandTrayStudioState extends State<KgSandTrayStudio>
               children: [
                 FilledButton.tonalIcon(
                   key: const ValueKey('kg_sand_tray_demo'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(Dt.minTouch, Dt.minTouch),
+                    tapTargetSize: MaterialTapTargetSize.padded,
+                  ),
                   onPressed: _playDemo,
                   icon: const Icon(Icons.gesture_rounded, size: 18),
                   label: Text(l10n.kgAtelierSandTrayDemo),
                 ),
                 OutlinedButton.icon(
                   key: const ValueKey('kg_sand_tray_clear'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(Dt.minTouch, Dt.minTouch),
+                    tapTargetSize: MaterialTapTargetSize.padded,
+                  ),
                   onPressed: _clearSand,
                   icon: const Icon(Icons.cleaning_services_outlined, size: 17),
                   label: Text(l10n.kgAtelierSandTrayClear),
@@ -1016,19 +1139,22 @@ class _KgSandBedPainter extends CustomPainter {
       canvas.drawCircle(Offset(gx, gy), g.isEven ? 1.3 : 0.9, dotGrainPaint);
     }
 
-    // 2. Dashed baseline (`baseline_y`)
+    // 2. Dashed baseline (`baseline_y`) transformed identically to the glyph
     final basePt = mapKgCanvasPoint(
-      Offset(0, baselineY),
+      Offset(sourceCanvas / 2.0, baselineY),
       targetSize: size,
       sourceCanvas: sourceCanvas,
+      spec: spec,
     );
+    final baseY =
+        basePt.dy.clamp(14.0, math.max(14.0, size.height - 14.0)).toDouble();
     final baselinePaint = Paint()
       ..color = sandDeep
       ..strokeWidth = 1.4;
     for (var x = 16.0; x < size.width - 16.0; x += 12.0) {
       canvas.drawLine(
-        Offset(x, basePt.dy),
-        Offset(math.min(x + 6.0, size.width - 16.0), basePt.dy),
+        Offset(x, baseY),
+        Offset(math.min(x + 6.0, size.width - 16.0), baseY),
         baselinePaint,
       );
     }
@@ -1038,6 +1164,7 @@ class _KgSandBedPainter extends CustomPainter {
       spec.glyphD,
       targetSize: size,
       sourceCanvas: sourceCanvas,
+      spec: spec,
     );
     canvas.save();
     canvas.translate(1.5, 2.0);
@@ -1059,6 +1186,7 @@ class _KgSandBedPainter extends CustomPainter {
         s.d,
         targetSize: size,
         sourceCanvas: sourceCanvas,
+        spec: spec,
       );
       strokePaths.add(sp);
       canvas.drawPath(sp, guidePaint);
@@ -1069,6 +1197,7 @@ class _KgSandBedPainter extends CustomPainter {
           Offset(arrow.x, arrow.y),
           targetSize: size,
           sourceCanvas: sourceCanvas,
+          spec: spec,
         );
         _drawDirectionChevron(canvas, ap, arrow.deg);
       }
@@ -1080,11 +1209,12 @@ class _KgSandBedPainter extends CustomPainter {
         dot,
         targetSize: size,
         sourceCanvas: sourceCanvas,
+        spec: spec,
       );
-      canvas.drawCircle(dp + const Offset(1.2, 1.5), 5.5, Paint()..color = sandDeep);
+      canvas.drawCircle(dp + const Offset(1.2, 1.5), 6.5, Paint()..color = sandDeep);
       canvas.drawCircle(
         dp,
-        5.5,
+        6.5,
         Paint()..color = kPaperGold.withValues(alpha: .55),
       );
     }
@@ -1110,11 +1240,36 @@ class _KgSandBedPainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round
       ..strokeWidth = fingerWidth * 0.35;
 
+    final mappedDots = [
+      for (final dot in spec.dots)
+        mapKgCanvasPoint(
+          dot,
+          targetSize: size,
+          sourceCanvas: sourceCanvas,
+          spec: spec,
+        ),
+    ];
+    final dotHitRadius = math.max(22.0, fingerWidth * 1.35);
+
     for (final pts in userStrokes) {
       if (pts.isEmpty) continue;
       if (pts.length == 1) {
-        canvas.drawCircle(pts.first, (fingerWidth + 4) / 2, Paint()..color = ridgePaint.color);
-        canvas.drawCircle(pts.first, fingerWidth / 2, Paint()..color = furrowPaint.color);
+        // Ignore stray single-point touches (e.g. scroll start) unless the user
+        // intentionally tapped right on one of the letter's diacritical dots.
+        final intentionalDotTap = mappedDots.any(
+          (dp) => (dp - pts.first).distance <= dotHitRadius,
+        );
+        if (!intentionalDotTap) continue;
+        canvas.drawCircle(
+          pts.first,
+          (fingerWidth + 4) / 2,
+          Paint()..color = ridgePaint.color,
+        );
+        canvas.drawCircle(
+          pts.first,
+          fingerWidth / 2,
+          Paint()..color = furrowPaint.color,
+        );
         continue;
       }
       final p = Path()..moveTo(pts.first.dx, pts.first.dy);
@@ -1137,6 +1292,7 @@ class _KgSandBedPainter extends CustomPainter {
         s.start,
         targetSize: size,
         sourceCanvas: sourceCanvas,
+        spec: spec,
       );
       canvas.drawCircle(
         startPt + const Offset(1.2, 1.6),

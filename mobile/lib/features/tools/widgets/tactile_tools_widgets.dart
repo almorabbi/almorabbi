@@ -10,6 +10,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/motion.dart';
 import '../../../l10n/content_direction.dart';
@@ -209,57 +210,73 @@ class _TasbeehBeadCordState extends State<TasbeehBeadCord>
                 ? kTasbeehLoopBeads
                 : widget.count % kTasbeehLoopBeads));
 
-    return RawGestureDetector(
-      key: const ValueKey('tasbeeh_bead_cord'),
-      behavior: HitTestBehavior.opaque,
-      gestures: <Type, GestureRecognizerFactory>{
-        _EagerCordGestureRecognizer:
-            GestureRecognizerFactoryWithHandlers<_EagerCordGestureRecognizer>(
-          () => _EagerCordGestureRecognizer(
-            onBeadAdvance: widget.onAdvance,
-            onDragFraction: _onDragFraction,
-            onDragRelease: _onDragRelease,
-          ),
-          (_) {},
+    return FocusableActionDetector(
+      shortcuts: const <ShortcutActivator, Intent>{
+        SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+        SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+      },
+      actions: <Type, Action<Intent>>{
+        ActivateIntent: CallbackAction<ActivateIntent>(
+          onInvoke: (_) {
+            widget.onAdvance();
+            return null;
+          },
         ),
       },
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          minWidth: 260,
-          minHeight: 260,
-          maxWidth: 360,
-          maxHeight: 350,
-        ),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Positioned.fill(
-              child: RepaintBoundary(
-                child: AnimatedBuilder(
-                  animation: _slideController,
-                  builder: (context, _) {
-                    final slideOffset = reduced
-                        ? 0.0
-                        : (_slideController.value + _dragPreview)
-                            .clamp(-1.25, 1.25);
-                    return CustomPaint(
-                      painter: TasbeehCordPainter(
-                        palette: palette,
-                        litBeads: litBeads,
-                        totalBeads: kTasbeehLoopBeads,
-                        slideOffset: slideOffset,
-                        complete: widget.complete,
-                      ),
-                    );
-                  },
+      child: RawGestureDetector(
+        key: const ValueKey('tasbeeh_bead_cord'),
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        gestures: <Type, GestureRecognizerFactory>{
+          _EagerCordGestureRecognizer:
+              GestureRecognizerFactoryWithHandlers<_EagerCordGestureRecognizer>(
+            () => _EagerCordGestureRecognizer(
+              onBeadAdvance: widget.onAdvance,
+              onDragFraction: _onDragFraction,
+              onDragRelease: _onDragRelease,
+            ),
+            (_) {},
+          ),
+        },
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minWidth: 260,
+            minHeight: 260,
+            maxWidth: 360,
+          ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Positioned.fill(
+                child: ExcludeSemantics(
+                  child: RepaintBoundary(
+                    child: AnimatedBuilder(
+                      animation: _slideController,
+                      builder: (context, _) {
+                        final slideOffset = reduced
+                            ? 0.0
+                            : (_slideController.value + _dragPreview)
+                                .clamp(-1.25, 1.25);
+                        return CustomPaint(
+                          painter: TasbeehCordPainter(
+                            palette: palette,
+                            litBeads: litBeads,
+                            totalBeads: kTasbeehLoopBeads,
+                            slideOffset: slideOffset,
+                            complete: widget.complete,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(44, 52, 44, 58),
-              child: widget.centerChild,
-            ),
-          ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(44, 52, 44, 58),
+                child: widget.centerChild,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -566,13 +583,15 @@ class HijriLunarObservatoryCard extends StatelessWidget {
         children: [
           SizedBox(
             height: 138,
-            child: RepaintBoundary(
-              child: CustomPaint(
-                key: const ValueKey('hijri_moon_phase_paint'),
-                painter: HijriMoonPhasePainter(
-                  hijriDay: hijri.day,
-                  monthLength: monthLen,
-                  palette: c,
+            child: ExcludeSemantics(
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  key: const ValueKey('hijri_moon_phase_paint'),
+                  painter: HijriMoonPhasePainter(
+                    hijriDay: hijri.day,
+                    monthLength: monthLen,
+                    palette: c,
+                  ),
                 ),
               ),
             ),
@@ -602,7 +621,7 @@ class HijriLunarObservatoryCard extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 13,
-              color: c.paperIvory.withValues(alpha: 0.82),
+              color: c.paperIvory.withValues(alpha: 0.95),
             ),
           ),
           const SizedBox(height: Dt.s8),

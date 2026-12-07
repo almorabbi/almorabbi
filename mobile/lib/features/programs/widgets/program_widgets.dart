@@ -243,6 +243,7 @@ class ProgramLinkRow extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.subtitle,
+    this.leading,
     this.emoji,
     this.glyph,
     this.badge,
@@ -250,6 +251,7 @@ class ProgramLinkRow extends StatelessWidget {
 
   final String label;
   final String? subtitle;
+  final Widget? leading;
   final String? emoji;
   final BrandIcon? glyph;
   final String? badge;
@@ -275,6 +277,10 @@ class ProgramLinkRow extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                 child: Row(
                   children: [
+                    if (leading != null) ...[
+                      ExcludeSemantics(child: leading!),
+                      const SizedBox(width: 10),
+                    ],
                     if (glyph != null) ...[
                       ExcludeSemantics(child: BrandGlyph(glyph!, size: 20)),
                       const SizedBox(width: 10),

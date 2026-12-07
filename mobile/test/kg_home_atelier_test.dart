@@ -188,7 +188,19 @@ void main() {
       }
       // Bare Alif variants map cleanly to أ
       expect(book.lookup('ا')?.letter, 'أ');
-      expect(book.lookup('م')?.letter, 'م');
+      final meem = book.lookup('م')!;
+      expect(meem.letter, 'م');
+
+      // Unified auto-zoom scales Meem (م) to occupy ~62%–70% of tray height.
+      const traySize = Size(320, 212);
+      final zoomedMeem = parseKgSvgPath(
+        meem.glyphD,
+        targetSize: traySize,
+        sourceCanvas: book.canvasSize,
+        spec: meem,
+      );
+      final meemRatio = zoomedMeem.getBounds().height / traySize.height;
+      expect(meemRatio, inInclusiveRange(0.62, 0.70));
     });
 
     testWidgets(
@@ -231,6 +243,7 @@ void main() {
             s.d,
             targetSize: canvasSize,
             sourceCanvas: book.canvasSize,
+            spec: baSpec,
           );
           final metric = path.computeMetrics().first;
           final startPt = topLeft + metric.getTangentForOffset(0)!.position;
@@ -254,6 +267,7 @@ void main() {
                 dot,
                 targetSize: canvasSize,
                 sourceCanvas: book.canvasSize,
+                spec: baSpec,
               );
           final g = await tester.startGesture(dp);
           await g.moveBy(const Offset(3, 2));
@@ -308,6 +322,7 @@ void main() {
             s.d,
             targetSize: canvasSize,
             sourceCanvas: book.canvasSize,
+            spec: alifSpec,
           );
           final metric = path.computeMetrics().first;
           final startPt = topLeft + metric.getTangentForOffset(0)!.position;

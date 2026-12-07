@@ -482,7 +482,9 @@ class _ParentCoPlayStrip extends StatelessWidget {
                   child: Text(
                     headerBadge,
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: colors.paperEmerald,
+                          color: colors.isDark
+                              ? colors.paperGold
+                              : colors.primaryDeep,
                           fontWeight: FontWeight.w800,
                         ),
                   ),
@@ -494,8 +496,7 @@ class _ParentCoPlayStrip extends StatelessWidget {
                   Expanded(
                     child: Text(
                       cleanPaperCopy(contextNote),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      maxLines: 3,
                       textDirection: ContentDirectionality.resolve(
                         text: contextNote,
                         fallback: questionDir,
@@ -585,7 +586,10 @@ class _CalmBreathButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(Dt.rChip),
             onTap: onTap,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 40, minWidth: 48),
+              constraints: const BoxConstraints(
+                minHeight: Dt.minTouchChild,
+                minWidth: Dt.minTouchChild,
+              ),
               child: Padding(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 8),

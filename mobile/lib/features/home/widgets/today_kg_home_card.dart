@@ -249,7 +249,7 @@ class TodayKgHomeCard extends ConsumerWidget {
                       child: Text(
                         l10n.kgHomeTodayOutOfBandNote,
                         style: TextStyle(
-                          color: c.inkSoft,
+                          color: c.textSecondary,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           height: 1.4,

@@ -376,25 +376,12 @@ class _VignetteProgramRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          excludeFromSemantics: true,
-          onTap: onTap,
-          child: ProgramsPaperVignette(kind: vignette, size: 38),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: ProgramLinkRow(
-            label: label,
-            subtitle: subtitle,
-            badge: badge,
-            onTap: onTap,
-          ),
-        ),
-      ],
+    return ProgramLinkRow(
+      leading: ProgramsPaperVignette(kind: vignette, size: 38),
+      label: label,
+      subtitle: subtitle,
+      badge: badge,
+      onTap: onTap,
     );
   }
 }

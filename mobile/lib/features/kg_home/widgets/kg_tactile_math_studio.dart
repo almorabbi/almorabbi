@@ -17,6 +17,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/haptics.dart';
 import '../../../core/motion.dart';
@@ -385,6 +386,10 @@ class _KgTactileMathStudioState extends State<KgTactileMathStudio> {
                 if (_spec.mode == KgMathStudioMode.pebbleFrame)
                   FilledButton.tonalIcon(
                     key: const ValueKey('kg_math_color_toggle'),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(Dt.minTouch, Dt.minTouch),
+                      tapTargetSize: MaterialTapTargetSize.padded,
+                    ),
                     onPressed: () {
                       unawaited(Haptics.selection());
                       setState(
@@ -406,6 +411,10 @@ class _KgTactileMathStudioState extends State<KgTactileMathStudio> {
                   ),
                 OutlinedButton.icon(
                   key: const ValueKey('kg_math_reset'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(Dt.minTouch, Dt.minTouch),
+                    tapTargetSize: MaterialTapTargetSize.padded,
+                  ),
                   onPressed: _resetState,
                   icon: const Icon(Icons.refresh_rounded, size: 17),
                   label: Text(l10n.kgAtelierMathReset),
@@ -496,29 +505,35 @@ class _KgTactileMathStudioState extends State<KgTactileMathStudio> {
                 ],
               ),
               if (reachedTarget)
-                Row(
-                  key: const ValueKey('kg_math_target_badge'),
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CustomPaint(
-                        painter: _MiniStarPainter(shadow: c.paperShadow),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        l10n.kgAtelierMathTargetReached,
-                        style: TextStyle(
-                          color: c.ink,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 12.5,
+                Semantics(
+                  container: true,
+                  liveRegion: true,
+                  child: Row(
+                    key: const ValueKey('kg_math_target_badge'),
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ExcludeSemantics(
+                        child: SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CustomPaint(
+                            painter: _MiniStarPainter(shadow: c.paperShadow),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          l10n.kgAtelierMathTargetReached,
+                          style: TextStyle(
+                            color: c.ink,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
             ],
           ),
@@ -542,8 +557,10 @@ class _KgTactileMathStudioState extends State<KgTactileMathStudio> {
                     for (var col = 0; col < 5; col++) ...[
                       if (col > 0) const SizedBox(width: 6),
                       Expanded(
-                        child: AspectRatio(
-                          aspectRatio: 1.0,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minHeight: Dt.minTouchChild,
+                          ),
                           child: _buildPebbleCell(
                             context,
                             row * 5 + col,
@@ -566,30 +583,67 @@ class _KgTactileMathStudioState extends State<KgTactileMathStudio> {
     if (index >= slots) return const SizedBox.shrink();
     final c = context.colors;
     final tone = _pebbles[index];
-    return GestureDetector(
-      key: ValueKey('kg_math_slot_$index'),
-      behavior: HitTestBehavior.opaque,
-      onTap: () {
-        unawaited(Haptics.selection());
-        setState(() {
-          if (_pebbles.containsKey(index)) {
-            _pebbles.remove(index);
-          } else {
-            _pebbles[index] = _activePebbleTone;
-          }
-        });
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final cellLabel = isAr
+        ? 'خانة الحصى ${_fmtNum(context, index + 1)}'
+        : 'Pebble slot ${index + 1}';
+
+    void togglePebble() {
+      unawaited(Haptics.woodSettle());
+      setState(() {
+        if (_pebbles.containsKey(index)) {
+          _pebbles.remove(index);
+        } else {
+          _pebbles[index] = _activePebbleTone;
+        }
+      });
+    }
+
+    return FocusableActionDetector(
+      shortcuts: const <ShortcutActivator, Intent>{
+        SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+        SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
       },
-      child: TweenAnimationBuilder<double>(
-        tween: Tween<double>(end: tone != null ? 1.0 : 0.0),
-        duration: reduceMotion(context)
-            ? Duration.zero
-            : const Duration(milliseconds: 240),
-        curve: Curves.easeOutBack,
-        builder: (context, scale, _) => CustomPaint(
-          painter: _PebbleSlotPainter(
-            pebbleScale: scale.clamp(0.0, 1.18),
-            tone: tone ?? _activePebbleTone,
-            isDark: c.isDark,
+      actions: <Type, Action<Intent>>{
+        ActivateIntent: CallbackAction<ActivateIntent>(
+          onInvoke: (_) {
+            togglePebble();
+            return null;
+          },
+        ),
+      },
+      child: Semantics(
+        container: true,
+        button: true,
+        selected: tone != null,
+        label: cellLabel,
+        onTap: togglePebble,
+        child: GestureDetector(
+          key: ValueKey('kg_math_slot_$index'),
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onTap: togglePebble,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minWidth: Dt.minTouch,
+              minHeight: Dt.minTouchChild,
+            ),
+            child: ExcludeSemantics(
+              child: TweenAnimationBuilder<double>(
+                tween: Tween<double>(end: tone != null ? 1.0 : 0.0),
+                duration: reduceMotion(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 240),
+                curve: Curves.easeOutBack,
+                builder: (context, scale, _) => CustomPaint(
+                  painter: _PebbleSlotPainter(
+                    pebbleScale: scale.clamp(0.0, 1.18),
+                    tone: tone ?? _activePebbleTone,
+                    isDark: c.isDark,
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -639,61 +693,97 @@ class _KgTactileMathStudioState extends State<KgTactileMathStudio> {
           alignment: WrapAlignment.center,
           children: [
             for (var i = 0; i < shapes.length; i++)
-              GestureDetector(
-                key: ValueKey('kg_math_shape_$i'),
-                onTap: () {
-                  unawaited(Haptics.selection());
-                  setState(() => _selectedShape = i);
+              FocusableActionDetector(
+                shortcuts: const <ShortcutActivator, Intent>{
+                  SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+                  SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
                 },
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween<double>(end: activeIdx == i ? 1.0 : 0.92),
-                  duration: reduceMotion(context)
-                      ? Duration.zero
-                      : const Duration(milliseconds: 220),
-                  curve: Curves.easeOutBack,
-                  builder: (context, s, _) => Transform.scale(
-                    scale: s,
-                    child: Container(
-                      width: 112,
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: c.surface,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: activeIdx == i ? kPaperGold : c.track,
-                          width: activeIdx == i ? 2.2 : 1.2,
-                        ),
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox(
-                            width: 72,
-                            height: 72,
-                            child: CustomPaint(
-                              painter: _PaperShapeCutoutPainter(
-                                kind: shapes[i],
-                                active: activeIdx == i,
-                                shadow: c.paperShadow,
-                                arabicNumbers:
-                                    Localizations.localeOf(
-                                      context,
-                                    ).languageCode ==
-                                    'ar',
+                actions: <Type, Action<Intent>>{
+                  ActivateIntent: CallbackAction<ActivateIntent>(
+                    onInvoke: (_) {
+                      unawaited(Haptics.woodSettle());
+                      setState(() => _selectedShape = i);
+                      return null;
+                    },
+                  ),
+                },
+                child: Semantics(
+                  container: true,
+                  button: true,
+                  selected: activeIdx == i,
+                  label: '${shapeName(shapes[i])} — ${shapeMeta(shapes[i])}',
+                  excludeSemantics: true,
+                  onTap: () {
+                    unawaited(Haptics.woodSettle());
+                    setState(() => _selectedShape = i);
+                  },
+                  child: GestureDetector(
+                    key: ValueKey('kg_math_shape_$i'),
+                    behavior: HitTestBehavior.opaque,
+                    excludeFromSemantics: true,
+                    onTap: () {
+                      unawaited(Haptics.woodSettle());
+                      setState(() => _selectedShape = i);
+                    },
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween<double>(end: activeIdx == i ? 1.0 : 0.92),
+                      duration: reduceMotion(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 220),
+                      curve: Curves.easeOutBack,
+                      builder: (context, s, _) => Transform.scale(
+                        scale: s,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minWidth: 112,
+                            minHeight: Dt.minTouchChild,
+                          ),
+                          child: Container(
+                            width: 112,
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: c.surface,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: activeIdx == i ? kPaperGold : c.track,
+                                width: activeIdx == i ? 2.2 : 1.2,
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            shapeName(shapes[i]),
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: c.ink,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 13.5,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                ExcludeSemantics(
+                                  child: SizedBox(
+                                    width: 72,
+                                    height: 72,
+                                    child: CustomPaint(
+                                      painter: _PaperShapeCutoutPainter(
+                                        kind: shapes[i],
+                                        active: activeIdx == i,
+                                        shadow: c.paperShadow,
+                                        arabicNumbers:
+                                            Localizations.localeOf(
+                                              context,
+                                            ).languageCode ==
+                                            'ar',
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  shapeName(shapes[i]),
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: c.ink,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 13.5,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
@@ -751,37 +841,77 @@ class _KgTactileMathStudioState extends State<KgTactileMathStudio> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               for (final token in _spec.patternSequence)
-                SizedBox(
-                  width: 38,
-                  height: 38,
-                  child: CustomPaint(
-                    painter: _PatternPiecePainter(
-                      token: token,
-                      shadow: c.paperShadow,
-                      interactive: false,
+                Semantics(
+                  label: _patternPieceLabel(context, token),
+                  child: ExcludeSemantics(
+                    child: SizedBox(
+                      width: 38,
+                      height: 38,
+                      child: CustomPaint(
+                        painter: _PatternPiecePainter(
+                          token: token,
+                          shadow: c.paperShadow,
+                          interactive: false,
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              GestureDetector(
-                key: const ValueKey('kg_math_pattern_slot'),
-                onTap: () {
-                  unawaited(Haptics.selection());
-                  setState(() => _patternChoice = (_patternChoice + 1) % 3);
+              FocusableActionDetector(
+                shortcuts: const <ShortcutActivator, Intent>{
+                  SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+                  SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
                 },
-                child: Container(
-                  width: 46,
-                  height: 46,
-                  padding: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(
-                    color: kPaperGold.withValues(alpha: .18),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: kPaperGold, width: 2),
+                actions: <Type, Action<Intent>>{
+                  ActivateIntent: CallbackAction<ActivateIntent>(
+                    onInvoke: (_) {
+                      unawaited(Haptics.woodSettle());
+                      setState(() => _patternChoice = (_patternChoice + 1) % 3);
+                      return null;
+                    },
                   ),
-                  child: CustomPaint(
-                    painter: _PatternPiecePainter(
-                      token: _patternChoice,
-                      shadow: c.paperShadow,
-                      interactive: true,
+                },
+                child: Semantics(
+                  container: true,
+                  button: true,
+                  label: _patternSlotLabel(context),
+                  value: _patternPieceLabel(context, _patternChoice),
+                  onTap: () {
+                    unawaited(Haptics.woodSettle());
+                    setState(() => _patternChoice = (_patternChoice + 1) % 3);
+                  },
+                  child: GestureDetector(
+                    key: const ValueKey('kg_math_pattern_slot'),
+                    behavior: HitTestBehavior.opaque,
+                    excludeFromSemantics: true,
+                    onTap: () {
+                      unawaited(Haptics.woodSettle());
+                      setState(() => _patternChoice = (_patternChoice + 1) % 3);
+                    },
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minWidth: Dt.minTouchChild,
+                        minHeight: Dt.minTouchChild,
+                      ),
+                      child: Container(
+                        width: Dt.minTouchChild,
+                        height: Dt.minTouchChild,
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: kPaperGold.withValues(alpha: .18),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: kPaperGold, width: 2),
+                        ),
+                        child: ExcludeSemantics(
+                          child: CustomPaint(
+                            painter: _PatternPiecePainter(
+                              token: _patternChoice,
+                              shadow: c.paperShadow,
+                              interactive: true,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -791,33 +921,53 @@ class _KgTactileMathStudioState extends State<KgTactileMathStudio> {
         ),
         if (matched) ...[
           const SizedBox(height: 8),
-          Row(
-            key: const ValueKey('kg_math_pattern_matched'),
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              SizedBox(
-                width: 18,
-                height: 18,
-                child: CustomPaint(
-                  painter: _MiniStarPainter(shadow: c.paperShadow),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  l10n.kgAtelierMathPatternMatched,
-                  style: TextStyle(
-                    color: c.ink,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13,
+          Semantics(
+            container: true,
+            liveRegion: true,
+            child: Row(
+              key: const ValueKey('kg_math_pattern_matched'),
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                ExcludeSemantics(
+                  child: SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CustomPaint(
+                      painter: _MiniStarPainter(shadow: c.paperShadow),
+                    ),
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    l10n.kgAtelierMathPatternMatched,
+                    style: TextStyle(
+                      color: c.ink,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ],
     );
+  }
+
+  String _patternPieceLabel(BuildContext context, int token) {
+    final l10n = AppLocalizations.of(context);
+    return switch (token % 3) {
+      0 => l10n.kgAtelierMathShapeCircle,
+      1 => l10n.kgAtelierMathShapeSquare,
+      _ => l10n.kgAtelierMathShapeTriangle,
+    };
+  }
+
+  String _patternSlotLabel(BuildContext context) {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    return isAr ? 'خانة إكمال النمط' : 'Pattern completion slot';
   }
 
   // ── Mode C2: Sorting & Comparison Trays ───────────────────────────────────
@@ -840,49 +990,77 @@ class _KgTactileMathStudioState extends State<KgTactileMathStudio> {
       required VoidCallback onTap,
     }) {
       return Expanded(
-        child: GestureDetector(
-          key: key,
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: c.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: c.primary.withValues(alpha: .35)),
+        child: FocusableActionDetector(
+          shortcuts: const <ShortcutActivator, Intent>{
+            SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+            SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+          },
+          actions: <Type, Action<Intent>>{
+            ActivateIntent: CallbackAction<ActivateIntent>(
+              onInvoke: (_) {
+                onTap();
+                return null;
+              },
             ),
-            child: Column(
-              children: [
-                Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: c.textSecondary,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12.5,
+          },
+          child: Semantics(
+            container: true,
+            button: true,
+            label: '$label: ${_fmtNum(context, count)}',
+            excludeSemantics: true,
+            onTap: onTap,
+            child: GestureDetector(
+              key: key,
+              behavior: HitTestBehavior.opaque,
+              excludeFromSemantics: true,
+              onTap: onTap,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: Dt.minTouchChild),
+                child: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: c.surface,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: c.primary.withValues(alpha: .35)),
+                  ),
+                  child: Column(
+                    children: [
+                      Text(
+                        label,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: c.textSecondary,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _fmtNum(context, count),
+                        style: TextStyle(
+                          color: c.primary,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 22,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      ExcludeSemantics(
+                        child: SizedBox(
+                          height: 76,
+                          width: double.infinity,
+                          child: CustomPaint(
+                            painter: _SortingTrayBowlPainter(
+                              count: count,
+                              tone: tone,
+                              isDark: c.isDark,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  _fmtNum(context, count),
-                  style: TextStyle(
-                    color: c.primary,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 22,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                SizedBox(
-                  height: 76,
-                  width: double.infinity,
-                  child: CustomPaint(
-                    painter: _SortingTrayBowlPainter(
-                      count: count,
-                      tone: tone,
-                      isDark: c.isDark,
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -900,7 +1078,7 @@ class _KgTactileMathStudioState extends State<KgTactileMathStudio> {
               count: _trayRightCount,
               tone: 1,
               onTap: () {
-                unawaited(Haptics.selection());
+                unawaited(Haptics.woodSettle());
                 setState(() => _trayRightCount = (_trayRightCount + 1) % 11);
               },
             ),
@@ -911,7 +1089,7 @@ class _KgTactileMathStudioState extends State<KgTactileMathStudio> {
               count: _trayLeftCount,
               tone: 2,
               onTap: () {
-                unawaited(Haptics.selection());
+                unawaited(Haptics.woodSettle());
                 setState(() => _trayLeftCount = (_trayLeftCount + 1) % 11);
               },
             ),

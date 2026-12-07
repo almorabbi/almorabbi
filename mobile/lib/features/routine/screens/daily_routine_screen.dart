@@ -214,7 +214,8 @@ class _RoutineBody extends ConsumerWidget {
         const _SummaryCard(),
         // The younger bands hand over too — 2-3 to listening with the screen
         // off, 4-6 to that and today's mission — through the same gate. Under
-        // two there is nothing to hand over, so no button.
+        // two there is nothing to hand over on a screen, so point directly to
+        // warm off-screen activities instead.
         if (childId != null &&
             profile != null &&
             handoverSurfacesFor(profile.ageGroup).isNotEmpty)
@@ -232,6 +233,22 @@ class _RoutineBody extends ConsumerWidget {
                 ),
                 icon: const Icon(Icons.child_care),
                 label: Text(AppLocalizations.of(context).routineChildMode),
+              ),
+            ),
+          )
+        else if (childId != null && profile != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Dt.pad, 0, Dt.pad, 8),
+            child: SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  AppRoutes.offscreenActivities(
+                    band: childSurfaceBand(profile.ageGroup),
+                  ),
+                ),
+                icon: const Icon(Icons.toys_outlined),
+                label: Text(AppLocalizations.of(context).offscreenOpen),
               ),
             ),
           ),
