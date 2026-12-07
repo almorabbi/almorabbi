@@ -18,6 +18,7 @@ import '../../../theme/design_tokens.dart';
 import '../data/kg_home_models.dart';
 import '../providers/kg_home_media_player.dart';
 import 'kg_home_widgets.dart';
+import 'kg_paper_diorama.dart';
 
 /// Renders the optional letter audio, word cards (image + audio when present,
 /// plain text when absent), and Day-1-only letter video inside an Arabic
@@ -101,13 +102,14 @@ class _LetterAudioRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final c = context.colors;
-    return Container(
+    return KgPaperCard(
       key: const ValueKey('kg_letter_audio_row'),
+      fill: c.isDark ? c.surface : c.paperIvory,
+      borderColor: c.primary.withValues(alpha: .35),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: c.surfaceAlt,
-        borderRadius: BorderRadius.circular(14),
-      ),
+      margin: EdgeInsets.zero,
+      radius: 16,
+      shadowOffset: const Offset(2.5, 3.5),
       child: Wrap(
         spacing: Dt.s8,
         runSpacing: Dt.s8,
@@ -128,7 +130,7 @@ class _LetterAudioRow extends ConsumerWidget {
               letterName!,
               textDirection: TextDirection.rtl,
               style: TextStyle(
-                color: c.ink,
+                color: c.isDark ? c.ink : kPaperInk,
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
                 height: 1.5,
@@ -188,91 +190,93 @@ class _KgWordCardTile extends ConsumerWidget {
     final imageUri = card.pointToBody ? null : kgMediaUri(ref, card.image);
     final audioUri = kgMediaUri(ref, card.audio);
 
-    return Container(
-      key: ValueKey('kg_word_card_$index'),
-      constraints: const BoxConstraints(minWidth: 88, maxWidth: 164),
-      padding: EdgeInsets.all(imageUri != null || card.pointToBody ? 8 : 10),
-      decoration: BoxDecoration(
-        color: c.surfaceAlt,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: c.track.withValues(alpha: .35)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (imageUri != null) ...[
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: Image.network(
-                imageUri.toString(),
-                key: ValueKey('kg_word_image_$index'),
-                width: 96,
-                height: 96,
-                fit: BoxFit.cover,
-                // Degrade cleanly to text-only if the image fails to load.
-                errorBuilder: (_, _, _) => const SizedBox.shrink(),
-              ),
-            ),
-            const SizedBox(height: 6),
-          ] else if (card.pointToBody) ...[
-            Container(
-              key: ValueKey('kg_word_point_to_body_$index'),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              decoration: BoxDecoration(
-                color: c.primary.withValues(alpha: .10),
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: 92, maxWidth: 168),
+      child: KgPaperCard(
+        key: ValueKey('kg_word_card_$index'),
+        fill: c.isDark ? c.surface : c.paperIvory,
+        borderColor: c.primary.withValues(alpha: .32),
+        radius: 15,
+        shadowOffset: const Offset(2.5, 3.5),
+        padding: EdgeInsets.all(imageUri != null || card.pointToBody ? 8 : 10),
+        margin: EdgeInsets.zero,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (imageUri != null) ...[
+              ClipRRect(
                 borderRadius: BorderRadius.circular(10),
+                child: Image.network(
+                  imageUri.toString(),
+                  key: ValueKey('kg_word_image_$index'),
+                  width: 96,
+                  height: 96,
+                  fit: BoxFit.cover,
+                  // Degrade cleanly to text-only if the image fails to load.
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ExcludeSemantics(
-                    child: Icon(
-                      Icons.touch_app_outlined,
-                      size: 16,
-                      color: c.primary,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Flexible(
-                    child: Text(
-                      l10n.kgHomePointToBody(card.word),
-                      textDirection: TextDirection.rtl,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
+              const SizedBox(height: 6),
+            ] else if (card.pointToBody) ...[
+              Container(
+                key: ValueKey('kg_word_point_to_body_$index'),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                decoration: BoxDecoration(
+                  color: c.primary.withValues(alpha: .12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ExcludeSemantics(
+                      child: Icon(
+                        Icons.touch_app_outlined,
+                        size: 16,
                         color: c.primary,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        height: 1.5,
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        l10n.kgHomePointToBody(card.word),
+                        textDirection: TextDirection.rtl,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: c.primary,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          height: 1.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 6),
+            ],
+            Text(
+              card.word,
+              textDirection: TextDirection.rtl,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: c.isDark ? c.ink : kPaperInk,
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                height: 1.8,
               ),
             ),
-            const SizedBox(height: 6),
+            if (audioUri != null) ...[
+              const SizedBox(height: 6),
+              _KgListenButton(
+                buttonKey: ValueKey('kg_listen_word_$index'),
+                uri: audioUri,
+                label: l10n.kgHomeListen,
+                semanticLabel: l10n.kgHomeListenWord(card.word),
+                compact: true,
+              ),
+            ],
           ],
-          Text(
-            card.word,
-            textDirection: TextDirection.rtl,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: c.ink,
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-              height: 1.8,
-            ),
-          ),
-          if (audioUri != null) ...[
-            const SizedBox(height: 6),
-            _KgListenButton(
-              buttonKey: ValueKey('kg_listen_word_$index'),
-              uri: audioUri,
-              label: l10n.kgHomeListen,
-              semanticLabel: l10n.kgHomeListenWord(card.word),
-              compact: true,
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }

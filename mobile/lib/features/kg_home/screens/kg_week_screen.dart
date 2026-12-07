@@ -1,8 +1,9 @@
 /// «روضة البيت» — one week (`GET …/kg-home/weeks/{week_id}`, §13.4).
 ///
-/// What the parent reads on the weekend before: a note, what to prepare from
-/// the house, the week's words, the five days, the sheets to print and the
-/// week's check-list.
+/// Upgraded with «ورق مقصوص» tactile flash cards for the week's words,
+/// interactive [KgSandTrayStudio] preview for letter/pre-stroke weeks,
+/// [KgTactileMathStudio] preview when `week.mathFocus` is present, and
+/// paper-lantern day rows.
 library;
 
 import 'package:flutter/material.dart';
@@ -12,12 +13,17 @@ import '../../../core/app_routes.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/design_tokens.dart';
+import '../../../widgets/ui/brand_glyph.dart';
 import '../../../widgets/ui/directional_chevron.dart';
 import '../../../widgets/ui/loading_view.dart';
+import '../../../widgets/ui/paper_lantern.dart';
 import '../../programs/widgets/program_widgets.dart';
 import '../data/kg_home_models.dart';
 import '../providers/kg_home_providers.dart';
 import '../widgets/kg_home_widgets.dart';
+import '../widgets/kg_paper_diorama.dart';
+import '../widgets/kg_sand_tray_studio.dart';
+import '../widgets/kg_tactile_math_studio.dart';
 
 class KgWeekScreen extends ConsumerWidget {
   const KgWeekScreen({super.key, required this.childId, required this.weekId});
@@ -71,6 +77,10 @@ class _WeekBody extends ConsumerWidget {
     final marked = week.assessment
         .where((item) => view.marks.containsKey(item.id))
         .length;
+    final showSandTray = KgSandTrayStudio.supports(
+      stage: week.words.stage,
+      letter: week.words.letter,
+    );
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -104,22 +114,80 @@ class _WeekBody extends ConsumerWidget {
         else
           const SizedBox(height: Dt.s12),
         if (week.parentNote != null)
-          ProgramSection(
-            title: l10n.kgHomeParentNote,
-            child: ContentText(week.parentNote!),
-          ),
-        if (week.prep.isNotEmpty)
-          ProgramSection(
-            title: l10n.kgHomePrep,
-            child: ProgramBullets(week.prep),
-          ),
-        if (!week.words.isEmpty) _WeekWords(words: week.words),
-        if (week.days.isNotEmpty)
-          ProgramSection(
-            title: l10n.kgHomeDaysTitle,
+          KgPaperCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    l10n.kgHomeParentNote,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: c.ink,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: Dt.s8),
+                ContentText(week.parentNote!),
+              ],
+            ),
+          ),
+        if (week.prep.isNotEmpty)
+          KgPaperCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    l10n.kgHomePrep,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: c.ink,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: Dt.s8),
+                ProgramBullets(week.prep),
+              ],
+            ),
+          ),
+        if (!week.words.isEmpty) _WeekWords(words: week.words),
+        if (showSandTray)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Dt.s12),
+            child: KgSandTrayStudio(
+              letter: week.words.letter,
+              stage: week.words.stage,
+              compact: true,
+            ),
+          ),
+        if (week.mathFocus != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Dt.s12),
+            child: KgTactileMathStudio(
+              mathFocus: week.mathFocus,
+              weekTitle: week.title,
+              compact: true,
+            ),
+          ),
+        if (week.days.isNotEmpty)
+          KgPaperCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    l10n.kgHomeDaysTitle,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: c.ink,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: Dt.s8),
                 for (final day in week.days)
                   _DayRow(
                     key: ValueKey('kg_day_row_${day.day}'),
@@ -132,7 +200,6 @@ class _WeekBody extends ConsumerWidget {
               ],
             ),
           ),
-        // A review week has nothing to print: no address, no button.
         if (sheets != null)
           Padding(
             padding: const EdgeInsets.only(bottom: Dt.s12),
@@ -143,10 +210,10 @@ class _WeekBody extends ConsumerWidget {
               label: Text(l10n.kgHomeWorksheets),
             ),
           ),
-        ProgramSection(
+        KgPaperCard(
           child: ProgramLinkRow(
             key: const ValueKey('kg_checklist'),
-            emoji: '📝',
+            glyph: BrandIcon.openBook,
             label: l10n.kgHomeChecklist,
             subtitle: week.assessment.isEmpty
                 ? null
@@ -161,13 +228,8 @@ class _WeekBody extends ConsumerWidget {
   }
 }
 
-/// «كلمات الأسبوع» (`focus.arabic`, §13.4): the week's words and — in level 2
-/// — its sentences and reading text, with the comprehension questions under
-/// the text.
-///
-/// This is what the child will read, so it is drawn large and exactly as the
-/// server sent it, fully vowelled, right-to-left whatever the interface
-/// language. Nothing here is trimmed, re-spaced or translated.
+/// «كلمات الأسبوع» (`focus.arabic`, §13.4): tactile cut-paper flash cards with
+/// solid offset shadows, preserving exact vowelled Arabic text and RTL layout.
 class _WeekWords extends StatelessWidget {
   const _WeekWords({required this.words});
   final KgWeekWords words;
@@ -178,9 +240,18 @@ class _WeekWords extends StatelessWidget {
     final c = context.colors;
     final english = Localizations.localeOf(context).languageCode != 'ar';
     final text = words.text;
-    // Tall lines: the harakat need the room.
-    TextStyle reading(double size, [FontWeight weight = FontWeight.w600]) =>
-        TextStyle(color: c.ink, fontSize: size, fontWeight: weight, height: 1.9);
+
+    TextStyle reading(
+      double size, [
+      FontWeight weight = FontWeight.w600,
+      Color? inkOverride,
+    ]) => TextStyle(
+      color: inkOverride ?? c.ink,
+      fontSize: size,
+      fontWeight: weight,
+      height: 1.9,
+    );
+
     Widget line(String s, TextStyle style) => Text(
       s,
       textDirection: TextDirection.rtl,
@@ -188,31 +259,56 @@ class _WeekWords extends StatelessWidget {
       style: style,
     );
 
-    return ProgramSection(
+    return KgPaperCard(
       key: const ValueKey('kg_week_words'),
-      title: l10n.kgHomeWeekWords,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Row(
+            children: [
+              const KgStrandPaperBadge(strand: KgStrand.arabic, size: 28),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    l10n.kgHomeWeekWords,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: c.ink,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Dt.s12),
           if (words.words.isNotEmpty)
-            // Arabic words flow from the right in either interface language.
             Directionality(
               textDirection: TextDirection.rtl,
               child: Wrap(
-                spacing: Dt.s8,
-                runSpacing: Dt.s8,
+                spacing: 10,
+                runSpacing: 10,
                 children: [
                   for (final word in words.words)
-                    Container(
+                    KgPaperCard(
+                      fill: c.isDark ? c.surfaceAlt : c.paperIvory,
+                      borderColor: c.primary.withValues(alpha: .35),
+                      radius: 14,
+                      shadowOffset: const Offset(2.5, 3.5),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
-                        vertical: 2,
+                        vertical: 4,
                       ),
-                      decoration: BoxDecoration(
-                        color: c.surfaceAlt,
-                        borderRadius: BorderRadius.circular(14),
+                      margin: EdgeInsets.zero,
+                      child: line(
+                        word,
+                        reading(
+                          22,
+                          FontWeight.w800,
+                          c.isDark ? c.ink : kPaperInk,
+                        ),
                       ),
-                      child: line(word, reading(22, FontWeight.w700)),
                     ),
                 ],
               ),
@@ -229,6 +325,7 @@ class _WeekWords extends StatelessWidget {
               decoration: BoxDecoration(
                 color: c.surfaceAlt,
                 borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: c.primary.withValues(alpha: .24)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -264,8 +361,8 @@ class _WeekWords extends StatelessWidget {
   }
 }
 
-/// One of the five days: its number, its minutes, and whether the parent
-/// marked it. A day not marked is just a day — never "missed".
+/// One of the five days: its number, its minutes, a live paper lantern, and
+/// whether the parent marked it. A day not marked is just a day — never "missed".
 class _DayRow extends StatelessWidget {
   const _DayRow({
     super.key,
@@ -297,9 +394,11 @@ class _DayRow extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                 child: Row(
                   children: [
+                    PaperLantern(lit: done, height: 24),
+                    const SizedBox(width: 8),
                     Icon(
                       done ? Icons.check_circle : Icons.circle_outlined,
-                      size: 22,
+                      size: 20,
                       color: done ? c.success : c.track,
                       semanticLabel: done ? l10n.kgHomeDayDoneLabel : null,
                     ),

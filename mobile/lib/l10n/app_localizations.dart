@@ -13489,6 +13489,234 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'ما شاء الله! أتممت تلاوة المقطع كاملًا ({total} كلمة) بنجاح.'**
   String tasmeeSmartCompletedClean(int total);
+
+  /// No description provided for @kgAtelierSandTrayTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'صينية الرمل الورقية'**
+  String get kgAtelierSandTrayTitle;
+
+  /// No description provided for @kgAtelierSandTrayHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'مرِّروا إصبع طفلكم بهدوء فوق مسار الحرف في الرمل'**
+  String get kgAtelierSandTrayHint;
+
+  /// No description provided for @kgAtelierSandTrayDemo.
+  ///
+  /// In ar, this message translates to:
+  /// **'أرِني الجرّة'**
+  String get kgAtelierSandTrayDemo;
+
+  /// No description provided for @kgAtelierSandTrayClear.
+  ///
+  /// In ar, this message translates to:
+  /// **'تمليس الرمل'**
+  String get kgAtelierSandTrayClear;
+
+  /// No description provided for @kgAtelierSandTrayWellDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'أحسنت الرسم في الرمل!'**
+  String get kgAtelierSandTrayWellDone;
+
+  /// No description provided for @kgAtelierPreStrokeVertical.
+  ///
+  /// In ar, this message translates to:
+  /// **'عمودي'**
+  String get kgAtelierPreStrokeVertical;
+
+  /// No description provided for @kgAtelierPreStrokeHorizontal.
+  ///
+  /// In ar, this message translates to:
+  /// **'أفقي'**
+  String get kgAtelierPreStrokeHorizontal;
+
+  /// No description provided for @kgAtelierPreStrokeSlant.
+  ///
+  /// In ar, this message translates to:
+  /// **'مائل'**
+  String get kgAtelierPreStrokeSlant;
+
+  /// No description provided for @kgAtelierPreStrokeArc.
+  ///
+  /// In ar, this message translates to:
+  /// **'قوس'**
+  String get kgAtelierPreStrokeArc;
+
+  /// No description provided for @kgAtelierMathBoardTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'لوحة الحساب الورقية'**
+  String get kgAtelierMathBoardTitle;
+
+  /// No description provided for @kgAtelierMathReset.
+  ///
+  /// In ar, this message translates to:
+  /// **'إفراغ اللوحة'**
+  String get kgAtelierMathReset;
+
+  /// No description provided for @kgAtelierMathColorToggle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تبديل لون الحصى'**
+  String get kgAtelierMathColorToggle;
+
+  /// No description provided for @kgAtelierMathPebbleHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'المسوا الخانات لوضع الحصى وعدّوها معًا'**
+  String get kgAtelierMathPebbleHint;
+
+  /// No description provided for @kgAtelierMathTargetReached.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصلنا للعدد المستهدف!'**
+  String get kgAtelierMathTargetReached;
+
+  /// No description provided for @kgAtelierMathShapesTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'قصاصات الأشكال الهندسية'**
+  String get kgAtelierMathShapesTitle;
+
+  /// No description provided for @kgAtelierMathShapesHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'المسوا الشكل لاكتشاف أضلاعه وزواياه'**
+  String get kgAtelierMathShapesHint;
+
+  /// No description provided for @kgAtelierMathShapeCircle.
+  ///
+  /// In ar, this message translates to:
+  /// **'دائرة'**
+  String get kgAtelierMathShapeCircle;
+
+  /// No description provided for @kgAtelierMathShapeSquare.
+  ///
+  /// In ar, this message translates to:
+  /// **'مربع'**
+  String get kgAtelierMathShapeSquare;
+
+  /// No description provided for @kgAtelierMathShapeTriangle.
+  ///
+  /// In ar, this message translates to:
+  /// **'مثلث'**
+  String get kgAtelierMathShapeTriangle;
+
+  /// No description provided for @kgAtelierMathShapeRect.
+  ///
+  /// In ar, this message translates to:
+  /// **'مستطيل'**
+  String get kgAtelierMathShapeRect;
+
+  /// No description provided for @kgAtelierMathShapeCube.
+  ///
+  /// In ar, this message translates to:
+  /// **'مكعب'**
+  String get kgAtelierMathShapeCube;
+
+  /// No description provided for @kgAtelierMathShapeSphere.
+  ///
+  /// In ar, this message translates to:
+  /// **'كرة'**
+  String get kgAtelierMathShapeSphere;
+
+  /// No description provided for @kgAtelierMathShapeCylinder.
+  ///
+  /// In ar, this message translates to:
+  /// **'أسطوانة'**
+  String get kgAtelierMathShapeCylinder;
+
+  /// No description provided for @kgAtelierMathShapeCone.
+  ///
+  /// In ar, this message translates to:
+  /// **'مخروط'**
+  String get kgAtelierMathShapeCone;
+
+  /// No description provided for @kgAtelierMathSidesCorners.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأضلاع: {sides} · الزوايا: {corners}'**
+  String kgAtelierMathSidesCorners(String sides, String corners);
+
+  /// No description provided for @kgAtelierMathSmoothRound.
+  ///
+  /// In ar, this message translates to:
+  /// **'منحنى دائري ناعم بلا زوايا'**
+  String get kgAtelierMathSmoothRound;
+
+  /// No description provided for @kgAtelierMathSolid3d.
+  ///
+  /// In ar, this message translates to:
+  /// **'مجسّم ثلاثي الأبعاد نلمسه في البيت'**
+  String get kgAtelierMathSolid3d;
+
+  /// No description provided for @kgAtelierMathPatternTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'شريط الأنماط الورقية'**
+  String get kgAtelierMathPatternTitle;
+
+  /// No description provided for @kgAtelierMathPatternHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'المسوا القطعة الأخيرة لإكمال النمط معًا'**
+  String get kgAtelierMathPatternHint;
+
+  /// No description provided for @kgAtelierMathPatternMatched.
+  ///
+  /// In ar, this message translates to:
+  /// **'نمط متناسق وجميل!'**
+  String get kgAtelierMathPatternMatched;
+
+  /// No description provided for @kgAtelierMathTraysTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'طبقا المقارنة والتصنيف'**
+  String get kgAtelierMathTraysTitle;
+
+  /// No description provided for @kgAtelierMathTraysHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'المسوا الطبقين لإضافة الحصى والمقارنة بالعين'**
+  String get kgAtelierMathTraysHint;
+
+  /// No description provided for @kgAtelierMathTrayRight.
+  ///
+  /// In ar, this message translates to:
+  /// **'الطبق الأول'**
+  String get kgAtelierMathTrayRight;
+
+  /// No description provided for @kgAtelierMathTrayLeft.
+  ///
+  /// In ar, this message translates to:
+  /// **'الطبق الثاني'**
+  String get kgAtelierMathTrayLeft;
+
+  /// No description provided for @kgAtelierMathCompareEqual.
+  ///
+  /// In ar, this message translates to:
+  /// **'الطبقان متساويان'**
+  String get kgAtelierMathCompareEqual;
+
+  /// No description provided for @kgAtelierMathCompareMoreRight.
+  ///
+  /// In ar, this message translates to:
+  /// **'الطبق الأول أكثر'**
+  String get kgAtelierMathCompareMoreRight;
+
+  /// No description provided for @kgAtelierMathCompareMoreLeft.
+  ///
+  /// In ar, this message translates to:
+  /// **'الطبق الثاني أكثر'**
+  String get kgAtelierMathCompareMoreLeft;
+
+  /// No description provided for @kgAtelierDioramaWelcome.
+  ///
+  /// In ar, this message translates to:
+  /// **'خمسة قناديل أسبوعية لجلسات دافئة مع طفلكم'**
+  String get kgAtelierDioramaWelcome;
 }
 
 class _AppLocalizationsDelegate

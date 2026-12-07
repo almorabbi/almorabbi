@@ -8051,4 +8051,127 @@ class AppLocalizationsEn extends AppLocalizations {
   String tasmeeSmartCompletedClean(int total) {
     return 'Mashallah! You completed all $total words cleanly.';
   }
+
+  @override
+  String get kgAtelierSandTrayTitle => 'Paper Sand Tray';
+
+  @override
+  String get kgAtelierSandTrayHint =>
+      'Guide your child\'s finger gently along the letter groove';
+
+  @override
+  String get kgAtelierSandTrayDemo => 'Show stroke';
+
+  @override
+  String get kgAtelierSandTrayClear => 'Smooth sand';
+
+  @override
+  String get kgAtelierSandTrayWellDone => 'Lovely tracing in the sand!';
+
+  @override
+  String get kgAtelierPreStrokeVertical => 'Vertical';
+
+  @override
+  String get kgAtelierPreStrokeHorizontal => 'Horizontal';
+
+  @override
+  String get kgAtelierPreStrokeSlant => 'Slant';
+
+  @override
+  String get kgAtelierPreStrokeArc => 'Curve';
+
+  @override
+  String get kgAtelierMathBoardTitle => 'Paper Math Board';
+
+  @override
+  String get kgAtelierMathReset => 'Clear board';
+
+  @override
+  String get kgAtelierMathColorToggle => 'Switch pebble color';
+
+  @override
+  String get kgAtelierMathPebbleHint =>
+      'Tap slots to place pebbles and count together';
+
+  @override
+  String get kgAtelierMathTargetReached => 'Target number reached!';
+
+  @override
+  String get kgAtelierMathShapesTitle => 'Paper Shape Cutouts';
+
+  @override
+  String get kgAtelierMathShapesHint =>
+      'Tap a shape to explore its sides and corners';
+
+  @override
+  String get kgAtelierMathShapeCircle => 'Circle';
+
+  @override
+  String get kgAtelierMathShapeSquare => 'Square';
+
+  @override
+  String get kgAtelierMathShapeTriangle => 'Triangle';
+
+  @override
+  String get kgAtelierMathShapeRect => 'Rectangle';
+
+  @override
+  String get kgAtelierMathShapeCube => 'Cube';
+
+  @override
+  String get kgAtelierMathShapeSphere => 'Sphere';
+
+  @override
+  String get kgAtelierMathShapeCylinder => 'Cylinder';
+
+  @override
+  String get kgAtelierMathShapeCone => 'Cone';
+
+  @override
+  String kgAtelierMathSidesCorners(String sides, String corners) {
+    return 'Sides: $sides · Corners: $corners';
+  }
+
+  @override
+  String get kgAtelierMathSmoothRound => 'Smooth round curve with zero corners';
+
+  @override
+  String get kgAtelierMathSolid3d =>
+      'Three-dimensional solid to explore at home';
+
+  @override
+  String get kgAtelierMathPatternTitle => 'Paper Pattern Strip';
+
+  @override
+  String get kgAtelierMathPatternHint =>
+      'Tap the last piece to complete the pattern together';
+
+  @override
+  String get kgAtelierMathPatternMatched => 'Harmonious pattern!';
+
+  @override
+  String get kgAtelierMathTraysTitle => 'Sorting & Comparison Trays';
+
+  @override
+  String get kgAtelierMathTraysHint =>
+      'Tap either tray to place pebbles and compare visually';
+
+  @override
+  String get kgAtelierMathTrayRight => 'Tray A';
+
+  @override
+  String get kgAtelierMathTrayLeft => 'Tray B';
+
+  @override
+  String get kgAtelierMathCompareEqual => 'Both trays are equal';
+
+  @override
+  String get kgAtelierMathCompareMoreRight => 'Tray A has more';
+
+  @override
+  String get kgAtelierMathCompareMoreLeft => 'Tray B has more';
+
+  @override
+  String get kgAtelierDioramaWelcome =>
+      'Five weekly lanterns for warm home sessions together';
 }

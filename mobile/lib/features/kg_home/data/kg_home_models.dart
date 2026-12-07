@@ -664,6 +664,34 @@ class KgWeekWords {
   );
 }
 
+/// `focus.math` — optional weekly math focus (`{id, title}`).
+class KgMathFocus {
+  const KgMathFocus({required this.id, this.title});
+  final String id;
+  final String? title;
+
+  static KgMathFocus? fromJson(Object? v) {
+    final j = _map(v);
+    final id = _str(j?['id']);
+    if (id == null) return null;
+    return KgMathFocus(id: id, title: _str(j?['title']));
+  }
+}
+
+/// `focus.habit` — optional weekly habit focus (`{id, title}`).
+class KgHabitFocus {
+  const KgHabitFocus({required this.id, this.title});
+  final String id;
+  final String? title;
+
+  static KgHabitFocus? fromJson(Object? v) {
+    final j = _map(v);
+    final id = _str(j?['id']);
+    if (id == null) return null;
+    return KgHabitFocus(id: id, title: _str(j?['title']));
+  }
+}
+
 class KgWeek {
   const KgWeek({
     required this.id,
@@ -675,6 +703,8 @@ class KgWeek {
     this.parentNote,
     this.prep = const [],
     this.words = const KgWeekWords(),
+    this.mathFocus,
+    this.habitFocus,
     this.days = const [],
     this.assessment = const [],
   });
@@ -691,6 +721,12 @@ class KgWeek {
   /// From `focus.arabic`; empty for a week with no reading focus (a review
   /// week).
   final KgWeekWords words;
+
+  /// Optional `focus.math` (`{id, title}`).
+  final KgMathFocus? mathFocus;
+
+  /// Optional `focus.habit` (`{id, title}`).
+  final KgHabitFocus? habitFocus;
   final List<KgDay> days;
   final List<KgAssessmentItem> assessment;
 
@@ -703,20 +739,24 @@ class KgWeek {
     return null;
   }
 
-  factory KgWeek.fromJson(Map<String, dynamic>? j, {String fallbackId = ''}) =>
-      KgWeek(
-        id: _str(j?['id']) ?? fallbackId,
-        level: _int(j?['level']),
-        week: _int(j?['week']),
-        unit: _int(j?['unit']),
-        kind: _str(j?['kind']),
-        title: _str(j?['title']),
-        parentNote: _str(j?['parent_note']),
-        prep: _strings(j?['prep']),
-        words: KgWeekWords.fromJson(_map(_map(j?['focus'])?['arabic'])),
-        days: KgDay.listFrom(j?['days']),
-        assessment: KgAssessmentItem.listFrom(j?['assessment']),
-      );
+  factory KgWeek.fromJson(Map<String, dynamic>? j, {String fallbackId = ''}) {
+    final focus = _map(j?['focus']);
+    return KgWeek(
+      id: _str(j?['id']) ?? fallbackId,
+      level: _int(j?['level']),
+      week: _int(j?['week']),
+      unit: _int(j?['unit']),
+      kind: _str(j?['kind']),
+      title: _str(j?['title']),
+      parentNote: _str(j?['parent_note']),
+      prep: _strings(j?['prep']),
+      words: KgWeekWords.fromJson(_map(focus?['arabic'])),
+      mathFocus: KgMathFocus.fromJson(focus?['math']),
+      habitFocus: KgHabitFocus.fromJson(focus?['habit']),
+      days: KgDay.listFrom(j?['days']),
+      assessment: KgAssessmentItem.listFrom(j?['assessment']),
+    );
+  }
 }
 
 /// `GET …/kg-home/weeks/{week_id}`: the week, this child's progress in it and

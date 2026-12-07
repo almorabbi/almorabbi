@@ -1,7 +1,7 @@
 name: almorabbi
 description: "المربي الذكي — مساعد تربوي إسلامي آمن للأهل (Flutter / Android-first)."
 publish_to: 'none'
-version: 2.2.2+138
+version: 2.2.3+139
 
 environment:
   sdk: ^3.12.1
@@ -130,6 +130,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/data/
+    - assets/data/kg_letter_strokes.json
     # Named on its own line even though `assets/data/` already sweeps it in.
     # `storiesProvider` falls back to the bundle **silently** when the network
     # fetch times out, so an English reader whose bundle is missing this file

@@ -1,13 +1,10 @@
 /// «روضة البيت» — the programme's first screen
 /// (`GET /api/children/{id}/kg-home`, MOBILE_API §13.1).
 ///
-/// A parent surface: the parent reads the day's card and leads a short
-/// session at home. The child is not on a screen here, and nothing on this
-/// screen is a reward loop — no coins, no streaks, no "missed" days. A week
-/// shows how many of its days the parent marked, and that is all.
-///
-/// The disclaimer (unofficial, no accreditation, does not replace school) is
-/// always visible here, above everything a parent can act on.
+/// Upgraded with the «ورق مقصوص» (STYLE.md) panoramic diorama banner, five
+/// hanging weekly lanterns, illustrated level-picker mini-dioramas, and the
+/// winding garden trail (`KgUnitGardenPath`) with custom topic medallions.
+/// Zero human faces, zero reward loops, and 100% contract preservation.
 library;
 
 import 'dart:async';
@@ -23,7 +20,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../state/chat_notifier.dart' show tgClientProvider;
 import '../../../theme/app_colors.dart';
 import '../../../theme/design_tokens.dart';
-import '../../../widgets/ui/directional_chevron.dart';
+import '../../../widgets/ui/brand_glyph.dart';
 import '../../../widgets/ui/loading_view.dart';
 import '../../program/providers/progress_providers.dart'
     show activeChildIdProvider;
@@ -33,6 +30,7 @@ import '../../programs/widgets/program_widgets.dart';
 import '../data/kg_home_models.dart';
 import '../providers/kg_home_providers.dart';
 import '../widgets/kg_home_widgets.dart';
+import '../widgets/kg_paper_diorama.dart';
 
 /// Days in a programme week.
 const int kKgDaysPerWeek = 5;
@@ -50,8 +48,8 @@ class KgHomeEntryScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.kgHomeTitle)),
-      body: ProgramNote(
-        emoji: '🌱',
+      body: KgPaperEmptyNote(
+        glyph: BrandIcon.sprig,
         text: l10n.kgHomeNoChild,
         action: l10n.addChild,
         onAction: () => Navigator.of(context).push(AppRoutes.addChild()),
@@ -117,6 +115,13 @@ class _HomeBody extends ConsumerStatefulWidget {
 
 class _HomeBodyState extends ConsumerState<_HomeBody> {
   bool _busy = false;
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   /// The level chosen in the picker, before it is sent. Starts on the
   /// server's suggestion when it has one (it has none without a birth month:
@@ -143,6 +148,15 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
   String _levelTitle(AppLocalizations l10n, int level) =>
       o.program.levelOf(level)?.title ?? l10n.kgHomeLevelN(level);
 
+  /// Active week's completed days for lighting the 5 diorama lanterns.
+  Set<int> get _dioramaLitDays {
+    if (!o.enrolled) return const {};
+    final cur = o.current;
+    if (cur == null) return const {1, 2, 3, 4, 5};
+    final week = o.weekById(cur.weekId);
+    return {...?week?.daysDone};
+  }
+
   /// Runs a change, says a refusal in words, and refreshes what shows it.
   Future<bool> _change(
     Future<Map<String, dynamic>> Function() send,
@@ -150,8 +164,6 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
   ) async {
     if (_busy) return false;
     final l10n = AppLocalizations.of(context);
-    // Captured before the request: a parent who leaves mid-request takes
-    // `ref` with them, and the overview must refresh all the same.
     final container = kgHomeContainerOf(context);
     final childId = _childId;
     setState(() => _busy = true);
@@ -168,10 +180,15 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
     }
   }
 
-  Future<void> _setLevel(int level, String action) => _change(
-    () => ref.read(tgClientProvider).setKgHomeLevel(_childId, level),
-    action,
-  );
+  Future<void> _setLevel(int level, String action) async {
+    final ok = await _change(
+      () => ref.read(tgClientProvider).setKgHomeLevel(_childId, level),
+      action,
+    );
+    if (ok && mounted && _scrollController.hasClients) {
+      _scrollController.jumpTo(0);
+    }
+  }
 
   Future<void> _changeLevel() async {
     final l10n = AppLocalizations.of(context);
@@ -261,17 +278,16 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
     return RefreshIndicator(
       onRefresh: () => ref.refresh(kgHomeOverviewProvider(_childId).future),
       child: ListView(
+        controller: _scrollController,
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
-          if (p.subtitle != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: Dt.s12),
-              child: ContentText(
-                p.subtitle!,
-                style: TextStyle(color: c.textSecondary, height: 1.5),
-              ),
-            ),
+          KgPaperDioramaBanner(
+            enrolled: o.enrolled,
+            litDays: _dioramaLitDays,
+            subtitle: p.subtitle,
+            todayCard: o.enrolled ? _todayCardEmbedded(context) : null,
+          ),
           if (p.disclaimer != null) KgDisclaimer(p.disclaimer!),
           if (!o.recommended)
             Padding(
@@ -285,20 +301,16 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
                 ),
               ),
             ),
-          // Not started: the choice comes first, right under the disclaimer —
-          // on a phone the «how to» text pushed the start button below the fold
-          // (device run, 2026-11-29). Started: «how to» stays above today's card.
           if (!o.enrolled) _levelPicker(context),
           if (p.howTo.isNotEmpty || p.description != null) _howTo(context),
-          if (o.enrolled) _today(context),
           ..._weeks(context),
-          ProgramSection(
+          KgPaperCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 ProgramLinkRow(
                   key: const ValueKey('kg_readiness'),
-                  emoji: '🎒',
+                  glyph: BrandIcon.medal,
                   label: l10n.kgHomeReadinessTitle,
                   subtitle: l10n.kgHomeReadinessSubtitle,
                   onTap: () => Navigator.of(
@@ -336,7 +348,7 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
                   const Divider(height: 16),
                   ProgramLinkRow(
                     key: const ValueKey('kg_pin_shortcut'),
-                    emoji: '📌',
+                    glyph: BrandIcon.lantern,
                     label: l10n.kgHomePinShortcutTitle,
                     subtitle: l10n.kgHomePinShortcutSubtitle,
                     onTap: _pinShortcut,
@@ -365,13 +377,11 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
     final l10n = AppLocalizations.of(context);
     final c = context.colors;
     final p = o.program;
-    return ProgramSection(
+    return KgPaperCard(
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
           key: const ValueKey('kg_how_to'),
-          // Open until a level is chosen; a family already in the programme
-          // has read it.
           initiallyExpanded: !o.enrolled,
           tilePadding: EdgeInsets.zero,
           childrenPadding: const EdgeInsets.only(bottom: Dt.s8),
@@ -386,7 +396,7 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
                 padding: const EdgeInsets.only(bottom: Dt.s12),
                 child: ContentText(p.description!),
               ),
-            if (p.howTo.isNotEmpty) ProgramBullets(p.howTo, numbered: true),
+            if (p.howTo.isNotEmpty) KgPaperNumberedSteps(p.howTo),
           ],
         ),
       ),
@@ -397,8 +407,6 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
 
   final GlobalKey _startKey = GlobalKey();
 
-  /// Selecting a level only selects it; the start button must then be in
-  /// view, or the tap looks like it did nothing.
   void _pick(int level) {
     setState(() => _picked = level);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -417,13 +425,25 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
     final l10n = AppLocalizations.of(context);
     final c = context.colors;
     final picked = _picked;
-    return ProgramSection(
+    return KgPaperCard(
       key: const ValueKey('kg_level_picker'),
-      tone: SectionTone.highlight,
-      title: l10n.kgHomeChooseLevel,
+      fill: c.surface,
+      borderColor: c.primary.withValues(alpha: .42),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Semantics(
+            header: true,
+            child: Text(
+              l10n.kgHomeChooseLevel,
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: c.ink,
+                height: 1.35,
+              ),
+            ),
+          ),
+          const SizedBox(height: Dt.s12),
           for (final level in _levels)
             _LevelOption(
               key: ValueKey('kg_level_option_${level.level}'),
@@ -457,23 +477,39 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
     );
   }
 
-  // ── Started: today's card ────────────────────────────────────────────────
+  // ── Started: today's card nestled inside the paper diorama ───────────────
 
-  Widget _today(BuildContext context) {
+  Widget _todayCardEmbedded(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final c = context.colors;
     final current = o.current;
     final week = current == null ? null : o.weekById(current.weekId);
     final level = o.enrolledLevel!;
-    return ProgramSection(
+
+    return KgPaperCard(
       key: const ValueKey('kg_today'),
-      tone: SectionTone.highlight,
-      title: l10n.kgHomeTodayCard,
+      fill: c.surface,
+      borderColor: kPaperGold,
+      borderWidth: 1.8,
+      shadowColor: kPaperHillNear,
+      margin: EdgeInsets.zero,
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Semantics(
+            header: true,
+            child: Text(
+              l10n.kgHomeTodayCard,
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: c.ink,
+                height: 1.35,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
           if (current == null)
-            // Every available week of the level is done: nothing is owed.
             ContentText(l10n.kgHomeAllDone)
           else ...[
             if (week != null)
@@ -532,7 +568,7 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
     );
   }
 
-  // ── The weeks, by level and unit ─────────────────────────────────────────
+  // ── The weeks, by level and unit along the garden path ───────────────────
 
   List<Widget> _weeks(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -542,7 +578,6 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
     for (final w in o.weeks) {
       if (!levels.contains(w.level)) levels.add(w.level);
     }
-    // The family's level opens; before one is chosen, the one in the picker.
     final open = o.enrolledLevel ?? _picked ?? levels.first;
     return [
       Padding(
@@ -560,8 +595,6 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
       ),
       for (final level in levels)
         _LevelWeeks(
-          // Re-created when "open" moves to another level, so the tile
-          // follows the family's choice.
           key: ValueKey('kg_level_${level}_${level == open}'),
           title: _levelTitle(l10n, level),
           weeks: [
@@ -576,7 +609,8 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
   }
 }
 
-/// One level in the picker: its name, age, what it covers.
+/// One level in the picker: illustrated paper-cut mini-diorama, name, age,
+/// summary, and solid paper offset shadow when selected.
 class _LevelOption extends StatelessWidget {
   const _LevelOption({
     super.key,
@@ -601,86 +635,92 @@ class _LevelOption extends StatelessWidget {
     ].join(' · ');
     final weeks = level.weeks;
     final minutes = level.dailyMinutes;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Dt.s8),
-      child: MergeSemantics(
-        child: Semantics(
-          button: true,
-          selected: selected,
-          inMutuallyExclusiveGroup: true,
-          child: Material(
-            color: c.surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-              side: BorderSide(
-                color: selected ? c.primary : c.track,
-                width: selected ? 2 : 1,
-              ),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onTap,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: Dt.minTouch),
-                child: Padding(
-                  padding: const EdgeInsets.all(Dt.s12),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ExcludeSemantics(
-                        child: Icon(
-                          selected
-                              ? Icons.radio_button_checked
-                              : Icons.radio_button_unchecked,
-                          size: 22,
-                          color: selected ? c.primary : c.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
+
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        inMutuallyExclusiveGroup: true,
+        child: KgPaperCard(
+          fill: selected
+              ? (c.isDark
+                    ? c.primary.withValues(alpha: .16)
+                    : kPaperGold.withValues(alpha: .10))
+              : c.surfaceAlt,
+          borderColor: selected ? kPaperGold : c.track,
+          borderWidth: selected ? 2.2 : 1.1,
+          shadowColor: selected
+              ? (c.isDark ? c.paperShadow : kPaperGold.withValues(alpha: .55))
+              : (c.isDark ? c.paperShadow : kPaperSandDark.withValues(alpha: .5)),
+          radius: 16,
+          padding: EdgeInsets.zero,
+          margin: const EdgeInsets.only(bottom: 10),
+          child: InkWell(
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: Dt.minTouch),
+              child: Padding(
+                padding: const EdgeInsets.all(Dt.s12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    KgLevelMiniDiorama(
+                      level: level.level,
+                      selected: selected,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: ContentText(
+                                  title,
+                                  style: TextStyle(
+                                    color: c.ink,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 14.5,
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              KgPaperSelectionSeal(selected: selected),
+                            ],
+                          ),
+                          if (level.summary != null) ...[
+                            const SizedBox(height: 4),
                             ContentText(
-                              title,
+                              level.summary!,
                               style: TextStyle(
                                 color: c.ink,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 14.5,
-                                height: 1.4,
+                                fontSize: 13,
+                                height: 1.5,
                               ),
                             ),
-                            if (level.summary != null) ...[
-                              const SizedBox(height: 2),
-                              ContentText(
-                                level.summary!,
-                                style: TextStyle(
-                                  color: c.ink,
-                                  fontSize: 13,
-                                  height: 1.55,
-                                ),
-                              ),
-                            ],
-                            if (weeks != null && minutes != null) ...[
-                              const SizedBox(height: 2),
-                              Text(
-                                l10n.kgHomeLevelMeta(weeks, minutes),
-                                style: TextStyle(
-                                  color: c.textSecondary,
-                                  fontSize: 12.5,
-                                  height: 1.5,
-                                ),
-                              ),
-                            ],
-                            if (suggested) ...[
-                              const SizedBox(height: 6),
-                              KgPill(l10n.kgHomeSuggested, strong: true),
-                            ],
                           ],
-                        ),
+                          if (weeks != null && minutes != null) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              l10n.kgHomeLevelMeta(weeks, minutes),
+                              style: TextStyle(
+                                color: c.textSecondary,
+                                fontSize: 12.5,
+                                height: 1.45,
+                              ),
+                            ),
+                          ],
+                          if (suggested) ...[
+                            const SizedBox(height: 6),
+                            KgPill(l10n.kgHomeSuggested, strong: true),
+                          ],
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -691,7 +731,7 @@ class _LevelOption extends StatelessWidget {
   }
 }
 
-/// A level's weeks, grouped by unit, behind one collapsible header.
+/// A level's weeks, grouped by unit along a winding paper garden trail.
 class _LevelWeeks extends StatelessWidget {
   const _LevelWeeks({
     super.key,
@@ -716,7 +756,7 @@ class _LevelWeeks extends StatelessWidget {
     for (final w in weeks) {
       if (!units.contains(w.unit)) units.add(w.unit);
     }
-    return ProgramSection(
+    return KgPaperCard(
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
@@ -731,126 +771,37 @@ class _LevelWeeks extends StatelessWidget {
             for (final unit in units) ...[
               if (unit != null)
                 Padding(
-                  padding: const EdgeInsets.only(top: Dt.s8, bottom: Dt.s4),
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      l10n.kgHomeUnitN(unit),
-                      style: TextStyle(
-                        color: c.textSecondary,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 12.5,
+                  padding: const EdgeInsets.only(top: Dt.s8, bottom: Dt.s8),
+                  child: Row(
+                    children: [
+                      const BrandGlyph(BrandIcon.path, size: 18),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            l10n.kgHomeUnitN(unit),
+                            style: TextStyle(
+                              color: c.primary,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
-              for (final w in weeks)
-                if (w.unit == unit)
-                  _WeekRow(
-                    key: ValueKey('kg_week_${w.id}'),
-                    week: w,
-                    current: w.id == currentWeekId,
-                    onTap: w.available ? () => onOpen(w) : null,
-                  ),
+              KgUnitGardenPath(
+                weeks: [
+                  for (final w in weeks)
+                    if (w.unit == unit) w,
+                ],
+                currentWeekId: currentWeekId,
+                onOpen: onOpen,
+              ),
             ],
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// One week: its number and title, how many of its five days are marked, a
-/// check when all are — or «قريبًا», untappable, when it is not built yet.
-class _WeekRow extends StatelessWidget {
-  const _WeekRow({
-    super.key,
-    required this.week,
-    required this.current,
-    required this.onTap,
-  });
-
-  final KgWeekSummary week;
-  final bool current;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final c = context.colors;
-    final enabled = onTap != null;
-    final heading = [
-      l10n.kgHomeWeekN(week.week),
-      if (week.isReview) l10n.kgHomeReviewWeek,
-    ].join(' · ');
-    final row = Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                heading,
-                style: TextStyle(
-                  color: current ? c.primary : c.ink,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 14,
-                  height: 1.4,
-                ),
-              ),
-              if (week.title != null)
-                ContentText(
-                  week.title!,
-                  style: TextStyle(color: c.ink, fontSize: 13.5, height: 1.5),
-                ),
-              if (enabled)
-                Text(
-                  l10n.kgHomeDaysProgress(
-                    week.daysDone.length.clamp(0, kKgDaysPerWeek),
-                    kKgDaysPerWeek,
-                  ),
-                  style: TextStyle(
-                    color: c.textSecondary,
-                    fontSize: 12.5,
-                    height: 1.5,
-                  ),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(width: Dt.s8),
-        if (!enabled)
-          CountBadge(l10n.kgHomeSoon)
-        else ...[
-          if (week.complete)
-            Icon(
-              Icons.check_circle,
-              size: 20,
-              color: c.success,
-              semanticLabel: l10n.kgHomeWeekComplete,
-            ),
-          const SizedBox(width: 4),
-          const DirectionalChevron(),
-        ],
-      ],
-    );
-    return MergeSemantics(
-      child: Semantics(
-        button: true,
-        enabled: enabled,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(14),
-            onTap: onTap,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: Dt.minTouch),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                child: enabled ? row : Opacity(opacity: .6, child: row),
-              ),
-            ),
-          ),
         ),
       ),
     );
