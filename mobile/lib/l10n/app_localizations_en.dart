@@ -2449,7 +2449,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String quranMemTitle(Object name) {
-    return 'Quran Memorization — $name';
+    return 'Smart Recitation & Memorization — $name';
   }
 
   @override
@@ -2458,7 +2458,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get quranMemHint => 'Mark completed surahs — we celebrate every step';
+  String get quranMemHint =>
+      'Tap “🎙️ Recite” beside a surah for voice or manual check, and mark memorized surahs';
 
   @override
   String quranMemFirstSurah(Object surah) {
@@ -6817,7 +6818,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get storyRateOkay => 'It was okay';
 
   @override
-  String get tasmeeButton => 'Recite';
+  String get tasmeeButton => '🎙️ Recite';
 
   @override
   String tasmeeTitle(String surah) {
@@ -7467,7 +7468,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lessonQuickListenPodcast => 'Listen to podcast';
 
   @override
-  String get kgHomeTitle => 'Home Kindergarten';
+  String get kgHomeTitle => 'Home Kindergarten (Ages 4–6)';
 
   @override
   String get kgHomeUnavailable =>
@@ -7849,14 +7850,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get kgHomeBackToAlmorabbi => 'Back to Al-Morabbi';
 
   @override
-  String get kgHomeTodayCardTitle => 'KG at Home';
+  String get kgHomeTodayCardTitle => 'Home Kindergarten (Ages 4–6)';
 
   @override
   String get kgHomeTodayOpenDay => 'Open today\'s session';
 
   @override
   String get kgHomeTodayInviteTitle =>
-      'KG at Home — parent-led learning (ages 4–6)';
+      'Home Kindergarten (Ages 4–6) — parent-led learning';
 
   @override
   String get kgHomeTodayInviteSubtitle =>
@@ -8000,4 +8001,54 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get a2uiCompareAltBtn => 'Suggest simpler alternative';
+
+  @override
+  String get hubTasmeeMemorization => 'Smart Recitation & Memorization';
+
+  @override
+  String get todayTasmeeShortcutTitle => '🎙️ Smart Recitation & Memorization';
+
+  @override
+  String get todayTasmeeShortcutSubtitle =>
+      'Offline voice check (Al-Fatiha & Juz Amma) and your child\'s memorization log';
+
+  @override
+  String get todayTasmeeShortcutCta => 'Start Reciting';
+
+  @override
+  String get quranMemNoChild =>
+      'Add your child first to open recitation and the memorization log.';
+
+  @override
+  String get quranMemSmartBadge =>
+      '🎙️ Offline Smart Recitation (Al-Fatiha & Juz Amma)';
+
+  @override
+  String get kgHomeTodayOutOfBandNote =>
+      'Gentle note: activities are designed for ages 4–6, and stay available anytime in More.';
+
+  @override
+  String tasmeeSmartProgressWords(int matched, int total) {
+    return '$matched of $total words recited cleanly';
+  }
+
+  @override
+  String tasmeeSmartCurrentWord(String word) {
+    return 'Current word: “$word”';
+  }
+
+  @override
+  String tasmeeSmartRetryWord(String word) {
+    return 'Try reading the highlighted word gently: “$word”';
+  }
+
+  @override
+  String tasmeeSmartPartialCleanStop(int matched, int total) {
+    return 'Well done! Completed $matched of $total words — continue reciting or tap Done';
+  }
+
+  @override
+  String tasmeeSmartCompletedClean(int total) {
+    return 'Mashallah! You completed all $total words cleanly.';
+  }
 }

@@ -206,7 +206,8 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
   StreamSubscription<RecitationChunk>? _chunkSub;
   StreamSubscription<RecitationStopReason>? _endSub;
   TasmeeFeedbackResult? _liveFeedback;
-  String? _lastHeardTokensText;
+  List<TasmeeWordRef> _expectedWords = const [];
+  bool _sessionStoppedWithFeedback = false;
 
   @override
   void initState() {
@@ -278,7 +279,8 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
       }
       _session = handle;
       setState(() {
-        _lastHeardTokensText = null;
+        _expectedWords = expectedWords;
+        _sessionStoppedWithFeedback = false;
         _liveFeedback = expectedWords.isEmpty
             ? null
             : TasmeeFeedbackEvaluator.evaluate(
@@ -301,10 +303,9 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
                 isFinal: chunk.isFinal,
               );
         setState(() {
-          _lastHeardTokensText = [
-            for (final t in chunk.tokens)
-              if (t.name != '|' && t.name != '<blk>') t.name,
-          ].join(' ');
+          if (chunk.isFinal) {
+            _sessionStoppedWithFeedback = true;
+          }
           _liveFeedback = res;
         });
       });
@@ -314,6 +315,9 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
           unawaited(_chunkSub?.cancel());
           _chunkSub = null;
           _session = null;
+          setState(() {
+            _sessionStoppedWithFeedback = true;
+          });
         }
       });
     } catch (_) {}
@@ -321,7 +325,11 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
 
   Future<void> _stopSmartListening() async {
     await _stopSmartSession(cancel: false);
-    if (mounted) setState(() {});
+    if (mounted) {
+      setState(() {
+        _sessionStoppedWithFeedback = true;
+      });
+    }
   }
 
   Future<void> _mark(int ayah, int word, String text) async {
@@ -457,85 +465,115 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
             (v['verse'] as num) <= widget.to)
           v,
     ];
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.tasmeeTitle(surahNames[widget.surah - 1])),
-      ),
-      body: Column(
-        children: [
-          _buildSmartTasmeeCard(l10n),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.hearing_outlined,
-                  color: c.textSecondary,
-                  size: 18,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    l10n.tasmeeHint,
-                    style: TextStyle(color: c.textSecondary),
-                  ),
-                ),
-              ],
+    final engine = ref.watch(recitationEngineProvider);
+    return ValueListenableBuilder<RecitationEngineState>(
+      valueListenable: engine.state,
+      builder: (context, engineState, _) {
+        final compactActive =
+            engineState.phase == RecitationEnginePhase.listening ||
+            _liveFeedback != null;
+        return Scaffold(
+          appBar: AppBar(
+            toolbarHeight: 46,
+            title: Text(
+              l10n.tasmeeTitle(surahNames[widget.surah - 1]),
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
             ),
-          ),
-          Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.all(12),
-              itemCount: shown.length,
-              itemBuilder: (context, i) {
-                final ayah = (shown[i]['verse'] as num).toInt();
-                final words = ayahWords('${shown[i]['text']}');
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Directionality(
-                    textDirection: TextDirection.rtl,
-                    child: Wrap(
-                      spacing: 4,
-                      runSpacing: 2,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        for (var w = 0; w < words.length; w++)
-                          _Word(
-                            key: ValueKey('w-$ayah-$w'),
-                            text: words[w],
-                            slip: _marks['$ayah:$w'],
-                            matchStatus: _liveFeedback?.wordStates['$ayah:$w'],
-                            onTap: () => _mark(ayah, w, words[w]),
-                          ),
-                        Text(
-                          ' ﴿${_ar(ayah)}﴾ ',
-                          style: TextStyle(
-                            fontSize: 18,
-                            color: c.primary,
-                          ),
-                        ),
-                      ],
+            actions: [
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 12),
+                child: Center(
+                  child: FilledButton(
+                    key: const ValueKey('tasmee-finish'),
+                    style: FilledButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 6,
+                      ),
+                    ),
+                    onPressed: shown.isEmpty ? null : _finish,
+                    child: Text(
+                      l10n.tasmeeFinish,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
-                );
-              },
-            ),
-          ),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  key: const ValueKey('tasmee-finish'),
-                  onPressed: shown.isEmpty ? null : _finish,
-                  child: Text(l10n.tasmeeFinish),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
-      ),
+          body: Column(
+            children: [
+              _buildSmartTasmeeCard(l10n),
+              if (!_smartExpanded && !compactActive)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.hearing_outlined,
+                        color: c.textSecondary,
+                        size: 16,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          l10n.tasmeeHint,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: c.textSecondary, fontSize: 12),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              Expanded(
+                child: ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(12, 6, 12, 16),
+                  itemCount: shown.length,
+                  itemBuilder: (context, i) {
+                    final ayah = (shown[i]['verse'] as num).toInt();
+                    final words = ayahWords('${shown[i]['text']}');
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Directionality(
+                        textDirection: TextDirection.rtl,
+                        child: Wrap(
+                          spacing: 4,
+                          runSpacing: 2,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            for (var w = 0; w < words.length; w++)
+                              _Word(
+                                key: ValueKey('w-$ayah-$w'),
+                                text: words[w],
+                                slip: _marks['$ayah:$w'],
+                                matchStatus:
+                                    _liveFeedback?.wordStates['$ayah:$w'],
+                                onTap: () => _mark(ayah, w, words[w]),
+                              ),
+                            Text(
+                              ' ﴿${_ar(ayah)}﴾ ',
+                              style: TextStyle(
+                                fontSize: 18,
+                                color: c.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -548,20 +586,23 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
     final baraemSelected = activeMode == RecitationMode.baraemKg;
     final itqanSelected = activeMode == RecitationMode.itqanTajweed;
     final modeLabel = baraemSelected
-        ? l10n.tasmeeSmartModeBaraem
-        : l10n.tasmeeSmartModeItqan;
+        ? l10n.a2uiSurahModeBaraem
+        : l10n.a2uiSurahModeItqan;
     return ValueListenableBuilder<RecitationEngineState>(
       valueListenable: engine.state,
       builder: (context, state, _) {
+        final isListening = state.phase == RecitationEnginePhase.listening;
+        final compactActive = isListening || _liveFeedback != null;
         return Container(
           key: const ValueKey('tasmee-smart-card'),
-          margin: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+          margin: const EdgeInsets.fromLTRB(16, 6, 16, 2),
           decoration: BoxDecoration(
             color: c.surfaceAlt,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: c.primary.withValues(alpha: .35)),
           ),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               InkWell(
@@ -571,30 +612,34 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
-                    vertical: 10,
+                    vertical: 8,
                   ),
                   child: Row(
                     children: [
                       Icon(
-                        Icons.mic_none_rounded,
+                        isListening
+                            ? Icons.graphic_eq_rounded
+                            : Icons.mic_none_rounded,
                         color: c.primary,
-                        size: 20,
+                        size: 19,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           l10n.tasmeeSmartTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: c.ink,
                             fontWeight: FontWeight.w800,
-                            fontSize: 13.5,
+                            fontSize: 13,
                           ),
                         ),
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
-                          vertical: 3,
+                          vertical: 2,
                         ),
                         decoration: BoxDecoration(
                           color: c.warningBg,
@@ -614,6 +659,7 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
                         _smartExpanded
                             ? Icons.expand_less_rounded
                             : Icons.expand_more_rounded,
+                        size: 20,
                         color: c.ink,
                       ),
                     ],
@@ -621,148 +667,166 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
                 ),
               ),
               if (_smartExpanded)
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: (MediaQuery.sizeOf(context).height * 0.45)
-                        .clamp(240.0, 380.0),
-                  ),
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 6,
-                          children: [
-                            if (lockedBaraem)
-                              Semantics(
-                                selected: true,
-                                child: Container(
-                                  key: const ValueKey('tasmee-mode-baraem'),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 8,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: c.primary,
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.check_rounded,
-                                        size: 16,
-                                        color: c.onPrimary,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                if (lockedBaraem)
+                                  Semantics(
+                                    selected: true,
+                                    child: Container(
+                                      key: const ValueKey('tasmee-mode-baraem'),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 5,
                                       ),
-                                      const SizedBox(width: 6),
-                                      Flexible(
-                                        child: Text(
-                                          l10n.tasmeeSmartModeBaraem,
-                                          style: TextStyle(
+                                      decoration: BoxDecoration(
+                                        color: c.primary,
+                                        borderRadius: BorderRadius.circular(18),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.check_rounded,
+                                            size: 15,
                                             color: c.onPrimary,
-                                            fontWeight: FontWeight.w700,
-                                            fontSize: 13,
                                           ),
-                                        ),
+                                          const SizedBox(width: 5),
+                                          Flexible(
+                                            child: Text(
+                                              l10n.a2uiSurahModeBaraem,
+                                              style: TextStyle(
+                                                color: c.onPrimary,
+                                                fontWeight: FontWeight.w700,
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                    ],
+                                    ),
+                                  )
+                                else ...[
+                                  ChoiceChip(
+                                    key: const ValueKey('tasmee-mode-baraem'),
+                                    label: Text(l10n.a2uiSurahModeBaraem),
+                                    selected: baraemSelected,
+                                    visualDensity: VisualDensity.compact,
+                                    materialTapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                    backgroundColor: c.surface,
+                                    selectedColor: c.primary,
+                                    checkmarkColor: c.onPrimary,
+                                    side: BorderSide(
+                                      color: c.primary.withValues(alpha: .35),
+                                    ),
+                                    labelStyle: TextStyle(
+                                      color:
+                                          baraemSelected ? c.onPrimary : c.ink,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 12,
+                                    ),
+                                    onSelected: (_) => setState(
+                                      () => _mode = RecitationMode.baraemKg,
+                                    ),
                                   ),
-                                ),
-                              )
-                            else ...[
-                              ChoiceChip(
-                                key: const ValueKey('tasmee-mode-baraem'),
-                                label: Text(l10n.tasmeeSmartModeBaraem),
-                                selected: baraemSelected,
-                                backgroundColor: c.surface,
-                                selectedColor: c.primary,
-                                checkmarkColor: c.onPrimary,
-                                side: BorderSide(
-                                  color: c.primary.withValues(alpha: .35),
-                                ),
-                                labelStyle: TextStyle(
-                                  color: baraemSelected ? c.onPrimary : c.ink,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                                onSelected: (_) => setState(
-                                  () => _mode = RecitationMode.baraemKg,
-                                ),
+                                  ChoiceChip(
+                                    key: const ValueKey('tasmee-mode-itqan'),
+                                    label: Text(l10n.a2uiSurahModeItqan),
+                                    selected: itqanSelected,
+                                    visualDensity: VisualDensity.compact,
+                                    materialTapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                    backgroundColor: c.surface,
+                                    selectedColor: c.primary,
+                                    checkmarkColor: c.onPrimary,
+                                    side: BorderSide(
+                                      color: c.primary.withValues(alpha: .35),
+                                    ),
+                                    labelStyle: TextStyle(
+                                      color:
+                                          itqanSelected ? c.onPrimary : c.ink,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 12,
+                                    ),
+                                    onSelected: (_) => setState(
+                                      () => _mode = RecitationMode.itqanTajweed,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          if (engine.isConfigured &&
+                              state.phase !=
+                                  RecitationEnginePhase.downloading &&
+                              !isListening)
+                            IconButton(
+                              key: const ValueKey('tasmee-smart-sharing'),
+                              tooltip: l10n.tasmeeSmartSharingBtn,
+                              visualDensity: VisualDensity.compact,
+                              constraints: const BoxConstraints(
+                                minWidth: 34,
+                                minHeight: 34,
                               ),
-                              ChoiceChip(
-                                key: const ValueKey('tasmee-mode-itqan'),
-                                label: Text(l10n.tasmeeSmartModeItqan),
-                                selected: itqanSelected,
-                                backgroundColor: c.surface,
-                                selectedColor: c.primary,
-                                checkmarkColor: c.onPrimary,
-                                side: BorderSide(
-                                  color: c.primary.withValues(alpha: .35),
-                                ),
-                                labelStyle: TextStyle(
-                                  color: itqanSelected ? c.onPrimary : c.ink,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                                onSelected: (_) => setState(
-                                  () => _mode = RecitationMode.itqanTajweed,
-                                ),
+                              padding: EdgeInsets.zero,
+                              onPressed: () =>
+                                  unawaited(engine.openSharingSettings()),
+                              icon: Icon(
+                                Icons.privacy_tip_outlined,
+                                size: 18,
+                                color: c.ink,
                               ),
-                            ],
-                          ],
-                        ),
-                        const SizedBox(height: 6),
+                            ),
+                        ],
+                      ),
+                      if (!compactActive) ...[
+                        const SizedBox(height: 3),
                         Text(
                           baraemSelected
                               ? l10n.tasmeeSmartBaraemDesc
                               : l10n.tasmeeSmartItqanDesc,
                           style: TextStyle(
                             color: c.ink,
-                            fontSize: 12.5,
+                            fontSize: 11,
+                            height: 1.25,
                           ),
                         ),
-                        const SizedBox(height: 10),
-                        ..._buildSmartControls(l10n, engine, state),
-                        if (engine.isConfigured &&
-                            state.phase != RecitationEnginePhase.downloading &&
-                            state.phase != RecitationEnginePhase.listening) ...[
-                          const SizedBox(height: 4),
-                          Align(
-                            alignment: AlignmentDirectional.centerStart,
-                            child: TextButton.icon(
-                              key: const ValueKey('tasmee-smart-sharing'),
-                              onPressed: () =>
-                                  unawaited(engine.openSharingSettings()),
-                              icon: Icon(
-                                Icons.privacy_tip_outlined,
-                                size: 16,
-                                color: c.ink,
-                              ),
-                              label: Text(
-                                l10n.tasmeeSmartSharingBtn,
-                                style: TextStyle(
-                                  color: c.ink,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                        if (_liveFeedback != null) ...[
-                          const SizedBox(height: 10),
-                          _buildLiveFeedbackPanel(l10n, _liveFeedback!),
-                        ],
-                        const SizedBox(height: 8),
+                      ],
+                      const SizedBox(height: 5),
+                      ..._buildSmartControls(l10n, engine, state),
+                      if (_liveFeedback != null) ...[
+                        const SizedBox(height: 5),
+                        _buildLiveFeedbackPanel(
+                          l10n,
+                          _liveFeedback!,
+                          isListening: isListening,
+                        ),
+                      ],
+                      if (!compactActive) ...[
+                        const SizedBox(height: 4),
                         Text(
                           l10n.tasmeeSmartDisclaimer,
                           key: const ValueKey('tasmee-smart-disclaimer'),
                           style: TextStyle(
                             color: c.textSecondary,
-                            fontSize: 11.5,
+                            fontSize: 10,
+                            height: 1.2,
                           ),
                         ),
                       ],
-                    ),
+                    ],
                   ),
                 ),
             ],
@@ -831,9 +895,15 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
             style: FilledButton.styleFrom(
               backgroundColor: c.primary,
               foregroundColor: c.onPrimary,
+              visualDensity: VisualDensity.compact,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 8,
+              ),
             ),
             onPressed: _downloadModel,
-            icon: const Icon(Icons.download_for_offline_outlined),
+            icon: const Icon(Icons.download_for_offline_outlined, size: 18),
             label: Text(l10n.tasmeeSmartDownloadBtn),
           ),
         ];
@@ -862,18 +932,27 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
                   style: FilledButton.styleFrom(
                     backgroundColor: c.primary,
                     foregroundColor: c.onPrimary,
+                    visualDensity: VisualDensity.compact,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                   ),
                   onPressed: _startSmartListening,
-                  icon: const Icon(Icons.mic_rounded),
+                  icon: const Icon(Icons.mic_rounded, size: 18),
                   label: Text(l10n.tasmeeSmartStartBtn),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
               IconButton(
                 key: const ValueKey('tasmee-smart-delete'),
                 tooltip: l10n.tasmeeSmartRemoveBtn,
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                padding: EdgeInsets.zero,
                 onPressed: () => unawaited(engine.removeModel()),
-                icon: Icon(Icons.delete_outline, color: c.ink),
+                icon: Icon(Icons.delete_outline, size: 19, color: c.ink),
               ),
             ],
           ),
@@ -885,9 +964,15 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
             style: FilledButton.styleFrom(
               backgroundColor: c.primary,
               foregroundColor: c.onPrimary,
+              visualDensity: VisualDensity.compact,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 8,
+              ),
             ),
             onPressed: _stopSmartListening,
-            icon: const Icon(Icons.stop_circle_outlined),
+            icon: const Icon(Icons.stop_circle_outlined, size: 18),
             label: Text(l10n.tasmeeSmartStopBtn),
           ),
         ];
@@ -931,15 +1016,64 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
     }
   }
 
+  String? _wordTextForKey(String? key) {
+    if (key == null) return null;
+    for (final w in _expectedWords) {
+      if (w.key == key) return w.text;
+    }
+    return null;
+  }
+
+  String? _firstRetryWordText(TasmeeFeedbackResult res) {
+    for (final w in _expectedWords) {
+      if (res.wordStates[w.key] == WordMatchStatus.tryAgainGently) {
+        return w.text;
+      }
+    }
+    return null;
+  }
+
   Widget _buildLiveFeedbackPanel(
     AppLocalizations l10n,
-    TasmeeFeedbackResult res,
-  ) {
+    TasmeeFeedbackResult res, {
+    required bool isListening,
+  }) {
     final c = context.colors;
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final retryWord = res.hasGentleRetry ? _firstRetryWordText(res) : null;
+    final currentWord = !res.hasGentleRetry && isListening
+        ? _wordTextForKey(res.currentWordKey)
+        : null;
+    final stoppedCleanly =
+        !res.hasGentleRetry &&
+        (!isListening || _sessionStoppedWithFeedback) &&
+        res.matchedCount > 0;
+
+    final String headline;
+    if (res.hasGentleRetry) {
+      headline = retryWord != null
+          ? l10n.tasmeeSmartRetryWord(retryWord)
+          : l10n.tasmeeSmartEncourageRetry;
+    } else if (stoppedCleanly && res.matchedCount >= res.totalWords) {
+      headline = l10n.tasmeeSmartCompletedClean(res.totalWords);
+    } else if (stoppedCleanly) {
+      headline = l10n.tasmeeSmartPartialCleanStop(
+        res.matchedCount,
+        res.totalWords,
+      );
+    } else {
+      headline = l10n.tasmeeSmartEncourageClean;
+    }
+
+    final progressLine = [
+      if (res.totalWords > 0)
+        l10n.tasmeeSmartProgressWords(res.matchedCount, res.totalWords),
+      if (currentWord != null) l10n.tasmeeSmartCurrentWord(currentWord),
+    ].join(' · ');
+
     return Container(
       key: const ValueKey('tasmee-smart-feedback'),
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         color: res.hasGentleRetry
             ? c.warningBg
@@ -947,49 +1081,54 @@ class _TasmeeScreenState extends ConsumerState<TasmeeScreen> {
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            res.hasGentleRetry
-                ? l10n.tasmeeSmartEncourageRetry
-                : l10n.tasmeeSmartEncourageClean,
+            headline,
             style: TextStyle(
               color: res.hasGentleRetry ? c.warningFg : c.ink,
               fontWeight: FontWeight.w700,
-              fontSize: 12.5,
+              fontSize: 12,
+              height: 1.35,
             ),
           ),
-          if (_lastHeardTokensText != null &&
-              _lastHeardTokensText!.isNotEmpty) ...[
-            const SizedBox(height: 4),
+          if (progressLine.isNotEmpty) ...[
+            const SizedBox(height: 2),
             Text(
-              l10n.tasmeeSmartHeardLabel(_lastHeardTokensText!),
+              progressLine,
+              key: const ValueKey('tasmee-smart-progress-summary'),
               style: TextStyle(
                 color: res.hasGentleRetry ? c.warningFg : c.textSecondary,
-                fontSize: 11.5,
+                fontSize: 11,
               ),
             ),
           ],
           if (res.mode == RecitationMode.itqanTajweed &&
               res.cues.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              children: [
-                for (final cue in res.cues)
-                  Chip(
-                    backgroundColor: c.surface,
-                    side: BorderSide(color: c.primary.withValues(alpha: .4)),
-                    label: Text(
-                      '${cue.wordText}: ${isAr ? cue.labelAr : cue.labelEn}',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: c.ink,
+            const SizedBox(height: 4),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (var idx = 0; idx < res.cues.length; idx++) ...[
+                    if (idx > 0) const SizedBox(width: 6),
+                    Chip(
+                      visualDensity: VisualDensity.compact,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      backgroundColor: c.surface,
+                      side: BorderSide(color: c.primary.withValues(alpha: .4)),
+                      label: Text(
+                        '${res.cues[idx].wordText}: ${isAr ? res.cues[idx].labelAr : res.cues[idx].labelEn}',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: c.ink,
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                  ],
+                ],
+              ),
             ),
           ],
         ],

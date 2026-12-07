@@ -370,6 +370,30 @@ void main() {
       await settle(tester);
 
       expect(find.byKey(const ValueKey('today_kg_home_invite')), findsOneWidget);
+      expect(find.byKey(const ValueKey('kg_home_invite_age_note')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('kg_home_invite_dismiss')));
+      await settle(tester);
+      expect(find.byKey(const ValueKey('today_kg_home_invite')), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('unenrolled out-of-band child (e.g. 7-9) sees invite card with gentle 4-6 note and can dismiss', (
+      tester,
+    ) async {
+      final client = FakeKgClient()..overview = kgOverviewJson(level: null);
+      await pumpKg(
+        tester,
+        const Scaffold(body: SingleChildScrollView(child: TodayKgHomeCard())),
+        client: client,
+        ageGroup: '7-9',
+        overrides: [
+          appConfigProvider.overrideWith((_) async => {'kg_home_enabled': true}),
+        ],
+      );
+      await settle(tester);
+
+      expect(find.byKey(const ValueKey('today_kg_home_invite')), findsOneWidget);
+      expect(find.byKey(const ValueKey('kg_home_invite_age_note')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('kg_home_invite_dismiss')));
       await settle(tester);
       expect(find.byKey(const ValueKey('today_kg_home_invite')), findsNothing);

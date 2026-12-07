@@ -246,9 +246,13 @@ class TasmeeFeedbackEvaluator {
       if (_isVowel(expected) && _isVowel(heard)) return 0.35;
       return 1.0;
     }
-    // In Mastery mode, short-vs-long contrast matters (`0.65`) and consonant
-    // confusion is treated strictly (`1.0`).
-    if (_collapseLength(expected) == _collapseLength(heard)) return 0.65;
+    // In Mastery mode, short-vs-long vowel jitter carries gentle cost (`0.45`,
+    // while advisory madd timing cues still surface via `_collectItqanCues`),
+    // vowel quality shift costs `0.85`, and true consonant substitution is
+    // penalized strictly (`1.8`) so changing an Arabic letter is caught.
+    if (_collapseLength(expected) == _collapseLength(heard)) return 0.45;
+    if (_isVowel(expected) && _isVowel(heard)) return 0.85;
+    if (!_isVowel(expected) && !_isVowel(heard)) return 1.8;
     return 1.0;
   }
 
@@ -337,8 +341,8 @@ class TasmeeFeedbackEvaluator {
     };
     final cues = <TajweedCue>[];
 
-    final matchThreshold = mode == RecitationMode.baraemKg ? 0.45 : 0.08;
-    final retryThreshold = mode == RecitationMode.baraemKg ? 0.62 : 0.08;
+    final matchThreshold = mode == RecitationMode.baraemKg ? 0.45 : 0.22;
+    final retryThreshold = mode == RecitationMode.baraemKg ? 0.62 : 0.35;
 
     var ei = 0;
     var hi = 0;
@@ -386,8 +390,15 @@ class TasmeeFeedbackEvaluator {
       // Still speaking or mispronounced current word: only flag once another
       // heard word follows or the take has ended.
       final hasMoreHeard = hi + 1 < heardWordTokens.length || isFinal;
-      if (hasMoreHeard && dist > retryThreshold) {
-        states[exp.key] = WordMatchStatus.tryAgainGently;
+      if (hasMoreHeard) {
+        final threshold = isFinal ? matchThreshold : retryThreshold;
+        states[exp.key] = dist <= threshold
+            ? WordMatchStatus.matched
+            : WordMatchStatus.tryAgainGently;
+        if (states[exp.key] == WordMatchStatus.matched &&
+            mode == RecitationMode.itqanTajweed) {
+          _collectItqanCues(exp, heardGroup, decodedTokens, heads, cues);
+        }
         ei++;
         hi++;
       } else {
@@ -516,15 +527,31 @@ class TasmeeFeedbackEvaluator {
       }
     }
 
-    var endI = n;
-    if (!isFinal) {
-      var bestCost = double.infinity;
-      for (final cand in wordEndIndices) {
-        final c = dp[cand][m];
-        if (c <= bestCost + 1e-9) {
-          bestCost = c;
-          endI = cand;
+    // Select the best actual reached word boundary even when `isFinal == true`
+    // so stopping mid-surah evaluates only the recited prefix (`0..lastReachedWord`)
+    // and leaves unrecited verses neutral (`WordMatchStatus.pending`).
+    // If >= 2 spoken phones remain unconsumed after `cand` (`m - jBest >= 2`),
+    // the reader clearly continued speaking into subsequent word(s), so we
+    // penalize truncating the alignment early while keeping unread words (`+1.0`
+    // deletion cost per phone) untouched when `trailingSpoken <= 1`.
+    var endI = wordEndIndices.first;
+    var bestScore = double.infinity;
+    for (final cand in wordEndIndices) {
+      var minPrefixDp = dp[cand][0];
+      var jBest = 0;
+      for (var j = 1; j <= m; j++) {
+        if (dp[cand][j] <= minPrefixDp) {
+          minPrefixDp = dp[cand][j];
+          jBest = j;
         }
+      }
+      final trailingSpoken = cand < n ? (m - jBest) : 0;
+      final unconsumedPenalty =
+          trailingSpoken >= 2 ? trailingSpoken * 1.6 : 0.0;
+      final score = dp[cand][m] + unconsumedPenalty - (0.15 * cand);
+      if (score <= bestScore + 1e-9) {
+        bestScore = score;
+        endI = cand;
       }
     }
 
@@ -560,8 +587,8 @@ class TasmeeFeedbackEvaluator {
       }
     }
 
-    final matchThreshold = mode == RecitationMode.baraemKg ? 0.45 : 0.08;
-    final retryThreshold = mode == RecitationMode.baraemKg ? 0.62 : 0.08;
+    final matchThreshold = mode == RecitationMode.baraemKg ? 0.45 : 0.22;
+    final retryThreshold = mode == RecitationMode.baraemKg ? 0.62 : 0.35;
     final lastReachedWord = endI > 0 ? wordOfExp[endI - 1] : -1;
 
     for (var w = 0; w <= lastReachedWord; w++) {

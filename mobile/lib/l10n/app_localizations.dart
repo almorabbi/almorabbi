@@ -4403,7 +4403,7 @@ abstract class AppLocalizations {
   /// No description provided for @quranMemTitle.
   ///
   /// In ar, this message translates to:
-  /// **'حفظ القرآن — {name}'**
+  /// **'التسميع وحفظ القرآن — {name}'**
   String quranMemTitle(Object name);
 
   /// No description provided for @quranMemCount.
@@ -4415,7 +4415,7 @@ abstract class AppLocalizations {
   /// No description provided for @quranMemHint.
   ///
   /// In ar, this message translates to:
-  /// **'علّم السور التي أتمّها — نحتفل بكل خطوة'**
+  /// **'اضغط «🎙️ تسميع» بجانب السورة للمتابعة الصوتية أو اليدوية، وعلّم السور المحفوظة'**
   String get quranMemHint;
 
   /// No description provided for @quranMemFirstSurah.
@@ -11363,7 +11363,7 @@ abstract class AppLocalizations {
   /// No description provided for @tasmeeButton.
   ///
   /// In ar, this message translates to:
-  /// **'تسميع'**
+  /// **'🎙️ تسميع'**
   String get tasmeeButton;
 
   /// No description provided for @tasmeeTitle.
@@ -12503,7 +12503,7 @@ abstract class AppLocalizations {
   /// «روضة البيت» (MOBILE_API §13): a parent-led home kindergarten for ages 4–6. Hub tile and screen title.
   ///
   /// In ar, this message translates to:
-  /// **'روضة البيت'**
+  /// **'روضة البيت (الحضانة ٤–٦)'**
   String get kgHomeTitle;
 
   /// No description provided for @kgHomeUnavailable.
@@ -13163,7 +13163,7 @@ abstract class AppLocalizations {
   /// No description provided for @kgHomeTodayCardTitle.
   ///
   /// In ar, this message translates to:
-  /// **'روضة البيت'**
+  /// **'روضة البيت (الحضانة ٤–٦)'**
   String get kgHomeTodayCardTitle;
 
   /// No description provided for @kgHomeTodayOpenDay.
@@ -13175,7 +13175,7 @@ abstract class AppLocalizations {
   /// No description provided for @kgHomeTodayInviteTitle.
   ///
   /// In ar, this message translates to:
-  /// **'روضة البيت — تأسيس منزلي لسن ٤–٦'**
+  /// **'روضة البيت (الحضانة ٤–٦) — تأسيس منزلي ممتع'**
   String get kgHomeTodayInviteTitle;
 
   /// No description provided for @kgHomeTodayInviteSubtitle.
@@ -13247,13 +13247,13 @@ abstract class AppLocalizations {
   /// No description provided for @tasmeeSmartBaraemDesc.
   ///
   /// In ar, this message translates to:
-  /// **'متابعة لطيفة لكلمات الطفل وتسلسل الآيات متسامحة مع مخارج الأطفال النمائية.'**
+  /// **'متابعة لطيفة لكلمات الطفل متسامحة مع مخارج الصغار.'**
   String get tasmeeSmartBaraemDesc;
 
   /// No description provided for @tasmeeSmartItqanDesc.
   ///
   /// In ar, this message translates to:
-  /// **'متابعة دقيقة للكبار للحروف والحركات وملاحظات لطيفة للمد والغنة والقلقلة.'**
+  /// **'متابعة دقيقة للحروف والحركات مع تنبيهات المد والغنة والقلقلة.'**
   String get tasmeeSmartItqanDesc;
 
   /// No description provided for @tasmeeSmartKeyMissing.
@@ -13417,6 +13417,78 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'اقترح بديلًا أبسط'**
   String get a2uiCompareAltBtn;
+
+  /// No description provided for @hubTasmeeMemorization.
+  ///
+  /// In ar, this message translates to:
+  /// **'التسميع وحفظ القرآن'**
+  String get hubTasmeeMemorization;
+
+  /// No description provided for @todayTasmeeShortcutTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'🎙️ التسميع وحفظ القرآن'**
+  String get todayTasmeeShortcutTitle;
+
+  /// No description provided for @todayTasmeeShortcutSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تسميع صوتي ذكي أوفلاين (الفاتحة وجزء عمّ) وسجل حفظ طفلك'**
+  String get todayTasmeeShortcutSubtitle;
+
+  /// No description provided for @todayTasmeeShortcutCta.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابدأ التسميع'**
+  String get todayTasmeeShortcutCta;
+
+  /// No description provided for @quranMemNoChild.
+  ///
+  /// In ar, this message translates to:
+  /// **'أضف طفلك أولًا لتفتح التسميع وسجل حفظ القرآن.'**
+  String get quranMemNoChild;
+
+  /// No description provided for @quranMemSmartBadge.
+  ///
+  /// In ar, this message translates to:
+  /// **'🎙️ التسميع الذكي أوفلاين (الفاتحة وجزء عمّ)'**
+  String get quranMemSmartBadge;
+
+  /// No description provided for @kgHomeTodayOutOfBandNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملاحظة لطيفة: أنشطة الروضة مصمّمة لعمر ٤–٦ سنوات، وتبقى متاحة دائمًا في «المزيد».'**
+  String get kgHomeTodayOutOfBandNote;
+
+  /// No description provided for @tasmeeSmartProgressWords.
+  ///
+  /// In ar, this message translates to:
+  /// **'تمت تلاوة {matched} من {total} كلمة بنجاح'**
+  String tasmeeSmartProgressWords(int matched, int total);
+
+  /// No description provided for @tasmeeSmartCurrentWord.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكلمة الحالية: «{word}»'**
+  String tasmeeSmartCurrentWord(String word);
+
+  /// No description provided for @tasmeeSmartRetryWord.
+  ///
+  /// In ar, this message translates to:
+  /// **'أعد قراءة الكلمة المحددة بهدوء: «{word}»'**
+  String tasmeeSmartRetryWord(String word);
+
+  /// No description provided for @tasmeeSmartPartialCleanStop.
+  ///
+  /// In ar, this message translates to:
+  /// **'أحسنت! أتممت {matched} من {total} كلمة — أكمل التلاوة أو اضغط انتهينا'**
+  String tasmeeSmartPartialCleanStop(int matched, int total);
+
+  /// No description provided for @tasmeeSmartCompletedClean.
+  ///
+  /// In ar, this message translates to:
+  /// **'ما شاء الله! أتممت تلاوة المقطع كاملًا ({total} كلمة) بنجاح.'**
+  String tasmeeSmartCompletedClean(int total);
 }
 
 class _AppLocalizationsDelegate

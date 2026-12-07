@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import '../../../core/analytics.dart';
 import '../../../core/app_routes.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../theme/app_colors.dart';
 import '../../../theme/design_tokens.dart';
 import '../../routine/screens/daily_routine_screen.dart' show habitTabLabel;
 
@@ -23,24 +24,38 @@ class TodayRitualsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          child: _RitualTile(
-            emoji: '📗',
-            label: l10n.holyQuran,
-            analyticsId: 'ritual_quran',
-            route: AppRoutes.quran,
-          ),
+        _RitualTile(
+          key: const ValueKey('ritual_tasmee_tile'),
+          emoji: '🎙️',
+          label: l10n.hubTasmeeMemorization,
+          analyticsId: 'ritual_tasmee',
+          route: AppRoutes.activeChildTasmeeHub,
+          accented: true,
         ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _RitualTile(
-            emoji: '📊',
-            label: habitTabLabel(ageGroup, l10n),
-            analyticsId: 'ritual_routine',
-            route: AppRoutes.dailyRoutine,
-          ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _RitualTile(
+                emoji: '📗',
+                label: l10n.holyQuran,
+                analyticsId: 'ritual_quran',
+                route: AppRoutes.quran,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _RitualTile(
+                emoji: '📊',
+                label: habitTabLabel(ageGroup, l10n),
+                analyticsId: 'ritual_routine',
+                route: AppRoutes.dailyRoutine,
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -49,22 +64,31 @@ class TodayRitualsRow extends StatelessWidget {
 
 class _RitualTile extends StatelessWidget {
   const _RitualTile({
+    super.key,
     required this.emoji,
     required this.label,
     required this.analyticsId,
     required this.route,
+    this.accented = false,
   });
 
   final String emoji;
   final String label;
   final String analyticsId;
   final Route<void> Function() route;
+  final bool accented;
 
   @override
   Widget build(BuildContext context) {
+    final c = context.colors;
     return Material(
-      color: Dt.surface,
-      borderRadius: BorderRadius.circular(Dt.rCard),
+      color: c.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Dt.rCard),
+        side: accented
+            ? BorderSide(color: c.primary.withValues(alpha: 0.28))
+            : BorderSide.none,
+      ),
       child: InkWell(
         borderRadius: BorderRadius.circular(Dt.rCard),
         onTap: () {
@@ -82,12 +106,19 @@ class _RitualTile extends StatelessWidget {
                   label,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: accented ? FontWeight.w800 : FontWeight.w600,
+                    color: c.ink,
                   ),
                 ),
               ),
+              if (accented)
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 18,
+                  color: c.primary,
+                ),
             ],
           ),
         ),

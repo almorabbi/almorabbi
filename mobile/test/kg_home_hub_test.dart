@@ -56,7 +56,7 @@ void main() {
       final tile = child.items.singleWhere((i) => i.id == 'kg_home');
       expect(tile.requires, HubRequirement.kgHome);
       expect(tile.route().settings.name, Screens.kgHome);
-      expect(tile.label(ar, '4-6'), 'روضة البيت');
+      expect(tile.label(ar, '4-6'), 'روضة البيت (الحضانة ٤–٦)');
       // Nowhere else.
       final everywhere = [
         for (final g in kHubGroups)

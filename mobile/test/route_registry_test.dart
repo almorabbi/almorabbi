@@ -119,6 +119,7 @@ void main() {
       ),
       'quranMemorization':
           AppRoutes.quranMemorization(childId: 1, childName: 'س'),
+      'activeChildTasmeeHub': AppRoutes.activeChildTasmeeHub(),
       'coins': AppRoutes.coins(),
       'badges': AppRoutes.badges(),
       'exclusiveBadges': AppRoutes.exclusiveBadges(),

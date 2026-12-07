@@ -13,6 +13,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:almorabbi/api/tg_client.dart';
 import 'package:almorabbi/core/clock.dart';
 import 'package:almorabbi/features/child_memory/data/memory_models.dart';
+import 'package:almorabbi/features/journey/screens/quran_memorization_screen.dart';
+import 'package:almorabbi/features/quran/providers/quran_providers.dart';
+import 'package:almorabbi/features/quran/screens/quran_screen.dart';
 import 'package:almorabbi/features/child_memory/providers/memory_providers.dart';
 import 'package:almorabbi/features/child_memory/widgets/today_followup_card.dart';
 import 'package:almorabbi/features/child_memory/widgets/today_weekly_plan_card.dart';
@@ -703,6 +706,116 @@ void main() {
 
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 1));
+    },
+  );
+
+  testWidgets(
+    'Today exposes direct 1-tap Tasmee & Memorization shortcut above the fold and in rituals',
+    (tester) async {
+      await pumpWeeklyHome(
+        tester,
+        phone: const Size(411, 891),
+        childName: 'سارة',
+        now: DateTime(2026, 11, 14, 10),
+      );
+
+      final quickCard = find.byKey(const ValueKey('today_tasmee_quick_card'));
+      expect(quickCard, findsOneWidget);
+      expect(tester.getRect(quickCard).bottom, lessThanOrEqualTo(891));
+
+      await tester.tap(quickCard);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(QuranMemorizationScreen), findsOneWidget);
+      expect(find.byKey(const ValueKey('quran_mem_guidance_card')), findsOneWidget);
+
+      Navigator.of(tester.element(find.byType(QuranMemorizationScreen))).pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('ritual_tasmee_tile')),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.byKey(const ValueKey('ritual_tasmee_tile')), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    },
+  );
+
+  testWidgets(
+    'QuranScreen top banner opens active child Tasmee & Memorization in one tap, and entry screen guides when no child exists',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({
+        OnboardingStorage.keyActiveChildId: 3,
+        OnboardingStorage.keyActiveChildName: 'عمر',
+        OnboardingStorage.keyActiveChildAgeGroup: '4-6',
+      });
+      final prefs = await SharedPreferences.getInstance();
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWith((_) async => prefs),
+          quranDataProvider.overrideWith(
+            (_) async => {
+              '1': [
+                {'verse': 1, 'text': 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ'},
+              ],
+            },
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(sharedPreferencesProvider.future);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            locale: const Locale('ar'),
+            theme: AppTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const QuranScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final banner = find.byKey(const ValueKey('quran_tasmee_banner'));
+      expect(banner, findsOneWidget);
+      await tester.tap(banner);
+      await tester.pumpAndSettle();
+      expect(find.byType(QuranMemorizationScreen), findsOneWidget);
+      expect(find.textContaining('عمر'), findsWidgets);
+
+      // Verify fallback when no active child exists
+      SharedPreferences.setMockInitialValues({});
+      final emptyPrefs = await SharedPreferences.getInstance();
+      final emptyContainer = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWith((_) async => emptyPrefs),
+        ],
+      );
+      addTearDown(emptyContainer.dispose);
+      await emptyContainer.read(sharedPreferencesProvider.future);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: emptyContainer,
+          child: MaterialApp(
+            locale: const Locale('ar'),
+            theme: AppTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const QuranMemorizationEntryScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(QuranMemorizationScreen), findsNothing);
+      expect(find.textContaining('أضف طفلك أولًا'), findsOneWidget);
     },
   );
 }

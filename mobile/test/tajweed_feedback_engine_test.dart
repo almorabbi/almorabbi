@@ -350,20 +350,71 @@ void main() {
       expect(kgRes.matchedCount, ikhlas1.length);
       expect(kgRes.hasGentleRetry, isFalse);
 
-      // Omission: truncate Al-Fatiha 1:2 after لله (omitting رَبِّ ٱلۡعَٰلَمِينَ)
+      // True mid-passage omission: skipping رَبِّ inside 1:2 while reciting ٱلۡعَٰلَمِينَ
       final fatiha2 = repo.wordsForRange(1, 2, 2);
-      final halfFatiha2 = [
+      final skippedMiddleWord = [
         ...fatiha2[0].expectedPhones,
         ...fatiha2[1].expectedPhones,
+        ...fatiha2[3].expectedPhones,
       ];
       final omitRes = TasmeeFeedbackEvaluator.evaluate(
         mode: RecitationMode.baraemKg,
         expectedWords: fatiha2,
-        decodedTokens: continuousTokens(halfFatiha2),
+        decodedTokens: continuousTokens(skippedMiddleWord),
         isFinal: true,
       );
-      expect(omitRes.matchedCount, 2);
+      expect(omitRes.wordStates['2:0'], WordMatchStatus.matched);
+      expect(omitRes.wordStates['2:1'], WordMatchStatus.matched);
+      expect(omitRes.wordStates['2:2'], WordMatchStatus.tryAgainGently);
+      expect(omitRes.wordStates['2:3'], WordMatchStatus.matched);
+      expect(omitRes.matchedCount, 3);
       expect(omitRes.hasGentleRetry, isTrue);
+
+      // Stopping mid-surah (e.g. reciting Al-Fatiha 1:1..1:4 out of 1:1..1:7, isFinal=true)
+      // must keep Ayat 1..4 matched and Ayat 5..7 pending with zero false errors.
+      final fatihaAll = repo.wordsForRange(1, 1, 7);
+      final fatiha1To4 = repo.wordsForRange(1, 1, 4);
+      final midSurahPhones = [
+        for (final w in fatiha1To4) ...w.expectedPhones,
+      ];
+      for (final mode in RecitationMode.values) {
+        final midStopRes = TasmeeFeedbackEvaluator.evaluate(
+          mode: mode,
+          expectedWords: fatihaAll,
+          decodedTokens: continuousTokens(midSurahPhones),
+          isFinal: true,
+        );
+        expect(midStopRes.matchedCount, fatiha1To4.length);
+        expect(midStopRes.hasGentleRetry, isFalse);
+        for (final w in fatiha1To4) {
+          expect(midStopRes.wordStates[w.key], WordMatchStatus.matched);
+        }
+        for (final w in repo.wordsForRange(1, 5, 7)) {
+          expect(midStopRes.wordStates[w.key], WordMatchStatus.pending);
+        }
+      }
+
+      // Mastery mode (itqanTajweed) tolerates minor vowel-length jitter (0.22)
+      // while surfacing advisory madd cue rather than failing the whole word.
+      final fatiha4 = repo.wordsForRange(1, 4, 4); // مَٰلِكِ يَوۡمِ ٱلدِّينِ
+      final jitteredMadd = [
+        ['م', 'a', 'ل', 'i', 'ك', 'i'], // 'a' instead of 'aa'
+        fatiha4[1].expectedPhones,
+        fatiha4[2].expectedPhones,
+      ];
+      final jitterRes = TasmeeFeedbackEvaluator.evaluate(
+        mode: RecitationMode.itqanTajweed,
+        expectedWords: fatiha4,
+        decodedTokens: continuousTokens([for (final g in jitteredMadd) ...g]),
+        heads: const TajweedHeadScores(maddTimingRatio: 0.45),
+        isFinal: true,
+      );
+      expect(jitterRes.wordStates['4:0'], WordMatchStatus.matched);
+      expect(jitterRes.hasGentleRetry, isFalse);
+      expect(
+        jitterRes.cues.any((c) => c.kind == TajweedHintKind.madd),
+        isTrue,
+      );
 
       // Word swap: 113:1 ending replaced by 114:1 ending (ل ف ل ق -> ن ا س)
       final falaq1 = repo.wordsForRange(113, 1, 1);

@@ -124,7 +124,9 @@ class TodayKgHomeLoopRow extends ConsumerWidget {
 }
 
 /// Calm dismissible invitation shown right above «برامج الأسرة» when the
-/// active child is aged 4–6 and not yet enrolled in «روضة البيت».
+/// family has an active child and is not yet enrolled in «روضة البيت».
+/// When the active child's age band is outside 4–6, a gentle note clarifies
+/// that the activities target ages 4–6 while keeping the card dismissible.
 class TodayKgHomeCard extends ConsumerWidget {
   const TodayKgHomeCard({super.key});
 
@@ -132,19 +134,27 @@ class TodayKgHomeCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (!ref.watch(kgHomeEntryVisibleProvider)) return const SizedBox.shrink();
     final profile = ref.watch(activeChildProfileProvider);
-    if (profile == null || profile.ageGroup != '4-6') {
+    if (profile == null) {
       return const SizedBox.shrink();
     }
     if (ref.watch(kgHomeInviteDismissedProvider(profile.id))) {
       return const SizedBox.shrink();
     }
-    final overview = ref.watch(kgHomeOverviewProvider(profile.id)).valueOrNull;
-    if (overview == null || overview.enrolled) {
+    final overviewAsync = ref.watch(kgHomeOverviewProvider(profile.id));
+    final overview = overviewAsync.valueOrNull;
+    if (overview != null && overview.enrolled) {
+      return const SizedBox.shrink();
+    }
+    if (overviewAsync.isLoading) {
+      return const SizedBox.shrink();
+    }
+    if (overviewAsync.hasError && kgHomeUnavailable(overviewAsync.error!)) {
       return const SizedBox.shrink();
     }
 
     final l10n = AppLocalizations.of(context);
     final c = context.colors;
+    final outOfBand = profile.ageGroup != '4-6';
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Material(
@@ -197,6 +207,29 @@ class TodayKgHomeCard extends ConsumerWidget {
                   height: 1.5,
                 ),
               ),
+              if (outOfBand) ...[
+                const SizedBox(height: 8),
+                Container(
+                  key: const ValueKey('kg_home_invite_age_note'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: c.primary.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    l10n.kgHomeTodayOutOfBandNote,
+                    style: TextStyle(
+                      color: c.inkSoft,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               Align(
                 alignment: AlignmentDirectional.centerStart,

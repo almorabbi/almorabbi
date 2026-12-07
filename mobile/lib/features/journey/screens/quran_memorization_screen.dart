@@ -8,12 +8,15 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/app_routes.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/app_theme.dart';
 import '../../../theme/design_tokens.dart';
 import '../../../theme/app_colors.dart';
 import '../../../widgets/ui/celebration_overlay.dart';
 import '../../coins/coins_providers.dart';
+import '../../onboarding/providers/onboarding_providers.dart';
+import '../../programs/widgets/program_widgets.dart';
 import '../../quran/models/surah_names.dart';
 import '../../share/share_service.dart';
 import '../../share/shareable_moment_card.dart';
@@ -22,6 +25,33 @@ import '../data/tasmee_store.dart';
 import '../providers/journey_providers.dart';
 import '../../program/data/review_prompt.dart';
 import 'tasmee_screen.dart';
+
+/// Parameterless entry screen for Smart Recitation & Quran Memorization,
+/// resolving the active child automatically (mirroring `KgHomeEntryScreen`).
+class QuranMemorizationEntryScreen extends ConsumerWidget {
+  const QuranMemorizationEntryScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(activeChildProfileProvider);
+    if (profile != null) {
+      return QuranMemorizationScreen(
+        childId: profile.id,
+        childName: profile.name,
+      );
+    }
+    final l10n = AppLocalizations.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.hubTasmeeMemorization)),
+      body: ProgramNote(
+        emoji: '🎙️',
+        text: l10n.quranMemNoChild,
+        action: l10n.addChild,
+        onAction: () => Navigator.of(context).push(AppRoutes.addChild()),
+      ),
+    );
+  }
+}
 
 class QuranMemorizationScreen extends ConsumerWidget {
   const QuranMemorizationScreen({
@@ -99,47 +129,80 @@ class QuranMemorizationScreen extends ConsumerWidget {
           orElse: () => const <int, List<TasmeeSession>>{},
         );
     final now = DateTime.now();
+    final l10n = AppLocalizations.of(context);
+    final c = context.colors;
     return Scaffold(
-      appBar: AppBar(title: Text(AppLocalizations.of(context).quranMemTitle(childName))),
+      appBar: AppBar(title: Text(l10n.quranMemTitle(childName))),
       body: Column(
         children: [
           Container(
+            key: const ValueKey('quran_mem_guidance_card'),
             width: double.infinity,
-            margin: const EdgeInsets.all(16),
-            padding: const EdgeInsets.all(16),
+            margin: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFF2E7D32), Color(0xFF43A047)],
+                colors: [Color(0xFF0F6B5C), Color(0xFF094A40)],
+                begin: AlignmentDirectional.topStart,
+                end: AlignmentDirectional.bottomEnd,
               ),
               borderRadius: BorderRadius.circular(Dt.rCard),
-              boxShadow: Dt.softShadow(const Color(0xFF2E7D32)),
+              boxShadow: Dt.softShadow(const Color(0xFF094A40)),
             ),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('📖', style: TextStyle(fontSize: 36)),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        AppLocalizations.of(context).quranMemCount(memorized.length),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        AppLocalizations.of(context).quranMemHint,
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: .92),
-                          fontSize: 12.5,
-                        ),
-                      ),
-                    ],
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
                   ),
+                  decoration: BoxDecoration(
+                    color: c.warningBg,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: c.accent.withValues(alpha: 0.45),
+                    ),
+                  ),
+                  child: Text(
+                    l10n.quranMemSmartBadge,
+                    style: TextStyle(
+                      color: c.warningFg,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    const Text('📖', style: TextStyle(fontSize: 30)),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.quranMemCount(memorized.length),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            l10n.quranMemHint,
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: .92),
+                              fontSize: 12,
+                              height: 1.35,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -158,7 +221,7 @@ class QuranMemorizationScreen extends ConsumerWidget {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: done
-                          ? context.colors.success.withValues(alpha: 0.14)
+                          ? c.success.withValues(alpha: 0.14)
                           : AppTheme.surfaceAlt,
                       borderRadius: BorderRadius.circular(17),
                     ),
@@ -167,17 +230,15 @@ class QuranMemorizationScreen extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: done
-                            ? context.colors.successText
-                            : AppTheme.textSecondary,
+                        color: done ? c.successText : AppTheme.textSecondary,
                       ),
                     ),
                   ),
                   title: Text(
-                    AppLocalizations.of(context).quranMemSurahTile(surahNames[i]),
+                    l10n.quranMemSurahTile(surahNames[i]),
                     style: TextStyle(
-                      fontWeight: done ? FontWeight.w700 : FontWeight.w500,
-                      color: done ? AppTheme.textPrimary : AppTheme.textSecondary,
+                      fontWeight: done ? FontWeight.w700 : FontWeight.w600,
+                      color: done ? c.ink : AppTheme.textPrimary,
                     ),
                   ),
                   subtitle: _tasmeeLine(context, tasmee[surah], now),
@@ -186,13 +247,42 @@ class QuranMemorizationScreen extends ConsumerWidget {
                     children: [
                       TextButton(
                         key: ValueKey('tasmee-$surah'),
-                        onPressed: () => startTasmee(context, ref,
-                            childId: childId, childName: childName, surah: surah),
-                        child: Text(AppLocalizations.of(context).tasmeeButton),
+                        style: TextButton.styleFrom(
+                          backgroundColor: c.primary.withValues(alpha: 0.12),
+                          foregroundColor: c.primary,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(999),
+                            side: BorderSide(
+                              color: c.primary.withValues(alpha: 0.28),
+                            ),
+                          ),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        onPressed: () => startTasmee(
+                          context,
+                          ref,
+                          childId: childId,
+                          childName: childName,
+                          surah: surah,
+                        ),
+                        child: Text(
+                          l10n.tasmeeButton,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12.5,
+                          ),
+                        ),
                       ),
+                      const SizedBox(width: 6),
                       Icon(
-                        done ? Icons.check_circle : Icons.radio_button_unchecked,
-                        color: done ? context.colors.successText : AppTheme.textMuted,
+                        done
+                            ? Icons.check_circle
+                            : Icons.radio_button_unchecked,
+                        color: done ? c.successText : AppTheme.textMuted,
                       ),
                     ],
                   ),

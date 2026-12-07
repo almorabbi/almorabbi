@@ -2427,7 +2427,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String quranMemTitle(Object name) {
-    return 'حفظ القرآن — $name';
+    return 'التسميع وحفظ القرآن — $name';
   }
 
   @override
@@ -2436,7 +2436,8 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get quranMemHint => 'علّم السور التي أتمّها — نحتفل بكل خطوة';
+  String get quranMemHint =>
+      'اضغط «🎙️ تسميع» بجانب السورة للمتابعة الصوتية أو اليدوية، وعلّم السور المحفوظة';
 
   @override
   String quranMemFirstSurah(Object surah) {
@@ -6777,7 +6778,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get storyRateOkay => 'عادية';
 
   @override
-  String get tasmeeButton => 'تسميع';
+  String get tasmeeButton => '🎙️ تسميع';
 
   @override
   String tasmeeTitle(String surah) {
@@ -7426,7 +7427,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get lessonQuickListenPodcast => 'استمع للبودكاست';
 
   @override
-  String get kgHomeTitle => 'روضة البيت';
+  String get kgHomeTitle => 'روضة البيت (الحضانة ٤–٦)';
 
   @override
   String get kgHomeUnavailable => 'روضة البيت غير متاحة الآن.';
@@ -7805,13 +7806,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get kgHomeBackToAlmorabbi => 'العودة للمربّي';
 
   @override
-  String get kgHomeTodayCardTitle => 'روضة البيت';
+  String get kgHomeTodayCardTitle => 'روضة البيت (الحضانة ٤–٦)';
 
   @override
   String get kgHomeTodayOpenDay => 'افتح جلسة اليوم';
 
   @override
-  String get kgHomeTodayInviteTitle => 'روضة البيت — تأسيس منزلي لسن ٤–٦';
+  String get kgHomeTodayInviteTitle =>
+      'روضة البيت (الحضانة ٤–٦) — تأسيس منزلي ممتع';
 
   @override
   String get kgHomeTodayInviteSubtitle =>
@@ -7854,11 +7856,11 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get tasmeeSmartBaraemDesc =>
-      'متابعة لطيفة لكلمات الطفل وتسلسل الآيات متسامحة مع مخارج الأطفال النمائية.';
+      'متابعة لطيفة لكلمات الطفل متسامحة مع مخارج الصغار.';
 
   @override
   String get tasmeeSmartItqanDesc =>
-      'متابعة دقيقة للكبار للحروف والحركات وملاحظات لطيفة للمد والغنة والقلقلة.';
+      'متابعة دقيقة للحروف والحركات مع تنبيهات المد والغنة والقلقلة.';
 
   @override
   String get tasmeeSmartKeyMissing =>
@@ -7956,4 +7958,53 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get a2uiCompareAltBtn => 'اقترح بديلًا أبسط';
+
+  @override
+  String get hubTasmeeMemorization => 'التسميع وحفظ القرآن';
+
+  @override
+  String get todayTasmeeShortcutTitle => '🎙️ التسميع وحفظ القرآن';
+
+  @override
+  String get todayTasmeeShortcutSubtitle =>
+      'تسميع صوتي ذكي أوفلاين (الفاتحة وجزء عمّ) وسجل حفظ طفلك';
+
+  @override
+  String get todayTasmeeShortcutCta => 'ابدأ التسميع';
+
+  @override
+  String get quranMemNoChild => 'أضف طفلك أولًا لتفتح التسميع وسجل حفظ القرآن.';
+
+  @override
+  String get quranMemSmartBadge =>
+      '🎙️ التسميع الذكي أوفلاين (الفاتحة وجزء عمّ)';
+
+  @override
+  String get kgHomeTodayOutOfBandNote =>
+      'ملاحظة لطيفة: أنشطة الروضة مصمّمة لعمر ٤–٦ سنوات، وتبقى متاحة دائمًا في «المزيد».';
+
+  @override
+  String tasmeeSmartProgressWords(int matched, int total) {
+    return 'تمت تلاوة $matched من $total كلمة بنجاح';
+  }
+
+  @override
+  String tasmeeSmartCurrentWord(String word) {
+    return 'الكلمة الحالية: «$word»';
+  }
+
+  @override
+  String tasmeeSmartRetryWord(String word) {
+    return 'أعد قراءة الكلمة المحددة بهدوء: «$word»';
+  }
+
+  @override
+  String tasmeeSmartPartialCleanStop(int matched, int total) {
+    return 'أحسنت! أتممت $matched من $total كلمة — أكمل التلاوة أو اضغط انتهينا';
+  }
+
+  @override
+  String tasmeeSmartCompletedClean(int total) {
+    return 'ما شاء الله! أتممت تلاوة المقطع كاملًا ($total كلمة) بنجاح.';
+  }
 }

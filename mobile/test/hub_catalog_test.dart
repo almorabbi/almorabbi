@@ -113,14 +113,32 @@ void main() {
     }
   });
 
-  test('simplification keeps 5 core groups and <= 16 tiles', () {
+  test('simplification keeps 5 core groups and <= 19 tiles', () {
     final groupIds = kHubGroups.map((g) => g.id).toList();
     expect(groupIds, ['child', 'games', 'achievements', 'library', 'help']);
     final totalTiles =
         kHubGroups.fold<int>(0, (sum, g) => sum + g.items.length);
-    // 18 with «روضة البيت» (`kg_home`), which stays hidden unless the server
-    // switches the programme on (kg_home_hub_test.dart).
-    expect(totalTiles, lessThanOrEqualTo(18));
+    // 19 with «روضة البيت» (`kg_home`) and direct «التسميع وحفظ القرآن» (`tasmee_memorization`).
+    expect(totalTiles, lessThanOrEqualTo(19));
+  });
+
+  test('child group exposes direct Tasmee & Memorization and clearer KG Home labels', () {
+    final childGroup = kHubGroups.firstWhere((g) => g.id == 'child');
+    final tasmeeTile =
+        childGroup.items.singleWhere((i) => i.id == 'tasmee_memorization');
+    expect(tasmeeTile.requires, isNull);
+    expect(tasmeeTile.label(locales['ar']!, '4-6'), 'التسميع وحفظ القرآن');
+    expect(
+      tasmeeTile.label(locales['en']!, '4-6'),
+      'Smart Recitation & Memorization',
+    );
+
+    final kgTile = childGroup.items.singleWhere((i) => i.id == 'kg_home');
+    expect(kgTile.label(locales['ar']!, '4-6'), 'روضة البيت (الحضانة ٤–٦)');
+    expect(
+      kgTile.label(locales['en']!, '4-6'),
+      'Home Kindergarten (Ages 4–6)',
+    );
   });
 
   testWidgets('HubGroupCard hides server-configured hiddenIds', (tester) async {

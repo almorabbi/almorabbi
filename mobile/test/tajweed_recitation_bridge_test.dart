@@ -658,4 +658,94 @@ void main() {
       expect(find.byKey(const ValueKey('tasmee-smart-listen')), findsNothing);
     },
   );
+
+  testWidgets(
+    'Al-Fatiha live feedback hides raw Latin phonemes, keeps >65% screen for verses, and encourages mid-surah clean stop',
+    (tester) async {
+      tester.view.physicalSize = const Size(411, 891) * 2.75;
+      tester.view.devicePixelRatio = 2.75;
+      addTearDown(tester.view.reset);
+
+      final engine = _FakeEngine(configured: true);
+      await _pumpTasmee(
+        tester,
+        engine: engine,
+        initialMode: RecitationMode.itqanTajweed,
+        surah: 1,
+        from: 1,
+        to: 7,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('tasmee-smart-toggle')));
+      await tester.pumpAndSettle();
+
+      // Even in the expanded pre-download idle state, verses occupy > 65% of screen!
+      final idleListRect = tester.getRect(find.byType(ListView));
+      expect(idleListRect.height / 891.0, greaterThan(0.65));
+
+      await tester.tap(find.byKey(const ValueKey('tasmee-smart-download')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('tasmee-smart-listen')));
+      await tester.pumpAndSettle();
+
+      final refRepo = TasmeeRefRepository.fromJsonString(
+        File('assets/data/tasmee_juz_amma_ref.json').readAsStringSync(),
+      );
+      final fatiha1To4 = refRepo.wordsForRange(1, 1, 4);
+      var tMs = 0;
+      final continuousChunkTokens = <RecitationToken>[
+        for (final w in fatiha1To4)
+          for (final p in w.expectedPhones)
+            () {
+              final dur = (p == 'aa' || p == 'ii' || p == 'uu') ? 220 : 70;
+              final tok = RecitationToken(
+                name: p,
+                firstMs: tMs,
+                lastMs: tMs + 10,
+                confidence: 0.99,
+              );
+              tMs += dur;
+              return tok;
+            }(),
+      ];
+
+      engine.activeSession!.chunksCtrl.add(
+        RecitationChunk(
+          tokens: continuousChunkTokens,
+          isFinal: true,
+          speechDetected: true,
+          heads: const TajweedHeadScores(
+            ghunnaConfidence: 0.95,
+            qalqalahConfidence: 0.95,
+            maddTimingRatio: 1.0,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('tasmee-smart-stop')));
+      await tester.pumpAndSettle();
+
+      // Bug 1: Zero raw phoneme tokens ('aa', 'ii', 'uu') rendered in any Text widget.
+      final latinPhoneme = RegExp(r'\b(aa|ii|uu)\b');
+      for (final t in tester.widgetList<Text>(find.byType(Text))) {
+        final s = t.data ?? t.textSpan?.toPlainText() ?? '';
+        expect(
+          latinPhoneme.hasMatch(s),
+          isFalse,
+          reason: 'Raw Latin phoneme leaked to UI: "$s"',
+        );
+      }
+
+      // Bug 2: Mid-surah stop shows encouraging partial summary, not false retry error.
+      expect(find.textContaining('أحسنت! أتممت'), findsOneWidget);
+      expect(find.textContaining('تمت تلاوة'), findsOneWidget);
+      expect(find.textContaining('أعد قراءة الكلمة المحددة'), findsNothing);
+
+      // Bug 3: Quran verse list occupies > 65% of screen height and Ayah 1 word 0 is visible.
+      final listRect = tester.getRect(find.byType(ListView));
+      expect(listRect.height / 891.0, greaterThan(0.65));
+      expect(find.byKey(const ValueKey('w-1-0')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

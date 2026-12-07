@@ -99,24 +99,25 @@ class _HubTile extends StatelessWidget {
           Navigator.of(context).push(item.route());
         },
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 10),
           child: Row(
             children: [
               if (item.glyph != null)
-                BrandGlyph(item.glyph!, size: 20)
+                BrandGlyph(item.glyph!, size: 19)
               else if (item.icon != null)
-                Icon(item.icon, size: 20, color: AppTheme.textSecondary)
+                Icon(item.icon, size: 19, color: AppTheme.textSecondary)
               else
-                const BrandGlyph(BrandIcon.star, size: 20),
-              const SizedBox(width: 10),
+                const BrandGlyph(BrandIcon.star, size: 19),
+              const SizedBox(width: 7),
               Expanded(
                 child: Text(
                   item.label(l10n, ageGroup),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
+                    height: 1.3,
                   ),
                 ),
               ),

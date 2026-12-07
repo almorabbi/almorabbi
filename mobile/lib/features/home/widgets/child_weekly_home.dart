@@ -218,12 +218,23 @@ class ChildWeeklyHome extends ConsumerWidget {
           ),
           SizedBox(height: sectionGap),
 
-          // Station 1: Today's focus + single reflection slot + collapsible weekly plan.
+          // Station 1: Today's focus + direct Tasmee shortcut + single reflection slot + collapsible weekly plan.
           TodayFocusCard(
             key: focusCardKey,
             bundle: bundle,
             ageGroup: ageGroup,
             onStartFirstPath: () => onGoToTab(RootTab.learn),
+          ),
+          const SizedBox(height: 10),
+          _TodayTasmeeQuickCard(
+            key: const ValueKey('today_tasmee_quick_card'),
+            title: l10n.todayTasmeeShortcutTitle,
+            subtitle: l10n.todayTasmeeShortcutSubtitle,
+            ctaLabel: l10n.todayTasmeeShortcutCta,
+            onTap: () {
+              unawaited(Analytics.homeCardTapped('today_tasmee_quick'));
+              Navigator.of(context).push(AppRoutes.activeChildTasmeeHub());
+            },
           ),
           if (showFollowupCard) ...[
             const SizedBox(height: 12),
@@ -614,10 +625,108 @@ class _FridayHarvestBanner extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 20,
-                color: colors.accentDeep,
+          Icon(
+            Icons.chevron_right_rounded,
+            size: 20,
+            color: colors.accentDeep,
+          ),
+        ],
+      ),
+    ),
+  ),
+);
+  }
+}
+
+class _TodayTasmeeQuickCard extends StatelessWidget {
+  const _TodayTasmeeQuickCard({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.ctaLabel,
+    required this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final String ctaLabel;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Material(
+      color: colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Dt.rCard),
+        side: BorderSide(color: colors.primary.withValues(alpha: 0.28)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: colors.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(Dt.rButton),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  Icons.mic_none_rounded,
+                  size: 21,
+                  color: colors.primary,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        color: colors.ink,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: colors.textSecondary,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.primary,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  ctaLabel,
+                  style: TextStyle(
+                    color: colors.onPrimary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
               ),
             ],
           ),

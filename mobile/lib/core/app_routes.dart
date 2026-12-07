@@ -172,6 +172,7 @@ abstract final class Screens {
   static const quran = 'quran';
   static const surahReading = 'surah_reading';
   static const quranMemorization = 'quran_memorization';
+  static const activeChildTasmee = 'active_child_tasmee';
 
   // Worship tools
   static const tasbeeh = 'tasbeeh';
@@ -544,6 +545,11 @@ abstract final class AppRoutes {
         Screens.quranMemorization,
         (_) => QuranMemorizationScreen(childId: childId, childName: childName),
       );
+
+  /// Parameterless entry for Smart Recitation & Quran Memorization of the
+  /// active child — reachable in one tap from Today, Holy Quran, and «المزيد».
+  static Route<void> activeChildTasmeeHub() =>
+      _r(Screens.activeChildTasmee, (_) => const QuranMemorizationEntryScreen());
 
   // ── Rewards ─────────────────────────────────────────────────────────────
   static Route<void> coins() => _r(Screens.coins, (_) => const CoinsScreen());

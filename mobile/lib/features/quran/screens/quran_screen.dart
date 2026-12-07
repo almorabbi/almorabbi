@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/app_routes.dart';
+import '../../../theme/app_colors.dart';
 import '../../../theme/app_theme.dart';
 import '../../../theme/design_tokens.dart';
 import '../models/surah_names.dart';
@@ -32,15 +33,90 @@ class QuranScreen extends ConsumerWidget {
       ),
       body: quranDataAsync.when(
         data: (quranData) {
+          final l10n = AppLocalizations.of(context);
+          final c = context.colors;
           return Column(
             children: [
               // Reverent header illustration — the first-surah milestone of
               // the «ورق مقصوص» set, its own emerald card on either theme.
               const Padding(
-                padding: EdgeInsets.only(top: 12),
+                padding: EdgeInsets.only(top: 10),
                 child: ArtImage(
                   'assets/svg/art/milestone_first_surah.svg',
-                  height: 120,
+                  height: 92,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+                child: Material(
+                  key: const ValueKey('quran_tasmee_banner'),
+                  color: const Color(0xFF0F6B5C),
+                  borderRadius: BorderRadius.circular(Dt.rCard),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () {
+                      Navigator.of(context).push(
+                        AppRoutes.activeChildTasmeeHub(),
+                      );
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: c.warningBg,
+                              borderRadius: BorderRadius.circular(Dt.rButton),
+                            ),
+                            alignment: Alignment.center,
+                            child: Icon(
+                              Icons.mic_none_rounded,
+                              color: c.warningFg,
+                              size: 21,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  l10n.todayTasmeeShortcutTitle,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  l10n.todayTasmeeShortcutSubtitle,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: Colors.white.withValues(alpha: 0.90),
+                                    fontSize: 12,
+                                    height: 1.35,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          const Icon(
+                            Icons.arrow_forward_ios,
+                            color: Color(0xFFF7C548),
+                            size: 16,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
               // Last Read Banner

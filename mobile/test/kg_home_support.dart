@@ -702,6 +702,7 @@ Future<ProviderContainer> pumpKg(
   Size phone = const Size(400, 860),
   List<Override> overrides = const [],
   bool activeChild = true,
+  String ageGroup = '4-6',
   RouteLog? routes,
   List<Uri>? opened,
   FakeKgAudioBackend? audio,
@@ -713,7 +714,7 @@ Future<ProviderContainer> pumpKg(
     if (activeChild) ...{
       OnboardingStorage.keyActiveChildId: kChildId,
       OnboardingStorage.keyActiveChildName: kChildName,
-      OnboardingStorage.keyActiveChildAgeGroup: '4-6',
+      OnboardingStorage.keyActiveChildAgeGroup: ageGroup,
     },
     OnboardingStorage.keyOnboardingCompleted: true,
   });

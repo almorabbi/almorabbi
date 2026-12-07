@@ -84,6 +84,12 @@ final List<HubGroup> kHubGroups = [
         label: (l10n, _) => l10n.hubMyChildren,
         route: AppRoutes.childrenList,
       ),
+      HubItem(
+        id: 'tasmee_memorization',
+        icon: Icons.mic_none_rounded,
+        label: (l10n, _) => l10n.hubTasmeeMemorization,
+        route: AppRoutes.activeChildTasmeeHub,
+      ),
       // Ramadan, the Prayer Journey and the milestones, per child. Hidden
       // until the server answers `GET /api/programs`.
       HubItem(
