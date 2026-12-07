@@ -1,12 +1,8 @@
-/// «الألعاب التعليمية» — one place to hand a child something to play.
+/// «الألعاب التعليمية» — Montessori Paper-Cut Co-Play Toybox lobby.
 ///
-/// When the `game` budget for the day is spent, the catalogue does not
-/// disappear and no dialog blocks the tap: the cards stay where they were and
-/// go quiet. Plan item 1.4/4 asks for exactly that — "locked gently" — and the
-/// reason is rule 3 of the constitution. An abrupt cut teaches a child that
-/// the screen is taken away; a card that is visibly resting until tomorrow
-/// teaches that time ran out, which is a fact about the day rather than a
-/// punishment.
+/// Every card is rendered with «ورق مقصوص» `CustomPainter` layers and solid
+/// offset shadows `(+3, +4)` from `context.colors` — zero raster hero images,
+/// zero vendor emoji glyphs, and gentle budget resting when child time ends.
 library;
 
 import 'package:flutter/material.dart';
@@ -20,6 +16,7 @@ import '../../../widgets/ui/brand_glyph.dart';
 import '../../../widgets/ui/directional_chevron.dart';
 import '../../routine/providers/child_mode_providers.dart';
 import '../games_catalog.dart';
+import '../shared/paper_game_art.dart';
 
 class GamesScreen extends ConsumerWidget {
   const GamesScreen({super.key});
@@ -27,30 +24,35 @@ class GamesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
     final childMode = ref.watch(childModeProvider);
 
-    // Only locked for a child inside a session. A parent browsing the
-    // catalogue on their own phone is not spending anyone's budget, and the
-    // server would not stop them either.
     final remaining = childMode.remainingSeconds;
     final spent = childMode.active && remaining != null && remaining <= 0;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.educationalGames)),
+      backgroundColor: colors.background,
+      appBar: AppBar(
+        backgroundColor: colors.paperEmerald,
+        foregroundColor: colors.paperIvory,
+        titleTextStyle: Theme.of(context).appBarTheme.titleTextStyle?.copyWith(
+              color: colors.paperIvory,
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+            ),
+        iconTheme: IconThemeData(color: colors.paperIvory),
+        title: Text(l10n.educationalGames),
+      ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
         children: [
           if (spent)
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
-              child: Text(
-                l10n.gamesBudgetSpent,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
+              child: _PaperNoticeBanner(text: l10n.gamesBudgetSpent),
             ),
           Padding(
-            padding: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.only(bottom: 16),
             child: _FamilyPuzzlesHeroCard(
               key: const ValueKey('games_family_puzzles_hero'),
               locked: spent,
@@ -58,8 +60,12 @@ class GamesScreen extends ConsumerWidget {
           ),
           for (final game in kGames)
             Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: _GameCard(game: game, locked: spent),
+              padding: const EdgeInsets.only(bottom: 14),
+              child: _PaperGameCard(
+                key: ValueKey('games_card_${game.id}'),
+                game: game,
+                locked: spent,
+              ),
             ),
         ],
       ),
@@ -67,8 +73,52 @@ class GamesScreen extends ConsumerWidget {
   }
 }
 
-class _GameCard extends StatelessWidget {
-  const _GameCard({required this.game, this.locked = false});
+class _PaperNoticeBanner extends StatelessWidget {
+  const _PaperNoticeBanner({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return CustomPaint(
+      painter: _PaperCardFramePainter(
+        fill: colors.surfaceAlt,
+        shadow: colors.paperShadow,
+        border: colors.track,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 19, 18),
+        child: Row(
+          children: [
+            BrandGlyph(
+              BrandIcon.crescent,
+              size: 24,
+              color: colors.paperEmerald,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                text,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: colors.ink,
+                      fontWeight: FontWeight.w600,
+                    ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PaperGameCard extends StatelessWidget {
+  const _PaperGameCard({
+    super.key,
+    required this.game,
+    this.locked = false,
+  });
 
   final GameEntry game;
   final bool locked;
@@ -76,56 +126,74 @@ class _GameCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
+
     return Opacity(
       opacity: locked ? .45 : 1,
-      child: Material(
-        color: Dt.surface,
-        borderRadius: BorderRadius.circular(Dt.rCard),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(Dt.rCard),
-          // No analytics call here on purpose. This tap used to log
-          // `game_started(level: 0)` — opening the lobby counted as starting a
-          // game, so every play entered from this screen was counted twice while
-          // a play entered from a lesson counted once. The shell now logs
-          // `game_opened` for every entry point, and this tap stays visible as
-          // `tg_screen_view` besides.
-          //
-          // A locked card is not disabled with a grey ripple and a snackbar —
-          // it simply does not respond. Nothing to argue with.
-          onTap: locked
-              ? null
-              : () => Navigator.of(context).push(
-                    game.route(source: GameSources.index),
-                  ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-            child: Row(
-              children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: Dt.primary.withValues(alpha: .10),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Text(game.emoji, style: const TextStyle(fontSize: 26)),
+      child: CustomPaint(
+        painter: _PaperCardFramePainter(
+          fill: colors.surface,
+          shadow: colors.isDark ? colors.paperShadow : colors.corner.cardShadow,
+          border: colors.track,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.only(right: 3, bottom: 4),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(Dt.rCard),
+              onTap: locked
+                  ? null
+                  : () => Navigator.of(context).push(
+                        game.route(source: GameSources.index),
+                      ),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                child: Row(
+                  children: [
+                    PaperGameArtBadge(kind: game.studioKind, size: 62),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            game.label(l10n),
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleSmall
+                                ?.copyWith(
+                                  color: colors.ink,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            game.theme.localizedDescription(context),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style:
+                                Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: colors.textSecondary,
+                                      height: 1.35,
+                                    ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    if (locked)
+                      Icon(
+                        Icons.bedtime_outlined,
+                        size: 20,
+                        color: Theme.of(context).colorScheme.outline,
+                      )
+                    else
+                      const DirectionalChevron(size: 22),
+                  ],
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Text(
-                    game.label(l10n),
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                  ),
-                ),
-                if (locked)
-                  Icon(Icons.bedtime_outlined,
-                      size: 20, color: Theme.of(context).colorScheme.outline)
-                else
-                  const DirectionalChevron(size: 22),
-              ],
+              ),
             ),
           ),
         ),
@@ -144,114 +212,141 @@ class _FamilyPuzzlesHeroCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
 
-    return Material(
-      color: colors.surfaceAlt,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Dt.rCard),
-        side: BorderSide(color: colors.track),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: locked
-            ? null
-            : () => Navigator.of(context).push(
-                  AppRoutes.familyPuzzles(source: GameSources.index),
-                ),
-        child: Opacity(
-          opacity: locked ? 0.45 : 1,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(
-                height: 132,
-                child: Image.asset(
-                  'assets/images/puzzles/family_puzzles_hero.png',
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => ColoredBox(
-                    color: colors.paperEmerald.withValues(alpha: 0.2),
-                    child: Center(
-                      child: BrandGlyph(
-                        BrandIcon.lantern,
-                        size: 44,
-                        color: colors.paperEmerald,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-                child: Row(
+    return Opacity(
+      opacity: locked ? 0.45 : 1,
+      child: CustomPaint(
+        painter: _PaperCardFramePainter(
+          fill: colors.surfaceAlt,
+          shadow: colors.isDark ? colors.paperShadow : colors.corner.cardShadow,
+          border: colors.track,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.only(right: 3, bottom: 4),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(Dt.rCard),
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                onTap: locked
+                    ? null
+                    : () => Navigator.of(context).push(
+                          AppRoutes.familyPuzzles(source: GameSources.index),
+                        ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: colors.accent.withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(Dt.rButton),
-                      ),
-                      child: BrandGlyph(
-                        BrandIcon.lantern,
-                        size: 24,
-                        color: colors.accentDeep,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    const FamilyPuzzlesPaperBanner(height: 132),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+                      child: Row(
                         children: [
-                          Text(
-                            l10n.familyPuzzlesCoPlayBadge,
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelSmall
-                                ?.copyWith(
-                                  color: colors.accentDeep,
-                                  fontWeight: FontWeight.w800,
-                                ),
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: colors.accent.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(Dt.rButton),
+                            ),
+                            child: BrandGlyph(
+                              BrandIcon.lantern,
+                              size: 24,
+                              color: colors.accentDeep,
+                            ),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            l10n.familyPuzzlesTitle,
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleSmall
-                                ?.copyWith(
-                                  color: colors.ink,
-                                  fontWeight: FontWeight.w800,
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  l10n.familyPuzzlesCoPlayBadge,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelSmall
+                                      ?.copyWith(
+                                        color: colors.accentDeep,
+                                        fontWeight: FontWeight.w800,
+                                      ),
                                 ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            l10n.familyPuzzlesSubtitle,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
-                                ?.copyWith(
-                                  color: colors.textSecondary,
+                                const SizedBox(height: 2),
+                                Text(
+                                  l10n.familyPuzzlesTitle,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleSmall
+                                      ?.copyWith(
+                                        color: colors.ink,
+                                        fontWeight: FontWeight.w800,
+                                      ),
                                 ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  l10n.familyPuzzlesSubtitle,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(
+                                        color: colors.textSecondary,
+                                      ),
+                                ),
+                              ],
+                            ),
                           ),
+                          const SizedBox(width: 8),
+                          if (locked)
+                            Icon(
+                              Icons.bedtime_outlined,
+                              size: 20,
+                              color: Theme.of(context).colorScheme.outline,
+                            )
+                          else
+                            const DirectionalChevron(size: 22),
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    if (locked)
-                      Icon(
-                        Icons.bedtime_outlined,
-                        size: 20,
-                        color: Theme.of(context).colorScheme.outline,
-                      )
-                    else
-                      const DirectionalChevron(size: 22),
                   ],
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+class _PaperCardFramePainter extends CustomPainter {
+  const _PaperCardFramePainter({
+    required this.fill,
+    required this.shadow,
+    required this.border,
+  });
+
+  final Color fill;
+  final Color shadow;
+  final Color border;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rrect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(0, 0, size.width - 3, size.height - 4),
+      const Radius.circular(Dt.rCard),
+    );
+    drawPaperRRect(
+      canvas,
+      rrect,
+      fill: fill,
+      shadow: shadow,
+      offset: const Offset(3, 4),
+      stroke: border,
+      strokeWidth: 1.2,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _PaperCardFramePainter oldDelegate) =>
+      oldDelegate.fill != fill ||
+      oldDelegate.shadow != shadow ||
+      oldDelegate.border != border;
 }
