@@ -116,11 +116,12 @@ void main() {
       expect(pulses, hasLength(2));
     });
 
-    test('init preloads all five, once', () async {
+    test('init preloads all nine, once', () async {
       final fake = _FakeBackend();
       await SoundFx.init(backend: fake);
       await SoundFx.init(backend: _FakeBackend()); // a second call is a no-op
       expect(fake.preloaded, Sfx.values);
+      expect(Sfx.values, hasLength(9));
     });
 
     test('selection → tick, success → water drop; warning and strong silent',
@@ -162,8 +163,53 @@ void main() {
       await SoundFx.tap();
       await SoundFx.lantern();
       await SoundFx.page();
+      await SoundFx.sand();
+      await SoundFx.bead();
+      await SoundFx.fold();
+      await SoundFx.wood();
 
-      expect(fake.played, [Sfx.tap, Sfx.lantern, Sfx.page]);
+      expect(fake.played, [
+        Sfx.tap,
+        Sfx.lantern,
+        Sfx.page,
+        Sfx.sand,
+        Sfx.bead,
+        Sfx.fold,
+        Sfx.wood,
+      ]);
+    });
+
+    test('tactile material haptics carry their foley sounds and honour sound:false',
+        () async {
+      final fake = _FakeBackend();
+      await SoundFx.init(backend: fake);
+
+      await Haptics.sandBrush();
+      await Haptics.beadClick();
+      await Haptics.paperFold();
+      await Haptics.woodSettle();
+      await Haptics.lanternLit();
+
+      expect(fake.played, [
+        Sfx.sand,
+        Sfx.bead,
+        Sfx.fold,
+        Sfx.wood,
+        Sfx.lantern,
+      ]);
+      expect(pulses, hasLength(5));
+
+      fake.played.clear();
+      pulses.clear();
+
+      await Haptics.sandBrush(sound: false);
+      await Haptics.beadClick(sound: false);
+      await Haptics.paperFold(sound: false);
+      await Haptics.woodSettle(sound: false);
+      await Haptics.lanternLit(sound: false);
+
+      expect(fake.played, isEmpty);
+      expect(pulses, hasLength(5));
     });
   });
 
@@ -340,8 +386,11 @@ void main() {
     const maxMs = 400;
     final maxPeak = (32767 * math.pow(10, -12 / 20)).floor(); // −12 dBFS
 
+    const foleySounds = {Sfx.sand, Sfx.bead, Sfx.fold, Sfx.wood};
+
     for (final s in Sfx.values) {
-      test('${s.name}.wav: exists, ≤ 30 KB, mono 22.05 kHz, ≤ 400 ms, '
+      final capMs = foleySounds.contains(s) ? 350 : maxMs;
+      test('${s.name}.wav: exists, ≤ 30 KB, mono 22.05 kHz, ≤ $capMs ms, '
           '≤ −12 dBFS, silent at both ends', () {
         final file = File('assets/${s.asset}');
         expect(file.existsSync(), isTrue, reason: file.path);
@@ -354,7 +403,7 @@ void main() {
         expect(wav.sampleRate, 22050);
         expect(wav.bitsPerSample, 16);
         expect(wav.samples.length * 1000 / wav.sampleRate,
-            lessThanOrEqualTo(maxMs));
+            lessThanOrEqualTo(capMs));
         final peak = wav.samples.fold<int>(0, (m, v) => math.max(m, v.abs()));
         expect(peak, lessThanOrEqualTo(maxPeak));
         expect(wav.samples.first, 0, reason: 'fade-in: no click');
@@ -362,7 +411,7 @@ void main() {
       });
     }
 
-    test('all five are in the app bundle (pubspec lists assets/audio/sfx/)',
+    test('all nine are in the app bundle (pubspec lists assets/audio/sfx/)',
         () async {
       for (final s in Sfx.values) {
         final data = await rootBundle.load('assets/${s.asset}');

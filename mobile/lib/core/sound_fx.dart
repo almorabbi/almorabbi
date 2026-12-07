@@ -1,7 +1,8 @@
 /// Soft interface sounds — «أصوات ناعمة بلا موسيقى».
 ///
-/// Five short sounds, synthesised by `ops/tools/gen_sfx.py` (filtered noise, a
-/// soft click, a breath of air, one water drop, a page): no instrument, no
+/// Nine short sounds, synthesised by `ops/tools/gen_sfx.py` (filtered noise, a
+/// soft click, a breath of air, one water drop, a page, dry sand, a wooden
+/// bead, creased card-stock, and a muted wooden block): no instrument, no
 /// melody, no bell. They live in `assets/audio/sfx/` and are each a few KB.
 ///
 /// **They never take the stage from recitation.** The players here use
@@ -37,7 +38,7 @@ import 'dart:async';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 
-/// The five sounds, named for what they mean rather than how they sound.
+/// The nine sounds, named for what they mean rather than how they sound.
 enum Sfx {
   /// A soft click: a plain press.
   tap,
@@ -52,7 +53,19 @@ enum Sfx {
   lantern,
 
   /// A paper rustle: a page turned.
-  page;
+  page,
+
+  /// Soft dry grains brushing in a Montessori sand tray.
+  sand,
+
+  /// A damped wooden bead clack on a string.
+  bead,
+
+  /// A crisp Canson card-stock crease.
+  fold,
+
+  /// A muted wooden or paper block settling into its slot.
+  wood;
 
   /// Path under `assets/`, the prefix audioplayers' AudioCache adds itself.
   String get asset => 'audio/sfx/$name.wav';
@@ -146,6 +159,10 @@ abstract final class SoundFx {
   static Future<void> success() => _play(Sfx.success);
   static Future<void> lantern() => _play(Sfx.lantern);
   static Future<void> page() => _play(Sfx.page);
+  static Future<void> sand() => _play(Sfx.sand);
+  static Future<void> bead() => _play(Sfx.bead);
+  static Future<void> fold() => _play(Sfx.fold);
+  static Future<void> wood() => _play(Sfx.wood);
 
   static Future<void> _play(Sfx sound) async {
     final backend = _backend;

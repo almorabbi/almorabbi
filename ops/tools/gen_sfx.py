@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """
-gen_sfx — synthesise the app's five interface sounds from code.
+gen_sfx — synthesise the app's nine interface sounds from code.
 
 The owner's decision is «أصوات ناعمة بلا موسيقى»: soft sounds, no music. So
 there are no instruments here, no melody, no bells or chimes — those are
 debated in fiqh for this audience, and a sound effect is not worth the
 debate. What is allowed is what a room already makes: filtered noise, a soft
-click, a breath of air, one water drop, a page turning.
+click, a breath of air, one water drop, a page turning, dry sand, a wooden
+bead, creased card-stock, or a wooden block settling on a tray.
 
 Every sound is computed below from a fixed seed, so the files under
 mobile/assets/audio/sfx/ are an *output* of this script — never downloaded,
@@ -15,8 +16,12 @@ never edited by hand. Change a sound by changing its recipe and re-running.
   tap      soft click               (Haptics has no tap helper yet; kept ready)
   select   tiny tick                (Haptics.selection)
   success  one water drop           (Haptics.success)
-  lantern  soft air swell           (a light being lit — wired later)
-  page     paper rustle             (a page turned — wired later)
+  lantern  soft air swell           (Haptics.lanternLit)
+  page     paper rustle             (a page turned)
+  sand     soft sand-tray brush     (Haptics.sandBrush)
+  bead     wooden bead clack        (Haptics.beadClick)
+  fold     card-stock crease        (Haptics.paperFold)
+  wood     soft wooden block thud   (Haptics.woodSettle)
 
 Format: WAV, PCM 16-bit, mono, 22 050 Hz. At ≤ 400 ms that is ≤ 17.7 KB, well
 under the 30 KB budget, and Android's SoundPool (audioplayers' low-latency
@@ -199,12 +204,96 @@ def page() -> np.ndarray:
     return _finish(x, -16.0, 4.0, 35.0)
 
 
+def sand() -> np.ndarray:
+    """Soft sand-tray brush: warm pink/brown noise swell with fine silica grains."""
+    t = _t(260)
+    n = t.size
+    env = _swell(n, 0.38)
+    # Cascaded low-pass builds a warm brown/pink friction bed (no harsh hiss).
+    warm_bed = _highpass(_lowpass(_lowpass(_noise(n, 601), 950.0), 1_400.0), 180.0)
+    silica = _bandpass(_noise(n, 602), 2_450.0, 0.75)
+
+    # Dense sub-millisecond dry grain contacts along the finger stroke.
+    micro = np.zeros(n)
+    picks = _noise(n, 603) * 0.5 + 0.5
+    grain_src = _bandpass(_noise(n, 604), 3_100.0, 1.1)
+    rate = 260.0 * env / SR
+    width = max(4, int(SR * 0.0009))
+    for i in np.nonzero(picks < rate)[0]:
+        j = min(n, i + width)
+        decay = np.exp(-np.arange(j - i) / (width / 3.0))
+        micro[i:j] += decay * grain_src[i:j]
+
+    drift = np.clip(1.0 + 18.0 * _lowpass(_noise(n, 605), 30.0), 0.72, 1.28)
+    x = _lowpass((warm_bed * 1.4 + silica * 0.55 + micro * 0.9) * env * drift, 4_600.0)
+    return _finish(x, -16.0, 5.0, 32.0)
+
+
+def bead() -> np.ndarray:
+    """Wooden tasbeeh bead clack: heavily damped short wood modes, zero bell."""
+    t = _t(85)
+    n = t.size
+    exc = _noise(n, 701)
+    # Inharmonic wood modes fed by filtered noise with < 6 ms decay so no pitch lingers.
+    mode_low = _bandpass(exc, 760.0, 3.0) * np.exp(-t / 0.0052)
+    mode_mid = _bandpass(_noise(n, 702), 1_290.0, 2.6) * np.exp(-t / 0.0034)
+    contact = _bandpass(_noise(n, 703), 2_250.0, 1.6) * np.exp(-t / 0.0016)
+    x = _lowpass(1.35 * mode_low + 0.95 * mode_mid + 0.75 * contact, 3_800.0)
+    return _finish(x, -15.0, 0.8, 18.0)
+
+
+def fold() -> np.ndarray:
+    """Crisp Canson card-stock crease: brief fiber tension then a paper fold snap."""
+    t = _t(185)
+    n = t.size
+    bend_env = _swell(n, 0.30)
+    sweep_fc = 900.0 + 1_500.0 * bend_env
+    fiber_bend = _highpass(_lowpass(_noise(n, 801), sweep_fc), 420.0) * bend_env
+
+    # Crease ridge forming around ~38% into the gesture.
+    t_crease = np.maximum(0.0, t - 0.048)
+    crease_gate = (t >= 0.048).astype(np.float64) * np.exp(-t_crease / 0.018)
+    crisp = _bandpass(_noise(n, 802), 2_650.0, 0.9) * crease_gate
+    air_thump = _lowpass(_lowpass(_noise(n, 803), 380.0), 420.0) * crease_gate
+
+    # Sparse card-fiber crackles along the fold line.
+    crackle = np.zeros(n)
+    picks = _noise(n, 804) * 0.5 + 0.5
+    src = _highpass(_noise(n, 805), 1_800.0)
+    rate = 110.0 * bend_env / SR
+    width = int(SR * 0.0012)
+    for i in np.nonzero(picks < rate)[0]:
+        j = min(n, i + width)
+        crackle[i:j] += np.exp(-np.arange(j - i) / (width / 3.5)) * src[i:j]
+
+    x = _lowpass(0.75 * fiber_bend + 1.15 * crisp + 1.4 * air_thump + 0.7 * crackle, 5_400.0)
+    return _finish(x, -15.5, 2.0, 26.0)
+
+
+def wood() -> np.ndarray:
+    """Soft muted wooden/paper block settling into place on a tray."""
+    t = _t(110)
+    n = t.size
+    low_body = _bandpass(_noise(n, 901), 215.0, 1.35) * np.exp(-t / 0.014)
+    chest = _bandpass(_noise(n, 902), 470.0, 1.1) * np.exp(-t / 0.0085)
+    surface_touch = _lowpass(_noise(n, 903), 1_050.0) * np.exp(-t / 0.0028)
+    x = _lowpass(_lowpass(2.1 * low_body + 1.2 * chest + 0.55 * surface_touch, 1_500.0), 1_800.0)
+    return _finish(x, -14.5, 1.2, 24.0)
+
+
+FOLEY_MAX_MS = 350
+FOLEY_SOUNDS = ("sand", "bead", "fold", "wood")
+
 SOUNDS = {
     "tap": tap,
     "select": select,
     "success": success,
     "lantern": lantern,
     "page": page,
+    "sand": sand,
+    "bead": bead,
+    "fold": fold,
+    "wood": wood,
 }
 
 
@@ -264,8 +353,10 @@ def check() -> int:
                             f"{channels} ch/{rate} Hz/{8 * width}-bit")
         if size > MAX_BYTES:
             problems.append(f"{name}: {size} B > {MAX_BYTES} B")
-        if 1000.0 * pcm.size / SR > MAX_MS:
-            problems.append(f"{name}: longer than {MAX_MS} ms")
+        ms = 1000.0 * pcm.size / SR
+        limit_ms = FOLEY_MAX_MS if name in FOLEY_SOUNDS else MAX_MS
+        if ms > limit_ms:
+            problems.append(f"{name}: longer than {limit_ms} ms")
         peak = float(np.max(np.abs(pcm.astype(np.int32)))) / FULL_SCALE
         if 20.0 * math.log10(max(peak, 1e-9)) > MAX_PEAK_DBFS:
             problems.append(f"{name}: peak above {MAX_PEAK_DBFS} dBFS")

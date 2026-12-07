@@ -85,4 +85,34 @@ abstract final class Haptics {
 
   /// A deliberate, rare emphasis: a tasbeeh round complete, a game error.
   static Future<void> strong() => _run(HapticFeedback.heavyImpact);
+
+  /// Finger tracing a letter or path in the Montessori sand tray.
+  static Future<void> sandBrush({bool sound = true}) => _run(
+        HapticFeedback.selectionClick,
+        sound ? SoundFx.sand : null,
+      );
+
+  /// Moving a wooden tasbeeh or counting bead along its cord.
+  static Future<void> beadClick({bool sound = true}) => _run(
+        HapticFeedback.selectionClick,
+        sound ? SoundFx.bead : null,
+      );
+
+  /// Creasing, folding or unfolding a Canson paper card.
+  static Future<void> paperFold({bool sound = true}) => _run(
+        HapticFeedback.lightImpact,
+        sound ? SoundFx.fold : null,
+      );
+
+  /// A wooden or paper Montessori piece settling into its matching recess.
+  static Future<void> woodSettle({bool sound = true}) => _run(
+        HapticFeedback.mediumImpact,
+        sound ? SoundFx.wood : null,
+      );
+
+  /// A paper lantern flame lighting gently at the close or milestone of a task.
+  static Future<void> lanternLit({bool sound = true}) => _run(
+        HapticFeedback.lightImpact,
+        sound ? SoundFx.lantern : null,
+      );
 }
