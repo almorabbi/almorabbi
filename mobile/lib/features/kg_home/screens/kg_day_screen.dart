@@ -1,17 +1,10 @@
 /// «روضة البيت» — a day's card (§13.4, one of `week.days`).
 ///
-/// What the parent holds while leading the session: the segments in order,
-/// each with what to gather, the steps, a line to say and a hint. Three kinds
-/// of segment lead out to screens the app already has — the mushaf's reader
-/// (with its reciter), «تسميع مع الوالد» and the story reader — and none of
-/// them is rebuilt here.
-///
-/// Two rules of the contract show on this screen (§13.0): Qur'an is a
-/// reference, never text (the payload has none); and a story's scripture and
-/// its challenge are drawn exactly as stored, in Arabic, whatever the
-/// interface language.
-///
-/// A day is done when the parent says so, and saying so can be taken back.
+/// Upgraded with the «ورق مقصوص» session lantern header (`KgDayLanternHeader`),
+/// custom paper strand seals (`KgStrandPaperBadge`), interactive Arabic sand
+/// tray (`KgSandTrayStudio`), tactile math co-play studio
+/// (`KgTactileMathStudio`), paper-disc numbered steps, and a warm Noor
+/// celebration card when the day is marked done.
 library;
 
 import 'dart:async';
@@ -31,6 +24,9 @@ import '../data/kg_home_models.dart';
 import '../providers/kg_home_providers.dart';
 import '../widgets/kg_home_media_widgets.dart';
 import '../widgets/kg_home_widgets.dart';
+import '../widgets/kg_paper_diorama.dart';
+import '../widgets/kg_sand_tray_studio.dart';
+import '../widgets/kg_tactile_math_studio.dart';
 
 class KgDayScreen extends ConsumerWidget {
   const KgDayScreen({
@@ -60,7 +56,7 @@ class KgDayScreen extends ConsumerWidget {
         data: (v) {
           final card = v.week.dayOf(day);
           if (card == null) {
-            return ProgramNote(emoji: '🌱', text: l10n.kgHomeDayNotFound);
+            return KgPaperEmptyNote(text: l10n.kgHomeDayNotFound);
           }
           return _DayBody(childId: childId, weekId: weekId, view: v, day: card);
         },
@@ -88,9 +84,6 @@ class _DayBody extends ConsumerStatefulWidget {
 
 class _DayBodyState extends ConsumerState<_DayBody> {
   bool _busy = false;
-
-  /// The server's answer to the last mark, shown at once; dropped when the
-  /// week itself comes back refreshed.
   List<int>? _daysDone;
 
   bool get _done =>
@@ -103,8 +96,6 @@ class _DayBodyState extends ConsumerState<_DayBody> {
     if (!identical(oldWidget.view, widget.view)) _ticked = null;
   }
 
-  /// The segments ticked on this screen, shown at once; dropped when the week
-  /// comes back refreshed with the server's own list.
   Set<int>? _ticked;
 
   Set<int> get _ticks =>
@@ -131,7 +122,6 @@ class _DayBodyState extends ConsumerState<_DayBody> {
       if (mounted && answered is List) {
         setState(() => _ticked = {...answered.whereType<int>()});
       }
-      // The week screen keeps this week alive: let it re-read the ticks.
       container.invalidate(kgHomeWeekProvider((childId, weekId)));
     } catch (e) {
       if (!mounted) return;
@@ -140,11 +130,8 @@ class _DayBodyState extends ConsumerState<_DayBody> {
     }
   }
 
-  /// «يوم مضغوط»: null until the parent picks a mode on this screen.
   bool? _compactChoice;
 
-  /// The day's compact version, when the server sent one that is shorter
-  /// than the card itself.
   KgCompactDay? get _compactPlan {
     final plan = widget.view.compact[widget.day.day];
     if (plan == null || plan.segments.length >= widget.day.segments.length) {
@@ -153,7 +140,6 @@ class _DayBodyState extends ConsumerState<_DayBody> {
     return plan;
   }
 
-  /// A day that was done compact opens compact; otherwise the full card.
   bool get _compact =>
       _compactPlan != null &&
       (_compactChoice ?? widget.view.compactDays.contains(widget.day.day));
@@ -161,8 +147,6 @@ class _DayBodyState extends ConsumerState<_DayBody> {
   Future<void> _setDone(bool done) async {
     if (_busy) return;
     final l10n = AppLocalizations.of(context);
-    // Captured before the request: the week list and the overview must
-    // refresh even if the parent has already gone back.
     final container = kgHomeContainerOf(context);
     final client = ref.read(tgClientProvider);
     final childId = widget.childId;
@@ -196,7 +180,6 @@ class _DayBodyState extends ConsumerState<_DayBody> {
       refreshKgHome(container, childId, weekId: weekId);
       if (mounted) setState(() => _daysDone = answered);
     } catch (e) {
-      // `409 not_enrolled`: no level chosen yet — said in words.
       if (mounted) showProgramSnack(context, kgChangeError(l10n, e));
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -212,7 +195,6 @@ class _DayBodyState extends ConsumerState<_DayBody> {
 
   Widget _card(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final c = context.colors;
     final week = widget.view.week;
     final plan = _compactPlan;
     final day = _compact
@@ -224,21 +206,13 @@ class _DayBodyState extends ConsumerState<_DayBody> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: [
-        if (week.title != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: Dt.s8),
-            child: ContentText(
-              week.title!,
-              style: TextStyle(color: c.textSecondary, height: 1.5),
-            ),
-          ),
-        if (minutes > 0)
-          Padding(
-            padding: const EdgeInsets.only(bottom: Dt.s12),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: KgPill(l10n.kgHomeMinutes(minutes), icon: Icons.schedule),
-            ),
+        if (week.title != null || minutes > 0 || day.segments.isNotEmpty)
+          KgDayLanternHeader(
+            weekTitle: week.title,
+            minutes: minutes,
+            segments: day.segments,
+            ticked: _ticks,
+            dayDone: _done,
           ),
         if (plan != null)
           _DayModeSwitch(
@@ -255,37 +229,18 @@ class _DayBodyState extends ConsumerState<_DayBody> {
             weekId: widget.weekId,
             dayNumber: day.day,
             weekWords: week.words,
+            weekMathFocus: week.mathFocus,
+            weekTitle: week.title,
             worksheets: sheets,
           ),
         const SizedBox(height: Dt.s4),
-        if (_done) ...[
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ExcludeSemantics(
-                child: Icon(Icons.check_circle, size: 20, color: c.success),
-              ),
-              const SizedBox(width: Dt.s8),
-              Expanded(
-                child: Text(
-                  l10n.kgHomeDoneLine,
-                  key: const ValueKey('kg_day_done_line'),
-                  style: TextStyle(
-                    color: c.ink,
-                    fontWeight: FontWeight.w700,
-                    height: 1.5,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: Dt.s8),
-          OutlinedButton(
-            key: const ValueKey('kg_day_undo'),
-            onPressed: _busy ? null : () => _setDone(false),
-            child: Text(l10n.kgHomeUndo),
-          ),
-        ] else
+        if (_done)
+          KgDayCelebrationCard(
+            doneText: l10n.kgHomeDoneLine,
+            undoLabel: l10n.kgHomeUndo,
+            onUndo: _busy ? null : () => _setDone(false),
+          )
+        else
           FilledButton(
             key: const ValueKey('kg_day_done'),
             onPressed: _busy ? null : () => _setDone(true),
@@ -296,9 +251,9 @@ class _DayBodyState extends ConsumerState<_DayBody> {
   }
 }
 
-/// One segment of the day. Every strand shares the same frame — strand and
-/// minutes, title, materials, steps, the line to say, the hint — so a strand
-/// this build has never heard of still gets a usable card.
+/// One segment of the day, framed as a layered paper-cut card with solid offset
+/// shadow, strand seal (`KgStrandPaperBadge`), interactive Arabic sand tray or
+/// math studio when applicable, and paper-disc numbered steps.
 class _SegmentCard extends ConsumerWidget {
   const _SegmentCard({
     super.key,
@@ -307,6 +262,8 @@ class _SegmentCard extends ConsumerWidget {
     required this.weekId,
     required this.dayNumber,
     required this.weekWords,
+    required this.weekMathFocus,
+    required this.weekTitle,
     required this.worksheets,
   });
 
@@ -315,8 +272,8 @@ class _SegmentCard extends ConsumerWidget {
   final String weekId;
   final int dayNumber;
   final KgWeekWords weekWords;
-
-  /// Where the week's sheets are, or null when it has none.
+  final KgMathFocus? weekMathFocus;
+  final String? weekTitle;
   final Uri? worksheets;
 
   @override
@@ -328,22 +285,37 @@ class _SegmentCard extends ConsumerWidget {
     final english = Localizations.localeOf(context).languageCode != 'ar';
     final sheets = worksheets;
     final strandLabel = kgStrandLabel(l10n, s.strand);
-    // «لعب حر» under a «لعب حر» pill says the same thing twice.
     final title = s.title == strandLabel ? null : s.title;
+    final strandAccent = KgStrandPaperBadge.accentFor(s.strand, c);
+    final showSandTray =
+        s.strand == KgStrand.arabic &&
+        KgSandTrayStudio.supports(
+          stage: weekWords.stage,
+          letter: weekWords.letter,
+        );
 
-    return ProgramSection(
+    return KgPaperCard(
+      borderColor: strandAccent.withValues(alpha: c.isDark ? .45 : .35),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
-            spacing: Dt.s8,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              KgPill(strandLabel, strong: true),
-              if (minutes > 0)
-                KgPill(l10n.kgHomeMinutes(minutes), icon: Icons.schedule),
-            ],
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: strandAccent.withValues(alpha: c.isDark ? .15 : .08),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Wrap(
+              spacing: Dt.s8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                KgStrandPaperBadge(strand: s.strand, size: 32),
+                KgPill(strandLabel, strong: true),
+                if (minutes > 0)
+                  KgPill(l10n.kgHomeMinutes(minutes), icon: Icons.schedule),
+              ],
+            ),
           ),
           if (title != null)
             Padding(
@@ -368,6 +340,17 @@ class _SegmentCard extends ConsumerWidget {
               dayNumber: dayNumber,
               videoTitle: title,
             ),
+          if (showSandTray)
+            KgSandTrayStudio(
+              letter: weekWords.letter,
+              stage: weekWords.stage,
+            ),
+          if (s.strand == KgStrand.math)
+            KgTactileMathStudio(
+              mathFocus: weekMathFocus,
+              segmentTitle: s.title,
+              weekTitle: weekTitle,
+            ),
           if (s.materials.isNotEmpty) ...[
             KgLabel(l10n.kgHomeMaterials),
             Wrap(
@@ -378,13 +361,11 @@ class _SegmentCard extends ConsumerWidget {
           ],
           if (s.steps.isNotEmpty) ...[
             const SizedBox(height: Dt.s12),
-            ProgramBullets(s.steps, numbered: true),
+            KgPaperNumberedSteps(s.steps, accentColor: c.primary),
           ],
           if (s.opensStory)
             Align(
               alignment: AlignmentDirectional.centerStart,
-              // Announced with the story's name: "open the story" alone says
-              // nothing to someone who cannot see the card around it.
               child: Semantics(
                 button: true,
                 excludeSemantics: true,
@@ -457,10 +438,6 @@ class _SegmentCard extends ConsumerWidget {
   }
 }
 
-/// A Qur'an segment's way into the mushaf: the passage by name and ayah
-/// numbers, a button to the reader at that ayah, «تسميع مع الوالد» on the
-/// tasmee days, and the surahs to review. Never the text of an ayah — the
-/// reader shows the mushaf and plays the reciter.
 class _QuranLinks extends ConsumerWidget {
   const _QuranLinks({required this.segment, required this.childId});
   final KgSegment segment;
@@ -471,7 +448,6 @@ class _QuranLinks extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final c = context.colors;
     final reference = segment.reference;
-    // `tasmee_all` (a review week) recites every surah memorised so far.
     final tasmeeEach =
         segment.isTasmeeAll || (segment.isTasmee && reference == null);
 
@@ -531,8 +507,6 @@ class _QuranLinks extends ConsumerWidget {
               runSpacing: Dt.s4,
               children: [
                 for (final r in segment.review) ...[
-                  // The button shows only the surah's name; a screen reader
-                  // is told what tapping it does.
                   Semantics(
                     button: true,
                     excludeSemantics: true,
@@ -570,8 +544,6 @@ class _QuranLinks extends ConsumerWidget {
   }
 }
 
-/// «اليوم كاملًا» or «يوم مضغوط». The compact day is three segments of this
-/// same card — it is offered as a way to keep the day, never as a lesser one.
 class _DayModeSwitch extends StatelessWidget {
   const _DayModeSwitch({required this.compact, required this.onChanged});
   final bool compact;
@@ -623,8 +595,6 @@ class _DayModeSwitch extends StatelessWidget {
   }
 }
 
-/// The day's ticks, handed down to each segment card: which positions are
-/// ticked and how to change one. Cards outside a day (none today) get nothing.
 class _DayTicks extends InheritedWidget {
   const _DayTicks({
     required this.ticked,
@@ -643,8 +613,6 @@ class _DayTicks extends InheritedWidget {
       old.ticked.length != ticked.length || !old.ticked.containsAll(ticked);
 }
 
-/// «أنهينا هذه الفقرة» — a place-marker under each segment, so a parent who
-/// stops after two finds them where they left off. It grades nothing.
 class _SegmentTick extends StatelessWidget {
   const _SegmentTick({required this.segment});
   final KgSegment segment;
@@ -677,4 +645,3 @@ class _SegmentTick extends StatelessWidget {
     );
   }
 }
-

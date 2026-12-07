@@ -17,6 +17,8 @@ import '../../../l10n/app_localizations.dart';
 import '../../../state/chat_notifier.dart' show tgClientProvider;
 import '../../../theme/app_colors.dart';
 import '../../../theme/design_tokens.dart';
+import '../../../widgets/ui/brand_glyph.dart';
+import '../../../widgets/ui/empty_state.dart';
 import '../../../widgets/ui/error_retry_view.dart';
 import '../../journey/screens/tasmee_screen.dart' show startTasmee;
 import '../../journey/services/tajweed_feedback_engine.dart'
@@ -103,6 +105,30 @@ String kgChildName(BuildContext context, WidgetRef ref, int childId) =>
 
 // ── States ──────────────────────────────────────────────────────────────────
 
+/// Paper-cut empty/status note replacing raw Unicode emoji in «روضة البيت».
+class KgPaperEmptyNote extends StatelessWidget {
+  const KgPaperEmptyNote({
+    super.key,
+    required this.text,
+    this.glyph = BrandIcon.sprig,
+    this.action,
+    this.onAction,
+  });
+
+  final String text;
+  final BrandIcon glyph;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) => EmptyState(
+    icon: BrandGlyph(glyph, size: 64),
+    title: text,
+    actionLabel: action,
+    onAction: onAction,
+  );
+}
+
 /// The error view for a «روضة البيت» screen. "The server does not offer the
 /// programme" and "this week is not built yet" are said plainly, with no
 /// retry to hammer; anything else goes through the app's usual wording.
@@ -115,15 +141,14 @@ class KgErrorView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     if (kgHomeUnavailable(error)) {
-      return ProgramNote(
+      return KgPaperEmptyNote(
         key: const ValueKey('kg_unavailable'),
-        emoji: '🌱',
         text: l10n.kgHomeUnavailable,
       );
     }
     final e = error;
     if (e is TgApiError && e.code == 'week_not_found') {
-      return ProgramNote(emoji: '🌱', text: l10n.kgHomeWeekNotFound);
+      return KgPaperEmptyNote(text: l10n.kgHomeWeekNotFound);
     }
     return ErrorRetryView(error: error, onRetry: onRetry);
   }

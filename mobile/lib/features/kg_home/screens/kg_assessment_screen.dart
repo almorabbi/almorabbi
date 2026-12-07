@@ -19,11 +19,13 @@ import '../../../l10n/app_localizations.dart';
 import '../../../state/chat_notifier.dart' show tgClientProvider;
 import '../../../theme/app_colors.dart';
 import '../../../theme/design_tokens.dart';
+import '../../../widgets/ui/brand_glyph.dart';
 import '../../../widgets/ui/loading_view.dart';
 import '../../programs/widgets/program_widgets.dart';
 import '../data/kg_home_models.dart';
 import '../providers/kg_home_providers.dart';
 import '../widgets/kg_home_widgets.dart';
+import '../widgets/kg_paper_diorama.dart';
 
 String kgMarkLabel(AppLocalizations l10n, KgMark mark) => switch (mark) {
   KgMark.mastered => l10n.kgHomeMarkMastered,
@@ -193,7 +195,10 @@ class _AssessmentBodyState extends ConsumerState<_AssessmentBody> {
       child: Scaffold(
         appBar: AppBar(title: Text(l10n.kgHomeChecklist)),
         body: _items.isEmpty
-            ? ProgramNote(emoji: '📝', text: l10n.kgHomeAssessEmpty)
+            ? KgPaperEmptyNote(
+                glyph: BrandIcon.openBook,
+                text: l10n.kgHomeAssessEmpty,
+              )
             : ListView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                 children: [
@@ -256,13 +261,18 @@ class _ItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return ProgramSection(
+    return KgPaperCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: KgPill(kgStrandLabel(l10n, item.strand), strong: true),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              KgStrandPaperBadge(strand: item.strand, size: 28),
+              KgPill(kgStrandLabel(l10n, item.strand), strong: true),
+            ],
           ),
           const SizedBox(height: Dt.s8),
           ContentText(item.text),

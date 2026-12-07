@@ -8007,4 +8007,125 @@ class AppLocalizationsAr extends AppLocalizations {
   String tasmeeSmartCompletedClean(int total) {
     return 'ما شاء الله! أتممت تلاوة المقطع كاملًا ($total كلمة) بنجاح.';
   }
+
+  @override
+  String get kgAtelierSandTrayTitle => 'صينية الرمل الورقية';
+
+  @override
+  String get kgAtelierSandTrayHint =>
+      'مرِّروا إصبع طفلكم بهدوء فوق مسار الحرف في الرمل';
+
+  @override
+  String get kgAtelierSandTrayDemo => 'أرِني الجرّة';
+
+  @override
+  String get kgAtelierSandTrayClear => 'تمليس الرمل';
+
+  @override
+  String get kgAtelierSandTrayWellDone => 'أحسنت الرسم في الرمل!';
+
+  @override
+  String get kgAtelierPreStrokeVertical => 'عمودي';
+
+  @override
+  String get kgAtelierPreStrokeHorizontal => 'أفقي';
+
+  @override
+  String get kgAtelierPreStrokeSlant => 'مائل';
+
+  @override
+  String get kgAtelierPreStrokeArc => 'قوس';
+
+  @override
+  String get kgAtelierMathBoardTitle => 'لوحة الحساب الورقية';
+
+  @override
+  String get kgAtelierMathReset => 'إفراغ اللوحة';
+
+  @override
+  String get kgAtelierMathColorToggle => 'تبديل لون الحصى';
+
+  @override
+  String get kgAtelierMathPebbleHint =>
+      'المسوا الخانات لوضع الحصى وعدّوها معًا';
+
+  @override
+  String get kgAtelierMathTargetReached => 'وصلنا للعدد المستهدف!';
+
+  @override
+  String get kgAtelierMathShapesTitle => 'قصاصات الأشكال الهندسية';
+
+  @override
+  String get kgAtelierMathShapesHint => 'المسوا الشكل لاكتشاف أضلاعه وزواياه';
+
+  @override
+  String get kgAtelierMathShapeCircle => 'دائرة';
+
+  @override
+  String get kgAtelierMathShapeSquare => 'مربع';
+
+  @override
+  String get kgAtelierMathShapeTriangle => 'مثلث';
+
+  @override
+  String get kgAtelierMathShapeRect => 'مستطيل';
+
+  @override
+  String get kgAtelierMathShapeCube => 'مكعب';
+
+  @override
+  String get kgAtelierMathShapeSphere => 'كرة';
+
+  @override
+  String get kgAtelierMathShapeCylinder => 'أسطوانة';
+
+  @override
+  String get kgAtelierMathShapeCone => 'مخروط';
+
+  @override
+  String kgAtelierMathSidesCorners(String sides, String corners) {
+    return 'الأضلاع: $sides · الزوايا: $corners';
+  }
+
+  @override
+  String get kgAtelierMathSmoothRound => 'منحنى دائري ناعم بلا زوايا';
+
+  @override
+  String get kgAtelierMathSolid3d => 'مجسّم ثلاثي الأبعاد نلمسه في البيت';
+
+  @override
+  String get kgAtelierMathPatternTitle => 'شريط الأنماط الورقية';
+
+  @override
+  String get kgAtelierMathPatternHint =>
+      'المسوا القطعة الأخيرة لإكمال النمط معًا';
+
+  @override
+  String get kgAtelierMathPatternMatched => 'نمط متناسق وجميل!';
+
+  @override
+  String get kgAtelierMathTraysTitle => 'طبقا المقارنة والتصنيف';
+
+  @override
+  String get kgAtelierMathTraysHint =>
+      'المسوا الطبقين لإضافة الحصى والمقارنة بالعين';
+
+  @override
+  String get kgAtelierMathTrayRight => 'الطبق الأول';
+
+  @override
+  String get kgAtelierMathTrayLeft => 'الطبق الثاني';
+
+  @override
+  String get kgAtelierMathCompareEqual => 'الطبقان متساويان';
+
+  @override
+  String get kgAtelierMathCompareMoreRight => 'الطبق الأول أكثر';
+
+  @override
+  String get kgAtelierMathCompareMoreLeft => 'الطبق الثاني أكثر';
+
+  @override
+  String get kgAtelierDioramaWelcome =>
+      'خمسة قناديل أسبوعية لجلسات دافئة مع طفلكم';
 }

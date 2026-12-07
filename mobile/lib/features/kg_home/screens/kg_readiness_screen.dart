@@ -12,11 +12,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/design_tokens.dart';
+import '../../../widgets/ui/brand_glyph.dart';
 import '../../../widgets/ui/loading_view.dart';
 import '../../programs/widgets/program_widgets.dart';
 import '../data/kg_home_models.dart';
 import '../providers/kg_home_providers.dart';
 import '../widgets/kg_home_widgets.dart';
+import '../widgets/kg_paper_diorama.dart';
 
 String kgOutcomeStateLabel(AppLocalizations l10n, KgOutcomeState state) =>
     switch (state) {
@@ -77,7 +79,10 @@ class _ReadinessBody extends StatelessWidget {
           ),
         ),
         if (r.outcomes.isEmpty)
-          ProgramNote(emoji: '🎒', text: l10n.kgHomeReadinessEmpty)
+          KgPaperEmptyNote(
+            glyph: BrandIcon.medal,
+            text: l10n.kgHomeReadinessEmpty,
+          )
         else ...[
           // How many outcomes sit in each state — counts, as marked.
           Padding(
@@ -105,14 +110,38 @@ class _ReadinessBody extends StatelessWidget {
             ),
           ),
           for (final (strandId, outcomes) in groups)
-            ProgramSection(
+            KgPaperCard(
               key: ValueKey('kg_readiness_strand_$strandId'),
-              title:
-                  r.strandTitle(strandId) ??
-                  kgStrandLabel(l10n, KgStrand.fromWire(strandId)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Row(
+                    children: [
+                      KgStrandPaperBadge(
+                        strand: KgStrand.fromWire(strandId),
+                        size: 30,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            r.strandTitle(strandId) ??
+                                kgStrandLabel(
+                                  l10n,
+                                  KgStrand.fromWire(strandId),
+                                ),
+                            style: Theme.of(context).textTheme.titleSmall
+                                ?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: c.ink,
+                                ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: Dt.s12),
                   for (var i = 0; i < outcomes.length; i++) ...[
                     if (i > 0) Divider(height: Dt.s24, color: c.track),
                     _OutcomeTile(outcome: outcomes[i]),
