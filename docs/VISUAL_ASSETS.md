@@ -7,8 +7,8 @@
 | الطبقة | المكان | الحالة |
 |---|---|---|
 | رسومات جوه التطبيق | `mobile/assets/svg/` | ✅ شغّالة (d3feb863) |
-| أيقونة التطبيق | `docs/brand/icon/` ← `mobile/android/app/src/main/res/` | ⏳ مستنية اعتماد المسؤول |
-| صور المتجر | `docs/brand/store/` | ⏳ مستنية اعتماد المسؤول — **مارفعتش حاجة على Play** |
+| أيقونة التطبيق | `docs/brand/icon/` ← `mobile/android/app/src/main/res/` | ✅ شغّالة (`ic_launcher_paper` + Play Store) |
+| صور ووصف المتجر | `docs/brand/store/listing_2.0.2/` | ✅ مرفوعة ومحدّثة لـ `2.3.0` على Google Play |
 
 ---
 

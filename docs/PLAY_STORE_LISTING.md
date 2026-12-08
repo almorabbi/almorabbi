@@ -61,7 +61,7 @@
 ## 2) الوصف القصير (Short description — ≤ 80 حرفًا)
 
 ```
-مجاني 100%: رفيق تربية إسلامية للأسرة ومساعد ذكي — من الحمل حتى ١٨ سنة
+مجاني 100%: روضة البيت ٤–٦، تسميع القرآن، ألعاب مونتيسوري ورقية ومساعد للأسرة
 ```
 
 ---
@@ -73,16 +73,14 @@
 ```
 مجاني 100% — بلا إعلانات ولا اشتراكات.
 
-«المربّي» رفيق تربوي إسلامي يسير مع أسرتكم من الحمل حتى ١٨ سنة: خطوة صغيرة كل يوم، تفهمونها وتطبّقونها مع طفلكم.
+«المربّي» رفيق تربوي إسلامي يسير مع أسرتكم من الحمل حتى ١٨ سنة في عالم «ورق مقصوص» الدافئ: خطوة هادئة وملموسة كل يوم في حضن الأب والأم، بلا عملات رقمية ولا عدّادات تلومكم.
 
-🌙 جديد الإصدار ٢.٠ الكبير:
-• حساب الأسرة المشترك: شاركوا متابعة أطفالكم وقناديلهم بهدوء وأمان بين هاتفَي الأب والأم برمز دعوة مؤقّت، دون بريد أو رقم هاتف.
-• «فوازير نور العائلية»: ألغاز تفكير بصري، ومسارات مياه، وفروق صور، وتفكير جانبي تحلّونها مع طفلكم بعيدًا عن الإعلانات وضغط الوقت.
-• حزمة رمضان ٢.٠ الإبداعية: فوازير قناديل رمضان لـ ٣٠ ليلة، وحكايات الحكواتي وكبسولات المربّي الصوتية بلا شاشة، وعدّة الفانوس الورقية ثلاثية الأبعاد للطباعة، وتعهّد شوال.
-• «اليوم» ودرب «نور والقناديل»: ثلاث محطات واضحة تحت سماء تتبع ساعة اليوم والمواسم، برسوم الورق المقصوص.
-• قناديل الأسبوع: كل خطوة تربوية تتمّونها تضيء قنديلًا، بلا عدّاد يلومكم ولا مقارنة بأحد.
-• «ركن الطفل»: حكاية قصيرة أو لغز عائلي، ثم مهمة بعيدًا عن الشاشة. الوقت شمعة ورقية تقصر، ولا يعود الجهاز إلا برمز الأهل.
-• حكايات قبل النوم يرويها نور، وفيها وقفة حوار مع الطفل، وميزة تذكّر التجارب.
+🌿 جديد الإصدار ٢.٣ — عالم «ورق مقصوص» وطاولات مونتيسوري الحية:
+• «روضة البيت (٤–٦ سنوات)»: منهج تأسيسي منزلي من مستويين (٧٢ أسبوعًا) يقوده الوالدان، مع خريطة مسار البستان، و«صينية الرمل الورقية» لتتبّع الـ ٢٨ حرفًا عربيًا بإصبع الطفل، و«لوحة الحصى والأشكال» لفقرات الحساب.
+• التسميع الذكي وحفظ القرآن الكريم: تلاوات بقرّاء حقيقيين، ومتابعة ذكية تساعد الطفل على مراجعة السور مع أهله بهدوء ووقار.
+• أربع طاولات مونتيسوري ورقية مشتركة: «شجرة الطيبات»، «طبق العافية وميزان النشاط»، «بوصلة المشاعر ونَفَس السكينة»، و«مشربية حصن الأمان الرقمي» — مع «فوازير نور العائلية» للتفكير البصري ومسارات المياه.
+• أدوات وبرامج ملموسة للبيت: المسبحة الورقية ذات الـ ٣٣ خرزة، المرصد الهجري لأطوار القمر، قوس مواقيت «رحلة الصلاة»، «سُلّم أهلة الصيام»، «جراب أنشطة البيت بلا شاشة»، و«دفتر الطفل الورقي».
+• حساب الأسرة المشترك ودرب «نور والقناديل»: شاركوا متابعة أطفالكم وقناديل الأسبوع بهدوء بين هاتفَي الأب والأم برمز دعوة مؤقّت دون بريد أو رقم هاتف، مع حزمة رمضان الإبداعية و«ركن الطفل» المحدود بشمعة ورقية تقصر.
 
 📚 منهج لكل مرحلة عمرية
 مسارات يومية متدرّجة لكل فئة عمرية (الحمل–سنة، ٢–٣، ٤–٦، ٧–٩، ١٠–١٢، ١٣–١٥، ١٦–١٨) تشمل:
@@ -94,14 +92,11 @@
 💬 مساعد تربوي يجيبكم فورًا
 اسألوا عن العناد، أو التهاون في الصلاة، أو التعلّق بالشاشات، أو الغيرة بين الإخوة، وستجدون إجابة عملية مبنية على مصادر موثّقة، مع خطوة واحدة تجرّبونها مع طفلكم.
 
-🎧 محتوى بأكثر من طريقة
-دروس مكتوبة، وبودكاست صوتي، وبطاقات تعليمية، واختبارات قصيرة.
-
-📖 القرآن والأذكار
-تلاوة القرآن مع إبقاء الآيات بنصّها العربي دائمًا وشرح معناها إلى جانبها، وأذكار وأدعية للطفل في مكان واحد.
+📖 القرآن والأذكار والقصص
+تلاوة القرآن بنصّه العربي دائمًا وشرح معناه، وأذكار وأدعية للطفل، وحكايات ورقية تفاعلية قبل النوم فيها وقفة حوار دافئة.
 
 —
-ابدؤوا بسؤال واحد: «طفلي عنيد»، «طفلي لا يصلي»، «نوبات الغضب»… وستجدون خطة عملية في ثوانٍ، مجانًا لوجه الله.
+ابدؤوا بسؤال واحد أو افتحوا «روضة البيت» و«طاولات مونتيسوري» مع طفلكم اليوم — مجانًا لوجه الله.
 ```
 
 > **ملاحظة سياسة المحتوى الصحي (Google Play):** هذا التطبيق تعليمي/تربوي وليس تطبيقًا صحيًا. في نموذج بيانات التطبيقات المختصة بالصحة اختر «لا توجد ميزات متعلقة بالصحة».
@@ -450,27 +445,25 @@ Scroll سريع عبر: مسارات تربوية → بودكاست → اخت�
 Al-Morabbi: Islamic Parenting
 ```
 
-### الوصف القصير (75/80)
+### الوصف القصير (77/80)
 
 ```
-100% free: shared Islamic parenting paths, family puzzles & AI guide (0–18)
+100% free: Montessori games, Quran recitation, family paths & AI guide (0–18)
 ```
 
-### الوصف الكامل (2144/4000)
+### الوصف الكامل (2100/4000)
 
 ```
 100% free — no ads, no subscriptions.
 
-Al-Morabbi is an Islamic parenting companion that walks with your family from pregnancy to age 18: one small step a day that you understand and can try with your child.
+Al-Morabbi is an Islamic parenting companion that walks with your family from pregnancy to age 18 inside a warm Paper-Cut craft world: one calm, tactile step a day with your child — with zero virtual coins, zero streaks, and zero guilt.
 
-🌙 New in Version 2.0:
-• Shared Family Account: co-parent calmly across both parents' phones using a short-lived invite code — with no email or phone number required.
-• Noor Family Brain Puzzles: co-play visual logic, water paths, spot-the-difference scenes, and lateral-thinking riddles designed to spark thoughtful conversation with zero ads and zero timers.
-• Creative Ramadan 2.0 Suite: 30-night lantern riddles with Socratic parent whispers, calm screen-off Hakawati audio tales & coaching capsules, printable 3D paper lantern craft sheets, and Shawwal habit continuity.
-• Noor & the Lanterns: Today is a clear path of three stops under a paper-cut sky following the hour and seasons.
-• The week's lanterns: each parenting step lights a lantern — no streak to break, no comparison with anyone.
-• Child's corner: a short story or puzzle, then an off-screen mission bounded by a burning paper candle and parent PIN.
-• Bedtime stories narrated by Noor, with a dialogue pause and gentle follow-up reminders.
+🌿 New in Version 2.3 — Tactile Paper-Cut World & Montessori Co-Play:
+• Home Kindergarten (Ages 4–6, Arabic-first curriculum with bilingual UI): a 72-week parent-led foundation with a winding garden path, a finger-tracing Sand Tray for all 28 Arabic letters, and a tactile Pebble & Shapes Math Studio.
+• Smart Quran Recitation & Memorization: real human reciters and calm recitation follow-along to help children review surahs beside their parents.
+• Four Montessori Paper-Cut Game Studios: Tree of Good Deeds, Healthy Balance Scale, Emotion Compass & Calm Breath, and Digital Safety Mashrabiya — alongside Noor Family Brain Puzzles.
+• Tactile Family Rituals & Tools: a 33-bead sliding Paper Tasbeeh, Hijri Lunar Phase Observatory, Five-Prayers Sky Arc, Fasting Crescent Ladder, Screen-Free Home Activity Envelope, and Child's Paper Notebook.
+• Shared Family Account & Noor's Lanterns: co-parent calmly across both parents' phones with a short-lived invite code (no email or phone required), plus the Ramadan Creative Suite and Child's Corner bounded by a melting paper candle.
 
 📚 A curriculum for every stage
 Step-by-step daily paths for each age band (pregnancy–1, 2–3, 4–6, 7–9, 10–12, 13–15, 16–18), covering:
@@ -484,11 +477,8 @@ Ask about defiance, missed prayers, screen habits or sibling jealousy, and get a
 
 Qur'an and hadith are always quoted in Arabic, as revealed and as narrated, with the meaning explained alongside. A translation is never presented as scripture.
 
-🎧 More than one way to learn
-Written lessons, audio podcasts, flashcards and short quizzes, plus calm Qur'an recitation and adhkar for children in one place.
-
 —
-Start with one question: "my child is defiant", "my child won't pray", "tantrums"… and get a practical plan in seconds, 100% free.
+Start with one question or explore Home Kindergarten & Montessori studios with your child today — 100% free.
 ```
 
 ### ما لا يجوز ادّعاؤه بالإنجليزية — تحقّق قبل أي تعديل
