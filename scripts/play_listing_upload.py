@@ -29,9 +29,9 @@ Two modes, one of them required:
 
 Piping through tee/tail hides the exit code — check ${PIPESTATUS[0]}, not $?.
 
-The folder (default docs/brand/store/listing_2.0.2/) holds listing.json and one
+The folder (default docs/brand/store/listing_2.3.1/) holds listing.json and one
 sub-folder per language:  ar/ → «ar»,  en/ → «en-US»  (LANG_DIRS below). Each has
-icon.png, feature_graphic.png and phone_01*.png … phone_08*.png.
+icon.png, feature_graphic.png and phone_01*.png … phone_06*.png.
 
 Credentials: the service-account JSON (PLAY_SERVICE_ACCOUNT or --sa; default
 scripts/play_service_account.json, git-ignored, mode 600). Only its path is
@@ -49,7 +49,7 @@ from pathlib import Path
 PACKAGE = 'com.alsaba.almorabbi'
 SCOPES = ['https://www.googleapis.com/auth/androidpublisher']
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_DIR = REPO_ROOT / 'docs/brand/store/listing_2.0.2'
+DEFAULT_DIR = REPO_ROOT / 'docs/brand/store/listing_2.3.1'
 DEFAULT_SA = REPO_ROOT / 'scripts/play_service_account.json'
 LANG_DIRS = {'ar': 'ar', 'en': 'en-US'}  # folder → Play language code
 # Image types this tool never uploads to; see --clear-tablet-screenshots.
@@ -244,18 +244,39 @@ def verify_live(edits, listings, log=print, tablets_cleared=False):
         edits.delete(packageName=PACKAGE, editId=edit_id).execute()
 
 
-def run(service, listings, *, commit, media=None, log=print, clear_tablets=False):
+def _is_changes_not_sent_for_review_error(exc):
+    status = getattr(getattr(exc, 'resp', None), 'status', None)
+    if status != 400:
+        return False
+    raw = getattr(exc, 'content', b'')
+    body = raw.decode('utf-8', errors='replace') if isinstance(raw, (bytes, bytearray)) else str(raw or '')
+    return 'changesNotSentForReview' in body or 'changesNotSentForReview' in str(exc)
+
+
+def run(service, listings, *, commit, media=None, log=print, clear_tablets=False,
+        changes_not_sent_for_review=False):
     """Returns a receipt dict. Never commits unless commit=True; always deletes an uncommitted edit."""
     edits = service.edits()
     edit_id = edits.insert(packageName=PACKAGE, body={}).execute()['id']
     committed = False
+    validate_outcome = 'succeeded'
     try:
         stage(edits, edit_id, listings, media=media, log=log)
         tablets = stage_tablets(edits, edit_id, listings, clear_tablets, log=log)
-        edits.validate(packageName=PACKAGE, editId=edit_id).execute()
-        log('  edits.validate: OK')
+        try:
+            edits.validate(packageName=PACKAGE, editId=edit_id).execute()
+            log('  edits.validate: OK')
+        except Exception as exc:
+            if not (changes_not_sent_for_review and _is_changes_not_sent_for_review_error(exc)):
+                raise
+            validate_outcome = 'deferred_to_console_review'
+            log('  edits.validate: deferred_to_console_review (changesNotSentForReview)')
         if commit:
-            edits.commit(packageName=PACKAGE, editId=edit_id).execute()
+            edits.commit(
+                packageName=PACKAGE,
+                editId=edit_id,
+                changesNotSentForReview=bool(changes_not_sent_for_review),
+            ).execute()
             committed = True
             log('  edits.commit: OK')
     finally:
@@ -266,6 +287,8 @@ def run(service, listings, *, commit, media=None, log=print, clear_tablets=False
     if committed:
         verify_live(edits, listings, log=log, tablets_cleared=clear_tablets)
     return {'package': PACKAGE, 'languages': sorted(listings), 'validated': True,
+            'validate_outcome': validate_outcome,
+            'changes_not_sent_for_review': bool(changes_not_sent_for_review),
             'committed': committed, 'edit_deleted': not committed,
             'tablet_screenshots': tablets}
 
@@ -295,13 +318,16 @@ def main(argv=None, service_factory=build_service):
                    help='service-account JSON path (env PLAY_SERVICE_ACCOUNT)')
     p.add_argument('--clear-tablet-screenshots', action='store_true',
                    help='also empty the 7-inch and 10-inch screenshot slots (default: count and report them)')
+    p.add_argument('--changes-not-sent-for-review', action='store_true',
+                   help='allow committing listing edits via changesNotSentForReview=true after a Play policy rejection')
     args = p.parse_args(argv)
     try:
         listings = load_listing(args.dir)
         counts = ', '.join(f'{lang} ({len(v["images"]["phoneScreenshots"])} shots)' for lang, v in listings.items())
         print(f'Local checks OK: {counts}')
         receipt = run(service_factory(args.sa), listings, commit=args.commit,
-                      clear_tablets=args.clear_tablet_screenshots)
+                      clear_tablets=args.clear_tablet_screenshots,
+                      changes_not_sent_for_review=args.changes_not_sent_for_review)
     except Exception as exc:  # noqa: BLE001 — report class/status/reason only
         print(f'FAILED: {_describe(exc)}' + ('' if args.commit else ' — nothing committed'), file=sys.stderr)
         return 1

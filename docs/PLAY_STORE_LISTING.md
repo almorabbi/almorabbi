@@ -1,7 +1,7 @@
 # المربّي الذكي — حزمة ASO كاملة (Play Console)
 
-> **مصدر الحقيقة من 2.0.2 («المربّي ٢.٠» — حزمة الأسرة والفوازير ورمضان):** `docs/brand/store/listing_2.0.2/listing.json`
-> (العنوان والوصفان بالعربية وen-US — النص نفسه منذ 2.0.0) + الصور في `docs/brand/store/listing_2.0.2/{ar,en}/`.
+> **مصدر الحقيقة من 2.3.1 (للوالدَين والمربّين 18+ وبلا وجوه كرتونية):** `docs/brand/store/listing_2.3.1/listing.json`
+> (العنوان والوصفان بالعربية وen-US) + الصور النظيفة (6 لقطات لكل لغة بلا شاشة ركن الطفل وبلا وجوه كرتونية) في `docs/brand/store/listing_2.3.1/{ar,en}/`.
 > الأقسام ١–٣ والقائمة الإنجليزية تحت منسوخة منه — **عدّل الملف أولًا ثم انسخ هنا.**
 > الرفع: `scripts/play_listing_upload.py` — `--validate-only` آمن ويُعاد، و`--commit` وقت الإصدار فقط
 > (بعد commit تعديل الإصدار نفسه، لأن commit أي edit يُبطل الـedits المفتوحة الأخرى).
@@ -16,32 +16,20 @@
 > وصفحة الويب تعرضها في الشريط نفسه بعد لقطات الهاتف (فُحص 2026-11-18). الأداة تعدّها وتبلّغ عنها فقط،
 > وتفرّغها بإضافة `--clear-tablet-screenshots` إلى الأمر نفسه.
 
-### لقطات 2.0.2 — ٧ لكل لغة، لقطات CI حقيقية (التشغيل `44310758823`) في إطارات «ورق مقصوص»
+### لقطات 2.3.1 — ٦ لكل لغة، للوالدَين والمربّين (18+) وبلا وجوه كرتونية
 
-مولّدة بـ`docs/brand/tools/store_listing.py build` من `docs/brand/store/listing_2.0.2/manifest.json` (رقم التشغيل والملف وبصمته لكل لقطة).
-الشاشات السبع من مهمة `listing` في الـCI (`e2e/listing.sh`، artifact `e2e-listing`): طفل باسم حقيقي بلغة المجموعة
-(«آدم» / Adam) يُضاف بجوار طفل الاختبار المُعلَّم، وسؤال مكتوب بلغة المجموعة، و`e2e/flows/listing/shot.yaml` يرفض أي لقطة
-فيها اسم الاختبار أو لافتة «راجع مختصًا» أو كلام باللغة الأخرى. شارع رمضان من بروفة رمضان (اليوم ٢٧، artifact `e2e-rehearsal`).
-لا قصّ ولا تعديل على أي لقطة.
+مولّدة في `docs/brand/store/listing_2.3.1/{ar,en}/` بعد إزالة جميع الوجوه الكرتونية من الأيقونة والبانر والإطارات الورقية، وحذف لقطة ركن الطفل (`phone_04_child_corner.png`) وتغطية بقايا الهلال المتداخل في شريط الحالة، مع إبقاء التركيز كاملًا على دليل الوالدَين وإدارة الأسرة:
 
-**سبع لا ثمانٍ:** قارئ الحكايات (`story_reader`) يُلتقط في المهمة نفسها لكنه خارج المجلد، لأن غلاف القصة وجه طفل،
-وقاعدة المواد الخارجة «بلا أشخاص» تشمل صفحة المتجر. يعود حين يكون للقصة المصوَّرة غلاف بلا أشخاص
-(`e2e/test_listing.py` يثبّت ذلك).
+| # | الشاشة (`phone_0X_*`) | الموضوع | الإطار |
+|---|---|---|---|
+| 1 | `phone_01_today` | خطوة اليوم للوالدَين — مجاني 100% بلا إعلانات ولا اشتراكات | `frame_1_rising` |
+| 2 | `phone_02_family_road` | درب الأسرة ومتابعة الأب والأم المشتركة | `frame_2_ivory` |
+| 3 | `phone_03_ramadan_street` | القناديل التربوية وجدول الـ 30 ليلة والأذكار للأسرة | `frame_1_rising` |
+| 4 | `phone_04_week_lanterns` | قناديل الأسبوع ومتابعة الوالدَين الهادئة بلا عدّادات تلوم | `frame_2_ivory` |
+| 5 | `phone_05_noor_follow_up` | متابعة التجربة التربوية ومواعيد التطبيق للوالدَين | `frame_2_ivory` |
+| 6 | `phone_06_assistant` | المساعد التربوي للوالدَين بإجابات عملية موثّقة | `frame_3_bubble` |
 
-لقطات 2.0.0 (التشغيل `43831677815`) جُمعت من رحلات الاختبار والمعرض، فحملت اسم طفل الاختبار `E2E-Maestro` في ثلاث لقطات،
-و`Salma` بالحروف اللاتينية داخل الواجهة العربية، وإجابة إنجليزية في لقطة المساعد العربية — لا تُبنَ قائمة من تلك المسارات.
-
-| # | الشاشة | العنوان (ar) | Headline (en) | الإطار |
-|---|---|---|---|---|
-| 1 | `today` | الإصدار ٢.٠ — خطوة كل يوم — مجاني 100% — بلا إعلانات ولا اشتراكات | Version 2.0 — One step a day — 100% free — no ads, no subscriptions | `frame_1_rising` |
-| 2 | `family_road` | درب الأسرة وحساب الوالدَين — متابعة مشتركة هادئة بين هاتفَي الأب والأم | Family road & shared account — Calm co-parenting across both parents' phones | `frame_2_ivory` |
-| 3 | `ramadan_street` | رمضان ٢.٠: قناديل وفوازير وحكواتي — ٣٠ ليلة وصوتيات بلا شاشة وعدّة فانوس للطباعة | Ramadan 2.0: lanterns, riddles & audio — 30 nights, screen-off tales & printable craft | `frame_1_rising` |
-| 4 | `child_corner` | ركن الطفل وفوازير نور العائلية — تفكير ذكي مشترك، وحكاية ومهمة بعيدًا عن الشاشة | Child's corner & brain puzzles — Co-play logic riddles, a story & a task off-screen | `frame_3_bubble` |
-| 5 | `week_lanterns` | كل خطوة تضيء قنديلًا — قناديل الأسبوع — بلا عدّاد يلومكم ولا مقارنة | Every step lights a lantern — The week's lanterns — no streaks, no comparisons | `frame_2_ivory` |
-| 6 | `noor_follow_up` | نور يتذكّر معكم — اختاروا موعد التجربة، ثم يسألكم كيف جرت | Noor remembers with you — Pick when to try it; Noor asks how it went | `frame_2_ivory` |
-| 7 | `assistant` | اسألوا عن تربية طفلكم — إجابة عملية موثّقة وخطوة تجرّبونها | Ask about raising your child — A practical sourced answer, in your language | `frame_3_bubble` |
-
-> **أول سطر في أي نسخة:** «مجاني 100% — بلا إعلانات ولا اشتراكات، مدى الحياة.»
+> **أول سطر في أي نسخة:** «مجاني 100% — بلا إعلانات ولا اشتراكات.»
 > هذه الجملة هي أقوى ميزة تنافسية (كل المنافسين المدفوعين) وكلمة «مجاني» كلمة بحث عالية الحجم.
 
 ---
@@ -61,42 +49,40 @@
 ## 2) الوصف القصير (Short description — ≤ 80 حرفًا)
 
 ```
-مجاني 100%: روضة البيت ٤–٦، تسميع القرآن، ألعاب مونتيسوري ورقية ومساعد للأسرة
+مجاني 100%: دليل تربية إسلامية للوالدَين ومساعد ذكي ومنهج أسري (٠–١٨)
 ```
-
 ---
 
 ## 3) الوصف الكامل — النسخة الأساسية (Full description)
 
-> الصق هذا في Play Console → Store listing → Full description.
+> الصق هذا في Play Console → Store listing → Full description (أو عبر `scripts/play_listing_upload.py`).
 
 ```
 مجاني 100% — بلا إعلانات ولا اشتراكات.
 
-«المربّي» رفيق تربوي إسلامي يسير مع أسرتكم من الحمل حتى ١٨ سنة في عالم «ورق مقصوص» الدافئ: خطوة هادئة وملموسة كل يوم في حضن الأب والأم، بلا عملات رقمية ولا عدّادات تلومكم.
+«المربّي» رفيق تربوي إسلامي مصمَّم للآباء والأمهات والمربّين ليسير معكم في تربية أبنائكم من الحمل حتى ١٨ سنة: خطوة عملية واضحة كل يوم يقودها الوالدان بهدوء، بلا عملات رقمية ولا عدّادات تلومكم.
 
-🌿 جديد الإصدار ٢.٣ — عالم «ورق مقصوص» وطاولات مونتيسوري الحية:
-• «روضة البيت (٤–٦ سنوات)»: منهج تأسيسي منزلي من مستويين (٧٢ أسبوعًا) يقوده الوالدان، مع خريطة مسار البستان، و«صينية الرمل الورقية» لتتبّع الـ ٢٨ حرفًا عربيًا بإصبع الطفل، و«لوحة الحصى والأشكال» لفقرات الحساب.
-• التسميع الذكي وحفظ القرآن الكريم: تلاوات بقرّاء حقيقيين، ومتابعة ذكية تساعد الطفل على مراجعة السور مع أهله بهدوء ووقار.
-• أربع طاولات مونتيسوري ورقية مشتركة: «شجرة الطيبات»، «طبق العافية وميزان النشاط»، «بوصلة المشاعر ونَفَس السكينة»، و«مشربية حصن الأمان الرقمي» — مع «فوازير نور العائلية» للتفكير البصري ومسارات المياه.
-• أدوات وبرامج ملموسة للبيت: المسبحة الورقية ذات الـ ٣٣ خرزة، المرصد الهجري لأطوار القمر، قوس مواقيت «رحلة الصلاة»، «سُلّم أهلة الصيام»، «جراب أنشطة البيت بلا شاشة»، و«دفتر الطفل الورقي».
-• حساب الأسرة المشترك ودرب «نور والقناديل»: شاركوا متابعة أطفالكم وقناديل الأسبوع بهدوء بين هاتفَي الأب والأم برمز دعوة مؤقّت دون بريد أو رقم هاتف، مع حزمة رمضان الإبداعية و«ركن الطفل» المحدود بشمعة ورقية تقصر.
+🌿 أدوات عملية للوالدَين والمربّين:
+• دليل المتابعة المنزلية (٤–٦ سنوات): مرجع تأسيسي منظم للوالدَين من مستويين (٧٢ أسبوعًا) لتنظيم الحوار اليومي، وآداب المنزل، والأساسيات اللغوية والعددية بإشراف الأب والأم.
+• متابعة تلاوة ومراجعة القرآن مع الوالدَين: تلاوات بقرّاء حقيقيين، ومراجعة ذكية أوفلاين على الجهاز تساعد الأب والأم على متابعة حفظ أبنائهم بسكينة ووقار.
+• أنشطة تربوية موجّهة يقودها الوالدان: بطاقات إرشادية للآباء لتعزيز السلوك الإيجابي، وإدارة الوقت أمام الشاشات، والذكاء العاطفي، وتنظيم عادات الأسرة.
+• حساب الأسرة المشترك ودرب «نور والقناديل»: شاركوا متابعة خطواتكم التربوية بهدوء وأمان بين هاتفَي الأب والأم برمز دعوة مؤقّت، دون بريد إلكتروني أو رقم هاتف.
 
-📚 منهج لكل مرحلة عمرية
-مسارات يومية متدرّجة لكل فئة عمرية (الحمل–سنة، ٢–٣، ٤–٦، ٧–٩، ١٠–١٢، ١٣–١٥، ١٦–١٨) تشمل:
+📚 منهج تربوي لكل مرحلة عمرية
+خطط يومية متدرّجة للوالدَين لكل فئة عمرية (الحمل–سنة، ٢–٣، ٤–٦، ٧–٩، ١٠–١٢، ١٣–١٥، ١٦–١٨) تشمل:
 • التربية الإيمانية والعبادة والأخلاق
-• سلوك الطفل وعاداته اليومية
-• الأمان الرقمي ووقت الشاشة
-• المهارات الحياتية
+• توجيه سلوك الطفل وعاداته اليومية
+• الأمان الرقمي وتنظيم وقت الشاشة
+• المهارات الحياتية وبناء الشخصية
 
-💬 مساعد تربوي يجيبكم فورًا
-اسألوا عن العناد، أو التهاون في الصلاة، أو التعلّق بالشاشات، أو الغيرة بين الإخوة، وستجدون إجابة عملية مبنية على مصادر موثّقة، مع خطوة واحدة تجرّبونها مع طفلكم.
+💬 مساعد تربوي للوالدَين يجيبكم فورًا
+اسألوا عن العناد، أو التهاون في الصلاة، أو التعلّق بالشاشات، أو الغيرة بين الإخوة، وستجدون إجابة عملية مبنية على مصادر شرعية وتربوية موثّقة، مع خطوة أو خطة قابلة للتطبيق مع أسرتكم.
 
-📖 القرآن والأذكار والقصص
-تلاوة القرآن بنصّه العربي دائمًا وشرح معناه، وأذكار وأدعية للطفل، وحكايات ورقية تفاعلية قبل النوم فيها وقفة حوار دافئة.
+📖 القرآن والأذكار والقصص الهادفة
+الآيات والأحاديث بنصّها العربي الموثّق وشرح معناها للوالدَين، مع أدعية ومواد حوار أسري قبل النوم.
 
 —
-ابدؤوا بسؤال واحد أو افتحوا «روضة البيت» و«طاولات مونتيسوري» مع طفلكم اليوم — مجانًا لوجه الله.
+مخصّص للوالدَين والمربّين (١٨+) — ابدؤوا بسؤال واحد أو بخطوة اليوم مع أسرتكم، مجانًا لوجه الله.
 ```
 
 > **ملاحظة سياسة المحتوى الصحي (Google Play):** هذا التطبيق تعليمي/تربوي وليس تطبيقًا صحيًا. في نموذج بيانات التطبيقات المختصة بالصحة اختر «لا توجد ميزات متعلقة بالصحة».
@@ -153,232 +139,29 @@
 
 ## 5) نسخ المتجر المخصصة (Custom Store Listings)
 
-> في Play Console: Store presence → Custom store listings
-> كل نسخة تظهر للمستخدمين في الدولة المحددة فقط.
-
-### نسخة مصر 🇪🇬
-
-**العنوان:**
-```
-المربّي — تربية إسلامية مجانًا
-```
-
-**الوصف القصير:**
-```
-مجاني 100%: منهج تربية إسلامية شامل + مساعد ذكي يردّ عليك فورًا
-```
-
-**الوصف الكامل:**
-```
-مجاني بالكامل — بلا إعلانات ولا اشتراكات، مدى الحياة. صدقة جارية لوجه الله.
-
-「المربّي الذكي」 هو أول مساعد تربية إسلامي بالذكاء الاصطناعي في مصر — يرافق طفلك من الحمل لحد ما يكمل ١٨ سنة.
-
-📚 منهج تربوي متكامل
-مسارات يومية متدرّجة لكل مرحلة عمرية — تربية إسلامية، سلوك، عادات، أمان رقمي، وقرآن. كل مسار فيه دروس + بودكاست + فيديو + اختبارات.
-
-💬 اسأل وجاوب فورًا
-ابني عنيد؟ طفلي مش بيصلي؟ نوبات غضب؟ بيدوّر على كلام في التيك توك؟
-اسأل المربّي واحصل على إجابة عملية مبنية على الأدلة الشرعية — في ثوانٍ، مجانًا.
-
-🌟 رحلة طفلك
-سجّل أول صلاة، أول صيام، حفظ القرآن — وتابع تقدّمه مع الوقت.
-
-📖 القرآن والأذكار في مكان واحد.
-
-💡 جرّب دلوقتي: اسأل «إزاي أخلي ابني يصلي من غير عقاب؟» وشوف الفرق.
-```
-
-> **لمسة مصرية:** استخدام «إجابة» بدل «ردّ»، «ده/دي» بدل «هو/هي»، عبارة الدعوة للتجربة بلغة مصرية.
+> في Play Console: Store presence → Custom store listings.
+> **ملاحظة:** النسخ النشطة حاليًا عبر Google Play API هي القائمتان الرئيسيتان فقط (`ar` و`en-US`) من `docs/brand/store/listing_2.3.1/listing.json` بدون أي Custom Store Listings منشورة — يجب عدم نشر أي قائمة مخصصة تخالف توجّه الوالدَين (`18+`).
 
 ---
 
-### نسخة السعودية 🇸🇦
+## 6) لقطات الشاشة (Screenshot Set — `listing_2.3.1`)
 
-**العنوان:**
-```
-المربّي — تربية إسلامية متكاملة
-```
+> كل لقطة موجهة للوالدَين والمربّين (18+) داخل إطارات «ورق مقصوص» بلا وجوه كرتونية وبلا شاشة ركن الطفل (`6` لقطات لكل لغة في `docs/brand/store/listing_2.3.1/{ar,en}/`، وتُفرَّغ خانتا اللوحي عبر `--clear-tablet-screenshots`):
 
-**الوصف القصير:**
-```
-مجاني 100%: منهج تربية إسلامية + مساعد ذكي يجيبك فورًا — بلا اشتراكات
-```
-
-**الوصف الكامل:**
-```
-مجاني بالكامل — بلا إعلانات ولا اشتراكات، مدى الحياة. صدقة جارية لوجه الله.
-
-「المربّي الذكي» هو أول مساعد تربية إسلامي بالذكاء الاصطناعي — يرافق طفلك من الحمل حتى ١٨ سنة بمنهج متكامل.
-
-📚 منهج تربوي شامل لكل مرحلة عمرية
-مسارات يومية متدرّجة تغطي: التربية الإسلامية، الأخلاق النبوية، سلوك الطفل، العادات اليومية، الأمان الرقمي، إدارة وقت الشاشة، وحفظ القرآن.
-
-💬 مساعد ذكي يجيبك فورًا
-ابنك عنيد؟ ما يصلي؟ نوبات غضب؟ يخاف من النوم؟
-اسأل المربّي واحصل على نصيحة عملية مبنية على الأدلة الشرعية الموثّقة.
-
-🎧 محتوى غني ومتعدّد
-دروس مكتوبة + بودكاست صوتي + فيديو + بطاقات تعليمية + اختبارات تفاعلية + ألعاب إسلامية.
-
-🌟 رحلة طفلك الإيمانية
-سجّل محطات نموّ طفلك — أول صلاة، أول صيام، حفظ القرآن — وتابع تقدّمه.
-
-📖 القرآن والأذكار في مكان واحد.
-
-💡 جرّب الآن: اسأل «كيف أجعل طفلي يحب الصلاة؟» واحصل على خطة عملية.
-```
-
-> **ملاحظة سعودية:** استخدام «طفلك» بدل «ابنك» (م Gender-neutral)، «ما يصلي» (هجاء سعودي).
-
----
-
-### نسخة إنجليزية للهند 🇮🇳 (English)
-
-**العنوان:**
-```
-Al-Murabbi — Islamic Parenting Guide
-```
-
-**الوصف القصير:**
-```
-100% FREE: Islamic parenting curriculum + AI coach — from pregnancy to 18 years
-```
-
-**الوصف الكامل:**
-```
-Completely FREE forever — no ads, no subscriptions, no in-app purchases. A charity for the sake of Allah.
-
-Al-Murabbi is the first AI-powered Islamic parenting assistant that guides you from pregnancy to age 18. Not just tips — a complete curriculum with daily plans, audio lessons, stories, and an AI coach that answers your parenting questions instantly.
-
-📚 COMPLETE PARENTING CURRICULUM
-Step-by-step daily learning tracks for every age group (0–1, 2–3, 4–6, 7–9, 10–12, 13–15, 16–18) covering:
-• Islamic tarbiyah and building good character (akhlaq)
-• Child development, behavior, and daily habits
-• Digital safety and healthy screen time
-• Building life skills and responsibility
-
-💬 AI COACH — ASK ANYTHING
-"My son is defiant" · "My child won't pray" · "Anger tantrums" · "Screen addiction" · "Fear of the dark"
-Get grounded, practical answers backed by Islamic sources — in seconds, completely free.
-
-🎧 LEARN YOUR WAY
-Written lessons + audio podcasts + video introductions + flashcards + quizzes — content that fits your schedule.
-
-🌟 CHILD'S FAITH JOURNEY
-Track your child's milestones: first prayer, first fast, Quran memorization — a record you'll treasure.
-
-📖 QURAN & ADHKAR
-Daily Quran recitation and Islamic supplications for children — all in one place.
-
-🎮 INTERACTIVE GAMES
-4 educational games that teach Islamic values through play.
-
-💡 Try it now: Ask "How do I get my child to pray without force?" and see the difference.
-```
-
-> **ملاحظة للهند:** English but culturally aware — uses Islamic terms (tarbiyah, akhlaq, adhkar) with context. Targets Indian Muslim parents who consume content in English. Pain points phrased in English for search.
-
----
-
-## 6) سيناريو لقطات الشاشة (Screenshot Scenarios)
-
-> كل لقطة = **مشكلة واضحة → إجابة مؤصلة → خطة يومية** — مش مجرد شاشة من التطبيق.
-> التنسيق: صورة شاشة حقيقية + شريط نص علوي بخط Cairo على خلفية تركوازية (#0D9488).
-> الـPlay Console يسمح بـ8 لقطات لكل دولة.
-
-### اللقطات الثمانية (للنسخة الأساسية — مصر)
-
-| # | السيناريو | الشاشة الحقيقية | النص العلوي (Headline) | النص السفلي (Sub-headline) |
+| # | الملف | الموضوع (ar) | Topic (en-US) | الإطار |
 |---|---|---|---|---|
-| 1 | **المجانية** — أول شاشة يراها المستخدم | شاشة الأونبوردنج (صفحة الترحيب مع شارة «مجاني لوجه الله») | **مجاني 100% — بلا إعلانات ولا اشتراكات** | عمل لوجه الله — للأبد |
-| 2 | **ابني عنيد** — ألم يومي | شاشة المحادثة (المساعد الذكي) مع سؤال «ابني عنيد ومش بيسمع الكلام» + إجابة مؤصلة بخطوات عملية | **ابنِ عناد طفلك بذكاء** | اسأل المربّي واحصل على خطة عملية في ثوانٍ |
-| 3 | **المهجة التربوية** — العمق | شاشة قائمة المسارات (الـPaths) مع مسارات مختلفة | **منهج تربية متكامل من الحمل لـ ١٨ سنة** | ٧ مراحل عمرية × ٤ مجالات = ٢٨ مسارًا |
-| 4 | **البودكاست والدروس** — تنوّع المحتوى | شاشة الدرس مع تبويبات (نص + بودكاست + فيديو) | **اسمع، اقرأ، شاهد** | دروس + بودكاست + فيديو + اختبارات |
-| 5 | **رحلة الطفل** — الاحتفاء بالإنجاز | شاشة Journey مع محطات (أول صلاة، أول صيام) | **سجّل رحلة نموّ طفلك الإيمانية** | أول صلاة، أول صيام، حفظ القرآن… |
-| 6 | **القرآن والأذكار** — القيمة الدينية | شاشة القرآن مع قارئ + أذكار | **ركن القرآن والأذكار يوميًا** | تلاوة + أذكار + أدعية للطفل |
-| 7 | **الألعاب** — التلعيب | شاشة لعبة تعليمية (أحد ألعاب Flame الأربعة) | **ألعاب تزرع القيم بالمرح** | ٤ ألعاب تفاعلية إسلامية |
-| 8 | **السؤال اليومي** — لحظة الدهشة | شاشة المحادثة مع رقاقة سؤال مقترحة (مثلاً: «ابني ٥ سنين بيضرب أخته») | **اسأل أي سؤال — واجد الإجابة** | مساعد ذكي يفهم تحدياتك |
+| 1 | `phone_01_today.png` | خطوة اليوم للوالدَين — مجاني 100% بلا إعلانات | Version 2.3 — One step a day (100% free & ad-free) | `frame_1_rising` |
+| 2 | `phone_02_family_road.png` | درب الأسرة وحساب الوالدَين المشترك | Family road & shared account | `frame_2_ivory` |
+| 3 | `phone_03_ramadan_street.png` | القناديل التربوية وجدول الـ 30 ليلة والأذكار | Ramadan lanterns, audio & printable family packs | `frame_1_rising` |
+| 4 | `phone_04_week_lanterns.png` | قناديل الأسبوع ومتابعة الوالدَين الهادئة | Every step lights a lantern (no streaks) | `frame_2_ivory` |
+| 5 | `phone_05_noor_follow_up.png` | متابعة التجربة التربوية ومواعيد التطبيق | Follow-up scheduling & reflection for parents | `frame_2_ivory` |
+| 6 | `phone_06_assistant.png` | المساعد التربوي للوالدَين بإجابات موثّقة | Ask about raising your children (AI advisor) | `frame_3_bubble` |
 
 ---
 
-### اللقطات للنسخة السعودية (8 لقطات)
+## 7) سكريبت فيديو تعريفي للوالدَين (مرجعي — غير منشور حاليًا)
 
-نفس اللقطات الأساسية مع تعديل النصوص للهججة السعودية:
-
-| # | النص العلوي (سعودي) | النص السفلي |
-|---|---|---|
-| 1 | **مجاني 100% — بلا إعلانات ولا اشتراكات** | عمل خيري — للأبد |
-| 2 | **التخلص من عناد طفلك بالأسلوب الصحيح** | نصيحة فورية مبنية على الأدلة الشرعية |
-| 3 | **منهج تربية إسلامية شامل** | من الحمل حتى ١٨ سنة |
-| 4 | **دروس + بودكاست + فيديو** | طريقة تعلم متعددة |
-| 5 | **تابع مراحل نموّ طفلك** | أول صلاة، أول صيام، حفظ القرآن |
-| 6 | **قرآن وأذكار طفلك في مكان واحد** | تلاوة يومية + أذكار وأدعية |
-| 7 | **ألعاب إسلامية تعليمية** | ترفيه مبني على القيم |
-| 8 | **اسأل وأنت متطمن** | مساعد ذكي يجاوبك فورًا |
-
----
-
-### اللقطات للنسخة الإنجليزية — الهند (8 لقطات)
-
-| # | Headline | Sub-headline |
-|---|---|---|
-| 1 | **100% FREE forever** | No ads, no subscriptions — ever |
-| 2 | **"My son won't pray" — ask now** | Instant AI answers grounded in Islamic sources |
-| 3 | **Complete curriculum: 0–18 years** | Step-by-step daily tracks for every age group |
-| 4 | **Listen, read, watch, play** | Lessons + podcasts + videos + quizzes |
-| 5 | **Track your child's faith journey** | First prayer, first fast, Quran milestones |
-| 6 | **Daily Quran & Adhkar** | Recitation + supplications for children |
-| 7 | **Islamic educational games** | 4 interactive games teaching values |
-| 8 | **Parenting help in seconds** | Ask anything — get practical guidance |
-
----
-
-## 7) سكريبت فيديو 30 ثانية (App Preview Video)
-
-> في Play Console: Store listing → Video (YouTube link أو upload مباشر)
-> الهدف: إظهار التطبيق فعليًا (screen recording) مع تعليق صوتي قصير.
-> الجودة: 1080×1920 (عمودي)، ≤30 ثانية.
-
-### السكريبت:
-
-```
-[0–3 ثانية] — لقطة افتتاحية
-شاشة سوداء → ظهور أيقونة المربي + شعار "مجاني 100% لوجه الله"
-(صوت: "هل تبحث عن تربية إسلامية حقيقية لطفلك؟")
-
-[3–7 ثانية] — المشكلة
-شاشة: والد/والدة متعبة (أو نص على شاشة الموبايل: "ابني عنيد مش بيسمع")
-(صوت: "طفلك عنيد؟ لا يعرف يصلي؟ يخاف من النوم؟")
-
-[7–14 ثانية] — الحل: المساعد الذكي
-Screen recording: المستخدم يكتب سؤالاً في المساعد → إجابة عملية تظهر بسرعة
-(صوت: "اسأل المربي... واحصل على إجابة عملية في ثوانٍ — مجانًا")
-
-[14–20 ثانية] — عمق المنهج
-Scroll سريع عبر: مسارات تربوية → بودكاست → اختبارات → ألعاب
-(صوت: "منهج تربوي متكامل: دروس، بودكاست، فيديو، وألعاب — من الحمل لـ ١٨ سنة")
-
-[20–25 ثانية] — رحلة الطفل
-شاشة Journey: محطات "أول صلاة" → "أول صيام" → "حفظ القرآن"
-(صوت: "سجّل محطات نموّ طفلك الإيمانية")
-
-[25–28 ثانية] — القرآن والأذكار
-شاشة القرآن مع تلاوة + أذكار اليوم
-(صوت: "قرآن وأذكار طفلك في مكان واحد")
-
-[28–30 ثانية] — الدعوة للتحميل
-أيقونة المربي + "حمّل المربي الآن — مجاني للأبد"
-(صوت: "حمّل المربي اليوم — مجاني بالكامل، صدقة جارية.")
-```
-
-### ملاحظات الإنتاج:
-- **التصوير:** Screen recording حقيقي من التطبيق (Pixel 7 أو جهاز مماثل)
-- **الصوت:** صوت رجالي هادئ وواضح (أو أنثوي حسب الجمهور المستهدف — يُفضل رجالي للنسخة الأساسية)
-- **الموسيقى:** خلفية هادئة (Islamic ambient — مسموح بـ30 ثانية من مقطوعة مرخّصة)
-- **النص على الشاشة:** مقتطفات من الأسئلة والإجابات تظهر وتختفي بتأثير fade
-- **الجودة:** 1080×1920 (عمودي)، H.264، ≤30 ثانية، ≤100MB
-- **الرفع:** يُرفع كفيديو YouTube خاص (unlisted) ثم يُربط بالمتجر
+> إذا تقرّر نشر فيديو على المتجر لاحقًا (1080×1920، ≤ 30 ثانية)، يجب أن يستعرض تجربة الوالدَين والمربّين (18+) حصريًا: خطوة اليوم للوالدَين، سؤال تربوي في المساعد، مسارات 0–18 سنة، قراءة القرآن وتلاواته، وإقرار المجانية مدى الحياة بلا إعلانات ولا اشتراكات — مع الالتزام الصارم بعدم إظهار وجوه كرتونية أو شاشات أطفال.
 
 ---
 
@@ -399,10 +182,10 @@ Scroll سريع عبر: مسارات تربوية → بودكاست → اخت�
 
 ## 9) بيانات App Quality (Play Console)
 
-- **التطبيق خاص بأطفال؟** → نعم (Family Policy — لا إعلانات ولا مشتريات = أبسط امتثال ممكن)
+- **التطبيق خاص بأطفال؟** → **لا** (مخصّص للوالدَين والمربّين 18+ فقط — بدون Families Policy)
 - **نوع المحتوى:** تعليمي / تربوي (NOT صحي)
 - **التصنيف الفرعي:** Parenting / Education
-- **العمر المستهدف:** جميع الأعمار (0–18)
+- **العمر المستهدف في Play Console (Target audience):** **18 and over فقط**
 - **الإباحية:** لا
 - **العنف:** لا
 - **المحتوى الجنسي:** لا
@@ -413,16 +196,16 @@ Scroll سريع عبر: مسارات تربوية → بودكاست → اخت�
 
 | الحقل | القيمة |
 |---|---|
-| **App title** | المربّي — تربية إسلامية متكاملة |
-| **Short description** | مجاني 100%: منهج تربية إسلامية متكامل + مساعد ذكي — من الحمل لـ ١٨ سنة |
-| **Full description** | [النص الكامل في القسم 3] |
-| **Keywords** | [القائمة في القسم 4 — وزّعها طبيعيًا في الوصف] |
-| **Custom listings** | 3 نسخ: مصر 🇪🇬 / السعودية 🇸🇦 / الهند 🇮🇳 |
-| **Screenshots** | 8 لقطات لكل نسخة (سيناريوهات القسم 6) |
-| **Video** | فيديو 30 ثانية (سكريبت القسم 7) |
-| **What's new** | [النص في القسم 8 — حدّث مع كل إصدار] |
-| **Data Safety** | لا يجمع بيانات شخصية · لا يشاركها · التشفير أثناء النقل |
-| **Content rating** | عائلي / تعليمي (لا محتوى للبالغين) |
+| **App title** | المربّي الذكي — تربية إسلامية |
+| **Short description** | مجاني 100%: دليل تربية إسلامية للوالدَين ومساعد ذكي ومنهج أسري (٠–١٨) |
+| **Full description** | [النص الكامل في `docs/brand/store/listing_2.3.1/listing.json`] |
+| **Keywords** | [القائمة في القسم 4 — مع التركيز على الوالدَين 18+] |
+| **Custom listings** | لا يوجد (القائمتان الرئيسيتان `ar` و`en-US` فقط) |
+| **Screenshots** | 6 لقطات لكل لغة (`docs/brand/store/listing_2.3.1/{ar,en}/` — وتُفرَّغ خانتا اللوحي) |
+| **Video** | غير منشور حاليًا |
+| **What's new** | [من `docs/release_notes/2.3.1+140.json`] |
+| **Data Safety** | لا إعلانات · التشفير أثناء النقل |
+| **Target audience** | **18 and over فقط** (للوالدَين والمربّين — بدون Families Policy) |
 
 ---
 
@@ -445,40 +228,39 @@ Scroll سريع عبر: مسارات تربوية → بودكاست → اخت�
 Al-Morabbi: Islamic Parenting
 ```
 
-### الوصف القصير (77/80)
+### الوصف القصير (76/80)
 
 ```
-100% free: Montessori games, Quran recitation, family paths & AI guide (0–18)
+100% free: Islamic parenting guide for parents — daily curriculum & AI coach
 ```
 
-### الوصف الكامل (2100/4000)
+### الوصف الكامل (1885/4000)
 
 ```
 100% free — no ads, no subscriptions.
 
-Al-Morabbi is an Islamic parenting companion that walks with your family from pregnancy to age 18 inside a warm Paper-Cut craft world: one calm, tactile step a day with your child — with zero virtual coins, zero streaks, and zero guilt.
+Al-Morabbi is a dedicated Islamic parenting toolkit for mothers, fathers, and caregivers walking with their family from pregnancy to age 18: one calm, structured step a day led by parents — with zero virtual coins, zero streaks, and zero guilt.
 
-🌿 New in Version 2.3 — Tactile Paper-Cut World & Montessori Co-Play:
-• Home Kindergarten (Ages 4–6, Arabic-first curriculum with bilingual UI): a 72-week parent-led foundation with a winding garden path, a finger-tracing Sand Tray for all 28 Arabic letters, and a tactile Pebble & Shapes Math Studio.
-• Smart Quran Recitation & Memorization: real human reciters and calm recitation follow-along to help children review surahs beside their parents.
-• Four Montessori Paper-Cut Game Studios: Tree of Good Deeds, Healthy Balance Scale, Emotion Compass & Calm Breath, and Digital Safety Mashrabiya — alongside Noor Family Brain Puzzles.
-• Tactile Family Rituals & Tools: a 33-bead sliding Paper Tasbeeh, Hijri Lunar Phase Observatory, Five-Prayers Sky Arc, Fasting Crescent Ladder, Screen-Free Home Activity Envelope, and Child's Paper Notebook.
-• Shared Family Account & Noor's Lanterns: co-parent calmly across both parents' phones with a short-lived invite code (no email or phone required), plus the Ramadan Creative Suite and Child's Corner bounded by a melting paper candle.
+🌿 Practical Toolkit for Parents & Caregivers:
+• Parent-Led Home Curriculum (Ages 4–6, Arabic-first with bilingual UI): a structured 72-week guide for parents organizing daily manners, foundational Arabic literacy, and practical family routines.
+• Parent-Guided Quran Review & Recitation: real human reciters and offline assistive review tools helping parents guide memorization beside their children calmly and accurately.
+• Structured Co-Parenting Activity Guides: parent-led guidance frameworks for character building, healthy routines, emotional regulation, and family digital boundaries — screen-free where possible.
+• Shared Family Account & Weekly Progress: co-parent calmly across both parents' phones using a short-lived invite code (no email or phone required), with parent-locked session timers.
 
-📚 A curriculum for every stage
-Step-by-step daily paths for each age band (pregnancy–1, 2–3, 4–6, 7–9, 10–12, 13–15, 16–18), covering:
-• Faith, worship and prophetic character
-• Behaviour and daily habits
-• Digital safety and screen time
-• Life skills
+📚 A Structured Curriculum for Every Stage
+Daily guidance paths for parents across every age band (pregnancy–1, 2–3, 4–6, 7–9, 10–12, 13–15, 16–18), covering:
+• Faith, worship, and prophetic character
+• Behaviour guidance and daily family habits
+• Digital safety and healthy screen boundaries
+• Essential life skills
 
-💬 An assistant that answers in your language
-Ask about defiance, missed prayers, screen habits or sibling jealousy, and get a practical answer grounded in documented sources, with one small step to try with your child.
+💬 An AI Parenting Advisor in Your Language
+Ask about defiance, consistency in prayer, screen habits, or sibling conflict, and get a practical, source-backed answer with an actionable parenting plan to apply at home.
 
 Qur'an and hadith are always quoted in Arabic, as revealed and as narrated, with the meaning explained alongside. A translation is never presented as scripture.
 
 —
-Start with one question or explore Home Kindergarten & Montessori studios with your child today — 100% free.
+Designed for parents and caregivers (18+) — start with one parenting question today, 100% free.
 ```
 
 ### ما لا يجوز ادّعاؤه بالإنجليزية — تحقّق قبل أي تعديل

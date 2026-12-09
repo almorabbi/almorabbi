@@ -9,7 +9,7 @@ separate paper layers — which is why they are pieces and not finished pictures
 
 Rules are assets/svg/STYLE.md's: flat palette colours only, a solid offset
 paper shadow (never blur), no text, no gradients, no <use>/<clipPath>/<filter>,
-humans without facial features beyond closed-eye arcs, modest dress.
+humans as faceless paper-cut silhouettes without any facial features, modest dress.
 
 The shadow under a free-standing prop falls on whatever backdrop it is placed
 over — ivory by day, emerald by night — so it is the ink at low opacity rather
@@ -218,12 +218,7 @@ def person(kind: str, cloth: str, cloth2: str, head_cover: str | None = None,
                           f"{f(cx + head_r)} {f(head_y + 2)} Q{f(cx)} {f(head_y + head_r - 2)} "
                           f"{f(cx - head_r)} {f(head_y + 2)} Z", INK))
     body = "".join(parts)
-    face = eyes(cx, head_y + (2 if not beard else -1), spread=head_r * .36, size=head_r * .2,
-                width=2.4 if kind == "child" else 2.6)
-    if head_cover:
-        # The hood's own inner fold, a shade deeper, so the face sits inside it.
-        pass
-    return shadow(body) + body + face
+    return shadow(body) + body
 
 
 PEOPLE = {
@@ -609,7 +604,6 @@ def bed_girl():
     out = piece(*b)
     out += piece(ellipse(70, 146, 34, 16, IVORY))  # pillow
     out += piece(circle(76, 136, 21, IVORY), circle(76, 136, 14, SKIN))
-    out += eyes(76, 137, spread=5, size=3, width=2.2)
     out += piece(path("M88 146 Q150 128 210 142 L210 190 L40 190 Q46 160 88 146 Z", HILL))  # blanket
     for x in (120, 160, 196):
         out += star8(x, 168, 6, LEAF_L)

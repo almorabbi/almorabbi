@@ -31,32 +31,6 @@
                         android:strokeWidth="5"
                         android:strokeLineCap="round" />
                 </group>
-                <group android:translateX="-15.3" android:translateY="-25.6" android:scaleX="1.18" android:scaleY="1.18">
-                    <path
-                        android:pathData="M67 132 Q74 138.5 81 132"
-                        android:strokeColor="#0F3D36"
-                        android:strokeWidth="4.0"
-                        android:strokeLineCap="round"
-                        android:strokeLineJoin="round" />
-                    <path
-                        android:pathData="M89 132 Q96 138.5 103 132"
-                        android:strokeColor="#0F3D36"
-                        android:strokeWidth="4.0"
-                        android:strokeLineCap="round"
-                        android:strokeLineJoin="round" />
-                    <path
-                        android:pathData="M61.6 148 A5.4 5.4 0 1 0 72.4 148 A5.4 5.4 0 1 0 61.6 148 Z"
-                        android:fillColor="#F4A492" />
-                    <path
-                        android:pathData="M98.6 148 A5.4 5.4 0 1 0 109.4 148 A5.4 5.4 0 1 0 98.6 148 Z"
-                        android:fillColor="#F4A492" />
-                    <path
-                        android:pathData="M79 152 Q85 156.5 91 152"
-                        android:strokeColor="#0F3D36"
-                        android:strokeWidth="3.6"
-                        android:strokeLineCap="round"
-                        android:strokeLineJoin="round" />
-                </group>
                 <path
                     android:pathData="M147 59 L150.1 65.7 L157.5 66.6 L152 71.6 L153.5 78.9 L147 75.3 L140.5 78.9 L142 71.6 L136.5 66.6 L143.9 65.7 Z"
                     android:fillColor="#F7C548"

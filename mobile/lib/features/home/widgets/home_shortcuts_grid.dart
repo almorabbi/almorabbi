@@ -44,9 +44,7 @@ class HomeShortcutsGrid extends StatelessWidget {
           analyticsId: 'shortcut_insights',
           route: AppRoutes.parentingInsights,
         ),
-        // Games rather than favourites: this is the thing a parent most often
-        // opens the app to hand over, and it used to be three levels deep
-        // inside a lesson. Favourites stay in the hub.
+        // Parent-guided Montessori activity tables; favourites stay in the hub.
         _ShortcutTile(
           emoji: '🎮',
           label: l10n.educationalGames,

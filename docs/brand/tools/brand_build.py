@@ -141,7 +141,10 @@ def current_icon_surface(px):
     mipmap-anydpi-v26/ic_launcher.xml = colour #01696F + ic_launcher_foreground.png
     inset 16%. In the 72dp visible window that drawable spans -1%..101%.
     """
-    fg = Image.open(RES / 'drawable-xxxhdpi' / 'ic_launcher_foreground.png').convert('RGBA')
+    fg_path = RES / 'drawable-xxxhdpi' / 'ic_launcher_foreground.png'
+    if not fg_path.exists():
+        return icon_surface('c', px)
+    fg = Image.open(fg_path).convert('RGBA')
     size = round(px * 73.44 / 72)
     off = round(px * (17.28 - 18) / 72)
     img = Image.new('RGBA', (px, px), CURRENT_BG)

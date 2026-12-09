@@ -52,6 +52,8 @@ class Request:
     def execute(self):
         self.play.calls.append((self.name, self.kwargs))
         if self.play.fail_at == self.name:
+            if self.play.fail_exc is not None:
+                raise self.play.fail_exc
             raise RuntimeError(self.name)
         return self.value() if callable(self.value) else self.value
 
@@ -59,8 +61,8 @@ class Request:
 class Play:
     """Just enough of androidpublisher v3 edits(): it stores uploads like Play does."""
 
-    def __init__(self, languages=('ar', 'en-US'), fail_at=None, tamper=False, sticky=()):
-        self.calls, self.fail_at, self.tamper = [], fail_at, tamper
+    def __init__(self, languages=('ar', 'en-US'), fail_at=None, fail_exc=None, tamper=False, sticky=()):
+        self.calls, self.fail_at, self.fail_exc, self.tamper = [], fail_at, fail_exc, tamper
         self.sticky = set(sticky)   # image kinds deleteall leaves in place
         self.languages = list(languages)
         self.stored = {}   # (lang, kind) -> [sha256]
@@ -219,7 +221,9 @@ class EditFlow(unittest.TestCase):
         self.assertEqual(names[-2:], ['validate', 'delete'])
         nothing = {'sevenInchScreenshots': 0, 'tenInchScreenshots': 0}
         self.assertEqual(receipt, {'package': 'com.alsaba.almorabbi', 'languages': ['ar', 'en-US'],
-                                   'validated': True, 'committed': False, 'edit_deleted': True,
+                                   'validated': True, 'validate_outcome': 'succeeded',
+                                   'changes_not_sent_for_review': False, 'committed': False,
+                                   'edit_deleted': True,
                                    'tablet_screenshots': {'ar': nothing, 'en-US': nothing}})
 
     def test_every_call_targets_our_package_and_edit(self):
@@ -331,6 +335,35 @@ class EditFlow(unittest.TestCase):
         self.assertNotIn('commit', self.names(play))
         self.assertEqual(self.names(play)[-1], 'delete')
 
+    def _deferred_review_error(self):
+        class DeferredReviewError(Exception):
+            resp = type('Resp', (), {'status': 400})()
+            content = b'{"error": {"message": "Changes cannot be sent for review automatically. Please set changesNotSentForReview to true"}}'
+        return DeferredReviewError('HTTP 400 changesNotSentForReview')
+
+    def test_changes_not_sent_for_review_handles_deferred_validate_and_commits_with_flag(self):
+        play_strict = Play(fail_at='validate', fail_exc=self._deferred_review_error())
+        with self.assertRaises(Exception):
+            self.run_tool(play_strict, commit=True, changes_not_sent_for_review=False)
+        self.assertNotIn('commit', self.names(play_strict))
+        self.assertEqual(self.names(play_strict)[-1], 'delete')
+
+        play_val = Play(fail_at='validate', fail_exc=self._deferred_review_error())
+        receipt_val = self.run_tool(play_val, commit=False, changes_not_sent_for_review=True)
+        self.assertEqual(receipt_val['validate_outcome'], 'deferred_to_console_review')
+        self.assertTrue(receipt_val['changes_not_sent_for_review'])
+        self.assertFalse(receipt_val['committed'])
+        self.assertTrue(receipt_val['edit_deleted'])
+        self.assertEqual(self.names(play_val)[-1], 'delete')
+
+        play_commit = Play(fail_at='validate', fail_exc=self._deferred_review_error())
+        receipt_commit = self.run_tool(play_commit, commit=True, changes_not_sent_for_review=True)
+        self.assertEqual(receipt_commit['validate_outcome'], 'deferred_to_console_review')
+        self.assertTrue(receipt_commit['committed'])
+        commit_calls = [kw for n, kw in play_commit.calls if n == 'commit']
+        self.assertEqual(len(commit_calls), 1)
+        self.assertIs(commit_calls[0]['changesNotSentForReview'], True)
+
     def test_failed_cleanup_is_not_a_green_receipt(self):
         play = Play(fail_at='delete')
         with self.assertRaisesRegex(RuntimeError, 'delete'):
@@ -411,7 +444,7 @@ class Cli(unittest.TestCase):
     def test_the_real_folder_passes_local_checks(self):
         # 2.0.2 has seven: the story reader's cover is a child's face (e2e/test_listing.py).
         for rel, shots in (('docs/brand/store/listing_1.0.73', 8), ('docs/brand/store/listing_2.0.0', 8),
-                           ('docs/brand/store/listing_2.0.2', 7)):
+                           ('docs/brand/store/listing_2.0.2', 7), ('docs/brand/store/listing_2.3.1', 6)):
             folder = ROOT / rel
             if not folder.exists():
                 self.skipTest(f'{rel} folder not generated yet')

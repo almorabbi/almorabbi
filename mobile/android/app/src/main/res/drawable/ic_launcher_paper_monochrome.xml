@@ -11,9 +11,8 @@
         <group android:translateX="-20.6" android:translateY="-16.6" android:scaleX="1.18" android:scaleY="1.18">
             <group android:translateX="-9" android:translateY="-14" android:scaleX="1" android:scaleY="1">
                 <path
-                    android:pathData="M119.7 69.6 A62.4 62.4 0 1 0 177.5 156.2 A52.8 52.8 0 0 1 119.7 69.6 Z M63.8 130.2 Q72 140.2 80.3 130.2 Q72 134.3 63.8 130.2 Z M89.7 130.2 Q98 140.2 106.2 130.2 Q98 134.3 89.7 130.2 Z"
-                    android:fillColor="#FFFFFF"
-                    android:fillType="evenOdd" />
+                    android:pathData="M119.7 69.6 A62.4 62.4 0 1 0 177.5 156.2 A52.8 52.8 0 0 1 119.7 69.6 Z"
+                    android:fillColor="#FFFFFF" />
                 <group android:translateX="2" android:translateY="-5" android:scaleX="1" android:scaleY="1">
                     <path
                         android:pathData="M160 131 C160 118 158 109 160 98"
